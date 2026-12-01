@@ -45,6 +45,14 @@ Task 번호(`TSK-BE-037` 등)는 버전과 상관없이 계속 이어서 쓴다.
 
 결과 정리: [PROJECT_REPORT.md](../7-reports/PROJECT_REPORT.md)
 
+**마감 절차 (`TSK-DATA-011` 완료 예정일 2026-12-05 이후)**
+1. 배치 로그와 DB로 쇼핑 정책 조회 완료 확인 (`pending = 0`, [RUNBOOK](../5-operations/RUNBOOK.md) 1장)
+2. `TSK-DATA-011` 완료 기록 → [SPRINT_3](sprints/SPRINT_3.md), [BACKLOG](BACKLOG.md)에서 제거
+3. [DATA_STATUS.md](../3-data/DATA_STATUS.md) 수치와 [PROJECT_REPORT.md](../7-reports/PROJECT_REPORT.md) 수치 갱신
+4. 버전 표기 `1.0.0`: `frontend/package.json`(`package-lock.json` 포함), `backend/build.gradle`
+5. [CHANGELOG.md](CHANGELOG.md) `[v1.0.0]` 제목에 릴리스 날짜, README "현재 버전" 갱신
+6. main 병합 후 `git tag -a v1.0.0 -m "Release v1.0.0"` → `git push origin v1.0.0`
+
 ### v1.1.0 — 사진·데이터 보강 (계획)
 - 사진 없는 장소 114곳 대응: 리뷰 사진을 대표 사진으로, 사진 대신 위치 지도 그림
 - 한국문화정보원 "반려동물 동반 가능 문화시설" 데이터 검토·연동 (카페·식당·숙박 정책 보강)
