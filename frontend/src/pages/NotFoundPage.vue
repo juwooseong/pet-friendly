@@ -4,7 +4,7 @@ import CharacterSpeech from '@/components/common/CharacterSpeech.vue';
 </script>
 
 <template>
-  <!-- 지도를 거꾸로 든 콩이 (TSK-FE-029, docs/BRAND.md 7장) -->
+  <!-- 지도를 거꾸로 든 콩이 (TSK-FE-029, docs/1-product/BRAND.md 7장) -->
   <div class="min-h-[60vh] flex flex-col items-center justify-center p-4">
     <div class="w-full max-w-sm space-y-5 text-center">
       <CharacterSpeech pose="kongi-lost" speaker="콩이" size="md" class="text-left">

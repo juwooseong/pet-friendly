@@ -88,6 +88,7 @@ Closes #12
 * **Tag 생성 및 Release 문서 작성**
   * `main` 브랜치에 배포 준비가 완료되면 Git Tag를 생성합니다 (`git tag -a v1.0.0 -m "Release v1.0.0"`).
   * GitHub Release를 통해 주요 변경 사항(Changelog)을 정리하여 작성합니다.
+  * 버전 단위 진행 절차(계획 → 개발 → CHANGELOG·상시 문서 갱신 → 버전 표기 → 태그)는 [ROADMAP.md](../6-project/ROADMAP.md) 1장을 따릅니다. 변경 이력은 [CHANGELOG.md](../6-project/CHANGELOG.md)에 버전별로 적습니다.
 
 ---
 

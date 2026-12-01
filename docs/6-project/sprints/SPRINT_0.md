@@ -1,4 +1,4 @@
-# Task Session Summary Report: Sprint 0 (Setup & Infrastructure)
+# Sprint 0 — 개발 환경 구축 (v1.0)
 
 ### 1. Task ID
 `TSK-INF-001` ~ `TSK-INF-002`, `TSK-BE-001` ~ `TSK-BE-003`, `TSK-FE-001` ~ `TSK-FE-004` (Sprint 0 9 Tasks 전체)

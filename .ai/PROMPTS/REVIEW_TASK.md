@@ -1,16 +1,16 @@
 # Prompt Template: Review Task (`REVIEW_TASK.md`)
 
 ## 1. 목적 (Purpose)
-구현 완료된 Task(`{{TASK_ID}}`)의 소스 코드가 아키텍처 규칙(`docs/RULES.md`), 도메인 로직(`docs/DOMAIN.md`), 성능 NFR 및 코드 컨벤션을 준수하고 있는지 독립적으로 검증 및 리뷰하는 템플릿입니다.
+구현 완료된 Task(`{{TASK_ID}}`)의 소스 코드가 아키텍처 규칙(`docs/4-development/RULES.md`), 도메인 로직(`docs/2-architecture/DOMAIN.md`), 성능 NFR 및 코드 컨벤션을 준수하고 있는지 독립적으로 검증 및 리뷰하는 템플릿입니다.
 
 ## 2. 사용할 Agent (Target Agent)
 - `architect-agent` 또는 `qa-agent`
 
 ## 3. 입력 문서 (Input Documents)
 - `.ai/AGENTS.md`
-- `docs/RULES.md`
-- `docs/DOMAIN.md`
-- `docs/TECH_STACK.md`
+- `docs/4-development/RULES.md`
+- `docs/2-architecture/DOMAIN.md`
+- `docs/2-architecture/ARCHITECTURE.md`
 - 리뷰 대상 구현 소스 코드 파일들
 
 ## 4. 수행 절차 (Execution Steps)
