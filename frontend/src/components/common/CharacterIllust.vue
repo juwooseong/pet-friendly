@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { CHARACTER_IMAGES, type CharacterPose } from '@/assets/characters';
 
 /**
- * 캐릭터 그림 (TSK-FE-027). 콩이·나비는 비었거나·기다리거나·칭찬할 때만 쓴다(docs/BRAND.md 7장).
+ * 캐릭터 그림 (TSK-FE-027). 콩이·나비는 비었거나·기다리거나·칭찬할 때만 쓴다(docs/1-product/BRAND.md 7장).
  * 옆의 글이 의미를 전하므로 그림은 장식으로 두고 화면 읽기 프로그램이 건너뛰게 한다.
  */
 const props = withDefaults(

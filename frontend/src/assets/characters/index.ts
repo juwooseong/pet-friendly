@@ -1,5 +1,5 @@
 /**
- * 브랜드 캐릭터 그림 (TSK-FE-027, docs/BRAND.md). 투명 배경 WebP, 여백을 잘라낸 크기.
+ * 브랜드 캐릭터 그림 (TSK-FE-027, docs/1-product/BRAND.md). 투명 배경 WebP, 여백을 잘라낸 크기.
  * width/height는 실제 파일 크기 - 그림이 늦게 뜰 때 화면이 밀리지 않게 img에 그대로 넣는다.
  */
 import kongiSniff from './kongi-sniff.webp';

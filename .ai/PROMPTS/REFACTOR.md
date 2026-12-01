@@ -1,7 +1,7 @@
 # Prompt Template: Refactor (`REFACTOR.md`)
 
 ## 1. 목적 (Purpose)
-기존 동작 기능의 가시적 동작(External Behavior)을 변경하지 않으면서, 코드 가독성, 복잡도, 유지보수성, TypeScript Strict 타입 검사 및 Spring Boot 레이어 구조(`docs/RULES.md`)를 개선하는 재사용 템플릿입니다.
+기존 동작 기능의 가시적 동작(External Behavior)을 변경하지 않으면서, 코드 가독성, 복잡도, 유지보수성, TypeScript Strict 타입 검사 및 Spring Boot 레이어 구조(`docs/4-development/RULES.md`)를 개선하는 재사용 템플릿입니다.
 
 ## 2. 사용할 Agent (Target Agent)
 - **Backend Code**: `backend-agent`
@@ -9,8 +9,8 @@
 
 ## 3. 입력 문서 (Input Documents)
 - `.ai/AGENTS.md`
-- `docs/RULES.md` (코딩 규정 & 패키지 레이아웃)
-- `docs/DOMAIN.md` (도메인 인터페이스)
+- `docs/4-development/RULES.md` (코딩 규정 & 패키지 레이아웃)
+- `docs/2-architecture/DOMAIN.md` (도메인 인터페이스)
 - 리팩토링 대상 코드 파일 (`{{TARGET_FILE}}`)
 
 ## 4. 수행 절차 (Execution Steps)

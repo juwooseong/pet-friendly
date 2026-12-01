@@ -36,7 +36,7 @@ watch(sources, () => {
 const currentSrc = computed(() => sources.value[sourceIndex.value] ?? null);
 
 /**
- * 사진이 없을 때의 캐릭터 (TSK-FE-027, docs/BRAND.md 7장): 카페·음식점·쇼핑은 돋보기로 살펴보는 나비,
+ * 사진이 없을 때의 캐릭터 (TSK-FE-027, docs/1-product/BRAND.md 7장): 카페·음식점·쇼핑은 돋보기로 살펴보는 나비,
  * 숙박·공원·관광지 등 나머지는 카메라를 든 콩이.
  */
 const NABI_CATEGORIES = new Set(['CAFE', 'SHOPPING']);

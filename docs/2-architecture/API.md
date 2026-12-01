@@ -1,0 +1,76 @@
+# API 목록 (API)
+
+> v1.0.0 기준 요약. **정확한 요청·응답·오류 형식은 Swagger가 기준이다.**
+> - Docker: `http://localtest.me/swagger-ui/index.html`
+> - 로컬 개발: `http://localhost:8080/swagger-ui/index.html`
+>
+> 응답 형식(`ApiResponse`)과 오류 규칙은 [RULES.md](../4-development/RULES.md) 3장.
+
+인증: 로그인 응답의 JWT를 `Authorization: Bearer {토큰}`으로 보낸다. "로그인" 열이 `-`이면 누구나 호출할 수 있다.
+
+---
+
+## 인증 `/api/v1/auth`
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `/register` | - | 회원가입 |
+| GET | `/check-email` | - | 이메일 중복 확인 |
+| GET | `/check-nickname` | - | 닉네임 중복 확인 |
+| POST | `/login` | - | 로그인 (JWT 발급) |
+| POST | `/find-id` | - | 닉네임으로 가려진 이메일 조회 |
+| POST | `/find-password` | - | 비밀번호 재설정 링크 메일 발송 (항상 같은 성공 응답) |
+| POST | `/reset-password` | - | 재설정 토큰으로 새 비밀번호 설정 |
+| PATCH | `/password` | 필요 | 비밀번호 변경 (기존 토큰 무효, 새 토큰 발급) |
+
+## 장소 `/api/v1/places`
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지 |
+| GET | `/{placeId}` | - | 장소 상세. 처음 열면 TourAPI에서 소개·운영시간·사진을 받아 저장 |
+| GET | `/{placeId}/reviews` | - | 장소 리뷰 목록 |
+
+## 대시보드·회원
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/api/v1/dashboard` | 필요 | 홈: 대표 반려동물, 추천·인기·최근 장소 |
+| GET | `/api/v1/users/me` | 필요 | 내 정보·대표 반려동물·통계 |
+| PUT | `/api/v1/users/me` | 필요 | 닉네임·프로필 이미지 수정 (닉네임 중복 409) |
+
+## 반려동물 `/api/v1/pets`
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `` | 필요 | 등록 (크기는 체중으로 계산) |
+| GET | `` | 필요 | 내 반려동물 목록 |
+| GET | `/{petId}` | 필요 | 한 마리 조회 |
+| PUT | `/{petId}` | 필요 | 수정 |
+| DELETE | `/{petId}` | 필요 | 삭제 |
+| PATCH | `/{petId}/representative` | 필요 | 대표 지정 |
+
+## 즐겨찾기
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `/api/v1/favorites/{placeId}` | 필요 | 추가 |
+| DELETE | `/api/v1/favorites/{placeId}` | 필요 | 삭제 |
+| GET | `/api/v1/favorites/{placeId}` | 필요 | 이 장소를 즐겨찾기했는지 |
+| GET | `/api/v1/users/me/favorites` | 필요 | 내 즐겨찾기 목록 |
+
+## 리뷰
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `/api/v1/reviews` | 필요 | 작성 (장소당 1개, 장소 평점 갱신) |
+| PUT | `/api/v1/reviews/{reviewId}` | 필요 | 수정 (`imageUrl` 빈 문자열이면 사진 삭제) |
+| DELETE | `/api/v1/reviews/{reviewId}` | 필요 | 삭제 (소프트 삭제) |
+| GET | `/api/v1/users/me/reviews` | 필요 | 내 리뷰 목록 |
+| POST | `/api/v1/review-images` | 필요 | 리뷰 사진 올리기 (multipart `file`, JPG·PNG 10MB 이하) → `imageUrl`, `thumbnailUrl` |
+| GET | `/api/v1/review-images/{fileName}` | - | 리뷰 사진 보기 (1년 캐시) |
+
+## 공통 오류
+| 상태 | 언제 |
+|---|---|
+| 400 | 입력 검사 실패, 잘못된 UUID·JSON, 다른 사이트 사진 주소, JPG·PNG가 아닌 사진, 만료·사용된 재설정 토큰 |
+| 401 | 토큰 없음·만료·무효(비밀번호 변경 전 토큰) |
+| 403 | 다른 사람의 반려동물·리뷰, 임시 비밀번호 변경 전 일반 API |
+| 404 | 없는 장소·반려동물·리뷰 |
+| 409 | 이메일·닉네임 중복, 이미 즐겨찾기, 같은 장소에 리뷰 두 번 |
+| 413 | 사진 10MB 초과 |
+| 502 | TourAPI 등 외부 API 오류 |

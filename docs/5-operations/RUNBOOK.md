@@ -1,0 +1,78 @@
+# 운영 대응 (RUNBOOK)
+
+> v1.0.0 기준. 무엇이 잘못됐을 때 무엇을 확인하고 어떻게 하는지 정리한다. 구성은 [DEPLOYMENT.md](DEPLOYMENT.md), 배치 구조는 [DATA_PIPELINE.md](../3-data/DATA_PIPELINE.md).
+
+---
+
+## 1. 매일 배치 확인
+
+배치는 매일 03:00 KST에 돈다 (약 2~5분).
+
+```bash
+docker logs petspot-api --since 24h 2>&1 | grep "BATCH END"
+```
+
+정상 예:
+```
+[BATCH END] place sync: SyncResult[range=2026-11-30~2026-12-01, calls=2, created=0, changed=0, unchanged=0, hidden=0, ... quotaExceeded=false]
+[BATCH END] pet policy: SyncResult[targeted=800, applied=800, notProvided=0, failed=0, stopReason=null]
+[BATCH END] image backfill: BackfillResult[targeted=0, ...]
+```
+
+| 보이는 것 | 뜻 | 할 일 |
+|---|---|---|
+| `failed=1~몇 개` | TourAPI 일시 오류 (예: `SERVICETIMEOUT_ERROR`) | 없음. 다음 실행에서 다시 조회한다 |
+| `quotaExceeded=true` | 일일 호출 한도 초과 → 정책·사진 단계 건너뜀 | 없음. 다음 날 이어서 진행. 계속되면 `pet-policy-max-calls`를 줄인다 |
+| `stopReason=...` | 연속 실패 등으로 중단 | 로그의 `fetch failed` 원인 확인 (키 문제면 4장) |
+| `BATCH END` 줄이 없음 | 배치가 안 돌았음 | 2장 |
+| `targeted=0` (정책) | 조회할 장소가 없음 | 정상 (모두 조회 완료) |
+
+진행 수치는 [DATA_STATUS.md](../3-data/DATA_STATUS.md) 4장 쿼리로 확인한다.
+
+## 2. 배치가 돌지 않을 때
+
+1. 컨테이너가 떠 있는지: `docker compose ps`
+2. 설정 확인: `.env`의 `PUBLIC_DATA_BATCH_ENABLED`가 `false`가 아닌지, 프로필이 `prod`인지
+   ```bash
+   docker exec petspot-api printenv SPRING_PROFILES_ACTIVE PUBLIC_DATA_BATCH_ENABLED TZ
+   ```
+3. PC가 03:00에 꺼져 있었으면 그날은 건너뛴다. 다음 실행에서 날짜를 이어서 받으므로 데이터 손실은 없다(31일 이상 밀리면 전체 조회).
+4. 지금 한 번 돌리기: [DATA_PIPELINE.md](../3-data/DATA_PIPELINE.md) 4장 (로컬 실행).
+
+## 3. 서비스 장애
+
+| 증상 | 확인 | 조치 |
+|---|---|---|
+| 화면이 안 열림 | `docker compose ps`, `docker logs petspot-web` | `docker compose up -d` |
+| 화면은 열리는데 데이터가 안 옴 | `docker logs petspot-api --tail 200` | DB 연결 오류면 `petspot-db` 상태 확인 후 `docker compose restart petspot-api` |
+| 지도가 안 보임 | 브라우저 콘솔의 카카오 오류 | 접속 주소가 카카오 콘솔에 등록된 도메인(`localtest.me`)인지, `VITE_KAKAO_MAP_APP_KEY`로 `petspot-web`을 빌드했는지 |
+| 상세 화면이 느림 (첫 조회 1~2초) | 정상 | TourAPI에서 상세를 받는 중 (ADR-010) |
+| 비밀번호 재설정 메일이 안 감 | `docker logs petspot-api \| grep -i mail` | `MAIL_*` 확인 (Gmail은 앱 비밀번호 필요) |
+| 리뷰 사진 업로드 실패 (413) | 10MB 초과 | 화면은 1600px로 줄여 올리므로 보통 발생하지 않음 |
+
+## 4. TourAPI 서비스키 교체 (`TSK-SEC-002`)
+
+1. data.go.kr 마이페이지 → 활용신청 현황 → 한국관광공사 반려동물 동반여행 서비스 → 키 재발급
+2. `.env`의 `TOUR_API_SERVICE_KEY`를 새 **Decoding 키**로 교체 (로컬 개발은 `application-local.yml`도)
+3. `docker compose up -d --no-deps petspot-api` (환경변수 반영)
+4. 다음 날 배치 로그에서 `failed=0` 확인. 바로 확인하려면 장소 상세 화면을 처음 여는 장소로 열어 사진·소개가 오는지 본다.
+
+키는 로그·오류 메시지·대화 기록에 원문으로 남기지 않는다.
+
+## 5. 백업과 복구
+
+```bash
+# 백업
+docker exec petspot-db pg_dump -U petspot -Fc petspot_db > petspot_$(date +%Y%m%d).dump
+# 복구 (덮어씀 — 주의)
+docker exec -i petspot-db pg_restore -U petspot -d petspot_db --clean < petspot_YYYYMMDD.dump
+```
+리뷰 사진은 `review_uploads` 볼륨에 있다. 함께 백업하려면 볼륨을 복사한다.
+
+## 6. 주기 점검
+
+| 주기 | 할 일 |
+|---|---|
+| 매일 (선택) | 배치 로그 `BATCH END` 확인 |
+| 버전 마감 때 | [DATA_STATUS.md](../3-data/DATA_STATUS.md) 수치 갱신, DB 백업 |
+| 2028-09 이전 | TourAPI 활용기간(~2028-09-09) 연장 신청 |

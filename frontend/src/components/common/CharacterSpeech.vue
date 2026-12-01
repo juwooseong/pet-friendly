@@ -3,7 +3,7 @@ import CharacterIllust from './CharacterIllust.vue';
 import type { CharacterPose } from '@/assets/characters';
 
 /**
- * 캐릭터 말풍선 (TSK-FE-029, docs/BRAND.md 6장). 한 화면에 하나만 쓴다.
+ * 캐릭터 말풍선 (TSK-FE-029, docs/1-product/BRAND.md 6장). 한 화면에 하나만 쓴다.
  * 말투는 캐릭터를 따른다 - 콩이 반말, 나비 존댓말. 그림은 장식이고 말하는 이 이름과 내용은 글로 전한다.
  */
 withDefaults(

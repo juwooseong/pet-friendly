@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 브랜드 로고: 민트 지도 핀 + 흰 발자국 + "PetSpot" (TSK-FE-026, docs/BRAND.md 5장) */
+/** 브랜드 로고: 민트 지도 핀 + 흰 발자국 + "PetSpot" (TSK-FE-026, docs/1-product/BRAND.md 5장) */
 interface Props {
   size?: 'md' | 'lg';
 }

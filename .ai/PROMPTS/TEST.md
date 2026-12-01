@@ -8,9 +8,9 @@ PetSpot 서비스의 핵심 기능(스마트 펫 매칭 알고리즘, PostGIS �
 
 ## 3. 입력 문서 (Input Documents)
 - `.ai/AGENTS.md`
-- `docs/DOMAIN.md` (스마트 펫 매칭 규칙)
-- `docs/TECH_STACK.md` (NFR 성능 목표 P95 < 50ms)
-- `docs/TASKS.md` (검증 대상 Task ID: `{{TASK_ID}}`)
+- `docs/2-architecture/DOMAIN.md` (도메인·반려동물 정책 규칙)
+- `docs/2-architecture/ARCHITECTURE.md` (NFR 성능 목표 P95 < 50ms)
+- `docs/6-project/BACKLOG.md` (검증 대상 Task ID: `{{TASK_ID}}`)
 
 ## 4. 수행 절차 (Execution Steps)
 1. **테스트 시나리오 설계**:
@@ -20,7 +20,7 @@ PetSpot 서비스의 핵심 기능(스마트 펫 매칭 알고리즘, PostGIS �
 3. **테스트 코드 작성 및 실행**:
    - Backend: `./gradlew test`
    - Frontend: `npm run test`
-4. **결과 리포트 및 `docs/TASKS.md` 검증 완료 업데이트**.
+4. **결과 리포트 및 `docs/6-project/BACKLOG.md` 검증 완료 업데이트**.
 
 ## 5. 출력 형식 (Output Format)
 ```markdown
@@ -35,7 +35,7 @@ PetSpot 서비스의 핵심 기능(스마트 펫 매칭 알고리즘, PostGIS �
 - **P99**: 78ms (NFR < 120ms 조건 충족 ✅)
 
 #### 3. DoD 달성 여부
-- [x] 테스트 통과 및 TASKS.md 업데이트 완료
+- [x] 테스트 통과 및 BACKLOG.md·CHANGELOG.md 업데이트 완료
 ```
 
 ## 6. 금지 사항 (Prohibitions)
