@@ -69,7 +69,7 @@ class KcisaPetFacilityMapperTest {
         assertThat(p.operatingHours()).isEqualTo("입실~퇴실: 매일 15:00~11:00\n쉬는 날: 연중무휴");
         assertThat(p.description()).isEqualTo("애견 동반 펜션, 사전문의 필수");
         assertThat(p.detailInfo()).containsEntry("homepage", "https://www.example.com")
-                .containsEntry("parking", "주차 가능")
+                .containsEntry("parking", "가능")
                 .doesNotContainKey("useFee"); // "변동"은 값 없음
         assertThat(p.policyDetail()).containsEntry("maxPetCount", 2)
                 .containsEntry("allowedPetsText", "입장 가능 크기: 10kg 이하")
