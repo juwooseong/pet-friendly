@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { formatRating } from '@/utils/rating';
-import { TOUR_API_SOURCE, imageFitClass, isHttpUrl, isNoDerivativeLicense, kakaoDirectionsUrl, koglLicenseLabel } from '@/utils/publicData';
+import { KCISA_SOURCE, formatSourceDate, imageFitClass, placeSourceName, isHttpUrl, isNoDerivativeLicense, kakaoDirectionsUrl, koglLicenseLabel } from '@/utils/publicData';
 import { useRoute, useRouter } from 'vue-router';
 import apiClient, { extractErrorMessage } from '@/api/apiClient';
 import { useAuthStore } from '@/stores/authStore';
@@ -102,17 +102,26 @@ const selectImage = (index: number) => {
 };
 /** 사진 크게 보기 팝업 (TSK-FE-032) */
 const viewerOpen = ref(false);
-/** 공공데이터 사진 출처 문구 (상세 화면·크게 보기 팝업 공용). 직접 등록한 장소는 빈 문자열 */
-const imageSourceText = computed(() => {
-  if (!place.value || !isPublicDataPlace.value) return '';
-  const type = currentImage.value?.copyrightType ?? place.value.imageCopyrightType;
-  // 사진 대신 위치 지도를 보여 줄 때(TSK-FE-035)는 지도가 관광공사 사진이 아니므로 "정보 출처"만
-  const label = currentImage.value && !imageLoadError.value ? '사진·정보 출처' : '정보 출처';
-  return `${label}: ${TOUR_API_SOURCE} · ${koglLicenseLabel(type)}`;
-});
+/** 공공데이터 출처 기관 (TSK-FE-037). 직접 등록한 장소는 null이라 출처를 표시하지 않는다 */
+const sourceName = computed(() => (place.value ? placeSourceName(place.value) : null));
+const isPublicDataPlace = computed(() => sourceName.value !== null);
 
-/** 한국관광공사(TourAPI) 데이터인 장소에만 출처를 표시한다. 사용자가 직접 등록한 장소는 publicDataId가 없다 */
-const isPublicDataPlace = computed(() => !!place.value?.publicDataId);
+/**
+ * 공공데이터 출처 문구 (상세 화면·크게 보기 팝업 공용). 직접 등록한 장소는 빈 문자열.
+ * - 관광공사: 공공누리 유형을 함께 (ADR-012)
+ * - 문화정보원: 이용 조건 제한이 없어 유형 대신 정보 기준일(최종작성일)을 함께 (ADR-016, 오래된 정보일 수 있음을 알림)
+ */
+const imageSourceText = computed(() => {
+  if (!place.value || !sourceName.value) return '';
+  // 사진 대신 위치 지도를 보여 줄 때(TSK-FE-035)는 지도가 출처 기관의 사진이 아니므로 "정보 출처"만
+  const label = currentImage.value && !imageLoadError.value ? '사진·정보 출처' : '정보 출처';
+  if (sourceName.value === KCISA_SOURCE) {
+    const date = formatSourceDate(place.value.sourceUpdatedAt);
+    return `${label}: ${KCISA_SOURCE}${date ? ` · 정보 기준일 ${date}` : ''}`;
+  }
+  const type = currentImage.value?.copyrightType ?? place.value.imageCopyrightType;
+  return `${label}: ${sourceName.value} · ${koglLicenseLabel(type)}`;
+});
 /** 서버에서 http(s)만 저장하지만, 화면에서도 한 번 더 확인해 javascript: 같은 값이 링크로 걸리지 않게 한다 */
 const homepageUrl = computed(() => {
   const homepage = place.value?.detailInfo?.homepage;
