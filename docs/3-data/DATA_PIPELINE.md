@@ -66,7 +66,21 @@ cd backend
 - 정책 없이 동기화만: `--public-data.batch.pet-policy-max-calls=0`
 - **주의**: `--spring.devtools.restart.enabled=false`를 빼면 실행 중 DevTools 재시작으로 배치가 두 번 돈다 (2026-11-19 실제로 약 900회 중복 호출).
 
-## 5. 적재 이력
+## 5. 문화정보원 CSV 수동 적재 (`TSK-DATA-016`, ADR-016)
+
+정기 배치가 아니라 받은 CSV를 한 번 들여온다(`KcisaImportRunner` → `KcisaPetFacilityImportService`). 원본 형식과 조사 결과는 [DATA_SOURCES.md](DATA_SOURCES.md) 4장.
+
+```bash
+cd backend
+./gradlew bootRun --args="--spring.profiles.active=local --spring.main.web-application-type=none   --spring.devtools.restart.enabled=false   --kcisa.import.file=D:/data/kcisa.csv"            # 기본은 dry-run(저장 안 함, 결과 수만 로그)
+# 실제 저장: 위에 --kcisa.import.dry-run=false 추가
+```
+- 대상: 반려동반여행·반려동물식당카페·반려문화시설 중 동반 가능(Y). 카테고리: 여행지 → PARK, 카페·식당 → CAFE, 펜션·호텔 → HOTEL, 박물관·미술관·문예회관 → CULTURE.
+- 300m 안에 이름이 같은(괄호·띄어쓰기 무시, 한쪽이 다른 쪽 포함) TourAPI 장소가 있으면 새로 만들지 않고 **비어 있는 정책 칸만** 채운다. TourAPI 정책을 다시 조회하면 TourAPI 값으로 바뀐다.
+- 새 장소 ID는 `kcisa:` + 이름·주소 해시라 같은 파일을 다시 들여와도 늘지 않는다(다시 반영만). 최종작성일은 `public_data_modified_at`에 담는다.
+- 문화정보원 장소는 TourAPI 상세·정책·사진 보강 대상이 아니다(`data_source` 확인, 조회 시각도 적재 시각으로 채움).
+
+## 6. 적재 이력
 
 | 날짜 | 내용 | 결과 |
 |---|---|---|
@@ -75,3 +89,4 @@ cd backend
 | 2026-11-23 | 정책 순서 변경 후 비쇼핑 우선 조회 | 쇼핑 아닌 장소 991곳 완료 |
 | 2026-11-23 | 증분 동기화 전환, Docker 배치 켬 | 11/19~23 변경 12곳 재조회 표시 |
 | 2026-11-24 ~ | 매일 자동 실행 | 하루 800곳 정책 조회 (쇼핑) |
+| 2026-12-08 | 문화정보원 CSV(20250324) dry-run | 70,650행 → 대상 2,381, 파일 내 중복 62, TourAPI와 겹침 157(정책 칸 채움 157), 새 장소 2,162. 실제 적재는 출처 표시(`TSK-FE-037`) 후 |
