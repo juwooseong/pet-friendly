@@ -636,6 +636,27 @@ describe('PlaceDetailPage', () => {
       expect(source).not.toContain('사진·정보');
     });
 
+    it('문화정보원 장소는 출처 "한국문화정보원"과 정보 기준일을 표시하고 공공누리 유형은 표시하지 않는다 (TSK-FE-037)', async () => {
+      (apiClient.get as any).mockResolvedValue(
+        publicPlace({
+          publicDataId: 'kcisa:0123456789abcdef0123',
+          dataSource: 'KCISA',
+          sourceUpdatedAt: '2022-11-29T15:00:00Z',
+          imageUrl: null,
+          imageCopyrightType: null,
+          galleryImages: null,
+        })
+      );
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      const source = wrapper.find('[data-testid="image-source"]').text();
+      expect(source).toBe('정보 출처: 한국문화정보원 · 정보 기준일 2022-11-30');
+      expect(source).not.toContain('한국관광공사');
+      expect(source).not.toContain('공공누리');
+    });
+
     it('직접 등록한 장소(publicDataId 없음)에는 한국관광공사 출처를 표시하지 않는다', async () => {
       (apiClient.get as any).mockResolvedValue(mockDetailResponse());
 

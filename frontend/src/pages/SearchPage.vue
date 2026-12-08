@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { formatRating } from '@/utils/rating';
-import { TOUR_API_SOURCE } from '@/utils/publicData';
+import { KCISA_SOURCE, TOUR_API_SOURCE } from '@/utils/publicData';
 import PlaceImage from '@/components/common/PlaceImage.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
@@ -333,7 +333,7 @@ onMounted(async () => {
       </div>
 
       <p class="text-[11px] text-stone-400 text-center" data-testid="data-source">
-        장소 정보와 사진 일부는 {{ TOUR_API_SOURCE }}에서 제공받았습니다(공공누리).
+        장소 정보와 사진 일부는 {{ TOUR_API_SOURCE }}(공공누리)·{{ KCISA_SOURCE }}에서 제공받았습니다.
       </p>
     </template>
 

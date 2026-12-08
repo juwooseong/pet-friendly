@@ -4,6 +4,26 @@
 
 /** 화면에 표시하는 출처 문구. TourAPI 데이터·사진은 공공누리 조건(출처 표시 등)으로 제공된다. */
 export const TOUR_API_SOURCE = '한국관광공사';
+/** 문화정보원 반려동물 동반 문화시설 데이터 출처 (TSK-DATA-016, ADR-016). 이용허락범위 제한 없음 */
+export const KCISA_SOURCE = '한국문화정보원';
+
+/**
+ * 장소 정보 출처 기관 이름 (TSK-FE-037). 직접 등록한 장소는 null.
+ * 출처 값이 없던 예전 응답은 공공데이터 ID가 있으면 관광공사로 본다.
+ */
+export function placeSourceName(place: { dataSource?: string | null; publicDataId?: string | null }): string | null {
+  if (place.dataSource === 'KCISA') return KCISA_SOURCE;
+  if (place.dataSource === 'TOURAPI' || (!place.dataSource && place.publicDataId)) return TOUR_API_SOURCE;
+  return null;
+}
+
+/** 정보 기준일을 한국 날짜(YYYY-MM-DD)로. 값이 없거나 읽을 수 없으면 null */
+export function formatSourceDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+}
 
 /**
  * 공공누리 유형 코드(TourAPI cpyrhtDivCd)를 사람이 읽을 수 있는 문구로 바꾼다.
