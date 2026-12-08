@@ -36,4 +36,12 @@ describe('HomePage (TSK-FE-028)', () => {
     const cafe = wrapper.findAll('nav[aria-label="장소 유형 바로가기"] a').find((a) => a.text() === '음식점·카페');
     expect(JSON.parse(cafe!.attributes('data-to')!)).toEqual({ path: '/search', query: { category: 'CAFE' } });
   });
+
+  it('바로가기에는 장소가 있는 유형과 "전체"만 있다 (TSK-FE-038)', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    const links = wrapper.findAll('nav[aria-label="장소 유형 바로가기"] a');
+    expect(links.map((a) => a.text())).toEqual(['음식점·카페', '숙소', '공원', '문화시설', '쇼핑', '전체']);
+    expect(JSON.parse(links[5].attributes('data-to')!)).toEqual({ path: '/search' });
+  });
 });

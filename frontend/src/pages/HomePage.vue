@@ -11,14 +11,18 @@ import { CHARACTER_IMAGES, DUO_TOGETHER_MOBILE_SRC } from '@/assets/characters';
 
 const hero = CHARACTER_IMAGES['duo-together'];
 
-/** 장소 유형 바로가기 - 검색 화면을 해당 유형으로 바로 연다 */
+/**
+ * 장소 유형 바로가기 - 검색 화면을 해당 유형으로 바로 연다.
+ * 장소가 있는 유형만 둔다 (TSK-FE-038). 동물병원은 v1.2.0에서 데이터를 넣을 때 다시 추가한다.
+ * 마지막 칸 "전체"는 유형 없이 검색 화면을 연다.
+ */
 const SHORTCUTS = [
   { category: 'CAFE', label: '음식점·카페', icon: 'ri-restaurant-line' },
   { category: 'HOTEL', label: '숙소', icon: 'ri-hotel-bed-line' },
   { category: 'PARK', label: '공원', icon: 'ri-tree-line' },
-  { category: 'HOSPITAL', label: '동물병원', icon: 'ri-hospital-line' },
   { category: 'CULTURE', label: '문화시설', icon: 'ri-ancient-gate-line' },
-  { category: 'COURSE', label: '여행코스', icon: 'ri-route-line' },
+  { category: 'SHOPPING', label: '쇼핑', icon: 'ri-shopping-bag-3-line' },
+  { category: '', label: '전체', icon: 'ri-apps-line' },
 ] as const;
 
 /** 짧은 스토리는 처음 방문자에게만 보인다. 저장소를 못 쓰는 환경이면 매번 보여 준다. */
@@ -149,7 +153,7 @@ onMounted(() => {
       <router-link
         v-for="item in SHORTCUTS"
         :key="item.category"
-        :to="{ path: '/search', query: { category: item.category } }"
+        :to="item.category ? { path: '/search', query: { category: item.category } } : { path: '/search' }"
         class="flex flex-col items-center gap-1.5 bg-white border border-stone-100 rounded-2xl py-3 text-sm font-medium text-stone-700 hover:border-mint-200 hover:bg-mint-50 transition"
       >
         <i :class="[item.icon, 'text-2xl text-mint-600']" aria-hidden="true"></i>

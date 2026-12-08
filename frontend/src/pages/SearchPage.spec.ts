@@ -85,6 +85,17 @@ describe('SearchPage', () => {
     );
   });
 
+  it('숨긴 유형(예: 예전 동물병원 바로가기 주소)으로 들어오면 전체 검색을 한다 (TSK-FE-038)', async () => {
+    routeMock.query = { category: 'HOSPITAL' };
+    (apiClient.get as any).mockResolvedValue(mockSearchResponse());
+
+    mountPage();
+    await flushPromises();
+
+    const params = (apiClient.get as any).mock.calls[0][1].params;
+    expect(params.category).toBeFalsy();
+  });
+
   it('마운트 시 기본 조건(page=0)으로 장소를 검색해 목록을 표시한다', async () => {
     (apiClient.get as any).mockResolvedValue(mockSearchResponse());
 
@@ -385,14 +396,14 @@ describe('SearchPage', () => {
       expect(wrapper.find('[data-testid="data-source"]').text()).toContain('한국관광공사');
     });
 
-    it('카테고리 필터에 쇼핑·문화시설·축제·여행코스가 있다', async () => {
+    it('카테고리 필터에는 장소가 있는 유형만 있다 (TSK-FE-038)', async () => {
       (apiClient.get as any).mockResolvedValue(mockSearchResponse());
 
       const wrapper = mountPage();
       await flushPromises();
 
-      const values = wrapper.findAll('option').map((o) => o.attributes('value'));
-      expect(values).toEqual(expect.arrayContaining(['SHOPPING', 'CULTURE', 'FESTIVAL', 'COURSE']));
+      const values = wrapper.findAll('select')[0].findAll('option').map((o) => o.attributes('value'));
+      expect(values).toEqual(['', 'CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE']);
     });
   });
 });
