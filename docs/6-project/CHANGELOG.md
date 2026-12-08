@@ -2,9 +2,12 @@
 
 > 날짜별 변경 이력. 최신이 위. 2026-11-24 이전 기록은 옛 `docs/SPRINTS.md` 변경 이력을 그대로 옮긴 것이라, 기록 속 파일 경로(`docs/TASKS.md` 등)는 당시 기준이다.
 
-## [v1.0.0] — 마감 준비 중
+## [v1.0.0] — 2026-12-08
 
 Sprint 0~3 결과. 기능 요약은 [PROJECT_REPORT.md](../7-reports/PROJECT_REPORT.md), Task별 기록은 [sprints/](sprints/).
+
+- **2026-12-08**: **v1.0.0 릴리스** — 버전 표기 `1.0.0`(백엔드 `build.gradle`, 프런트 `package.json`)으로 통일, 데이터 현황·결과 보고서 수치를 마감 기준으로 갱신(노출 장소 9,595곳, 정책 조회 100%, 크기 정보 824곳).
+- **2026-12-05**: **`TSK-DATA-011` 완료** — 매일 03:00 자동 배치로 쇼핑 장소 정책 조회를 끝냄(마지막 726곳, 기간 중 실패 0). 노출 장소 9,595곳 모두 정책 조회 완료. 쇼핑 8,626곳 중 크기 정보는 23곳.
 
 - **2026-12-01**: **문서 구조 정리** — 문서를 기획·설계·데이터·개발·운영·진행·산출물 7개 폴더로 나누고, 버전 단위 관리로 전환. 새 문서: SCREENS, API, DATABASE, DATA_SOURCES, DATA_PIPELINE, DATA_STATUS, TESTING, DEPLOYMENT, RUNBOOK, ROADMAP(버전), BACKLOG, PROJECT_REPORT, RETROSPECTIVE. README·PRODUCT·DOMAIN·ARCHITECTURE를 실제 구현 기준으로 다시 씀. `TASKS.md`·`SPRINTS.md`는 Sprint별 기록과 이 변경 이력으로 나눔. 처음 설계 문서는 `docs/archive/`로.
 - **2026-11-24**: 리뷰 사진 1장 첨부(`TSK-BE-036`/`TSK-FE-034`), 장소 상세 사진 크게 보기(`TSK-FE-032`), 동반 조건 안내 한 줄로(`TSK-FE-033`), 카페 분류 이름 "음식점·카페", Docker 업로드 폴더 빌드 오류 수정.
