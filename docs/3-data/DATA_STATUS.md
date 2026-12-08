@@ -12,6 +12,21 @@
 | 숨김 장소 (TourAPI가 숨김) | 36곳 |
 | 장소 동기화 진행 날짜 | 2026-12-08 |
 
+### 1-1. 한국문화정보원 장소 (v1.1.0 `TSK-DATA-016`, 2026-12-08 적재)
+
+위 1~2장 수치는 TourAPI 장소 기준(v1.0.0 마감 시점)이다. 문화정보원 CSV(20250324)로 새 장소 **2,162곳**을 더했고, TourAPI 장소 157곳은 비어 있던 정책 칸을 채웠다(그 결과 TourAPI 크기 정보 있음 824 → 830곳). 노출 장소 합계 **11,757곳**.
+
+| 유형 | 장소 | 크기 정보 있음 | 사진 없음 |
+|---|---|---|---|
+| 음식점·카페 (`CAFE`) | 810 | 804 | 810 |
+| 관광지·레포츠 (`PARK`) | 736 | 736 | 736 |
+| 숙박 (`HOTEL`) | 406 | 406 | 406 |
+| 문화시설 (`CULTURE`) | 210 | 210 | 210 |
+| **합계** | **2,162** | **2,156** | **2,162** |
+
+- 문화정보원 데이터에는 사진이 없다 → 상세는 정적 지도(`TSK-FE-035`), 대표 사진은 리뷰 사진(`TSK-BE-039`) 예정.
+- 주차: 가능 1,841곳, 불가 321곳.
+
 ## 2. 유형별 정책·사진
 
 | 유형 | 장소 | 정책 조회 완료 | 크기 정보 있음 | 사진 없음 |
@@ -48,6 +63,7 @@ SELECT category,
 FROM places
 WHERE public_data_id IS NOT NULL AND hidden_at IS NULL
 GROUP BY category ORDER BY total DESC;
+-- 출처별로 보려면 SELECT·GROUP BY에 data_source 추가 (TOURAPI / KCISA)
 
 -- 숨김 장소, 동기화 진행 날짜
 SELECT count(*) FROM places WHERE hidden_at IS NOT NULL;
