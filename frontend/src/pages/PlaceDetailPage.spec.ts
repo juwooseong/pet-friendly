@@ -19,6 +19,9 @@ vi.mock('@/api/apiClient', () => ({
 
 import apiClient from '@/api/apiClient';
 
+// 사진 없는 장소의 위치 지도(TSK-FE-035): 기본은 지도 SDK를 못 불러온 상태(캐릭터 그림으로 대체)
+vi.mock('@/utils/kakaoMap', () => ({ loadKakaoMaps: vi.fn(() => Promise.reject(new Error('no key'))) }));
+
 // 사진 줄이기는 canvas가 필요해 jsdom에서는 건너뛴다
 vi.mock('@/utils/reviewImage', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/reviewImage')>()),
@@ -619,6 +622,18 @@ describe('PlaceDetailPage', () => {
       await flushPromises();
       expect(viewer().exists()).toBe(false);
       wrapper.unmount();
+    });
+
+    it('사진이 없어 위치 지도를 보여 주면 출처는 "정보 출처"로만 표시한다 (TSK-FE-035)', async () => {
+      (apiClient.get as any).mockResolvedValue(publicPlace({ imageUrl: null, thumbnailUrl: null, galleryImages: [] }));
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="place-location-map"]').exists()).toBe(true);
+      const source = wrapper.find('[data-testid="image-source"]').text();
+      expect(source).toContain('정보 출처: 한국관광공사');
+      expect(source).not.toContain('사진·정보');
     });
 
     it('직접 등록한 장소(publicDataId 없음)에는 한국관광공사 출처를 표시하지 않는다', async () => {

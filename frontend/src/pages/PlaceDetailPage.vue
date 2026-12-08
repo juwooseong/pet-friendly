@@ -14,7 +14,7 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
-import PlaceImage from '@/components/common/PlaceImage.vue';
+import PlaceLocationMap from '@/components/common/PlaceLocationMap.vue';
 import PhotoViewer from '@/components/common/PhotoViewer.vue';
 
 const route = useRoute();
@@ -106,7 +106,9 @@ const viewerOpen = ref(false);
 const imageSourceText = computed(() => {
   if (!place.value || !isPublicDataPlace.value) return '';
   const type = currentImage.value?.copyrightType ?? place.value.imageCopyrightType;
-  return `사진·정보 출처: ${TOUR_API_SOURCE} · ${koglLicenseLabel(type)}`;
+  // 사진 대신 위치 지도를 보여 줄 때(TSK-FE-035)는 지도가 관광공사 사진이 아니므로 "정보 출처"만
+  const label = currentImage.value && !imageLoadError.value ? '사진·정보 출처' : '정보 출처';
+  return `${label}: ${TOUR_API_SOURCE} · ${koglLicenseLabel(type)}`;
 });
 
 /** 한국관광공사(TourAPI) 데이터인 장소에만 출처를 표시한다. 사용자가 직접 등록한 장소는 publicDataId가 없다 */
@@ -376,8 +378,14 @@ onMounted(async () => {
               {{ galleryImages.length > 1 ? `${selectedImageIndex + 1} / ${galleryImages.length}` : '크게 보기' }}
             </span>
           </button>
-          <!-- 사진이 없거나 깨지면 장소 유형 아이콘과 "사진 준비 중" (TSK-FE-025) -->
-          <PlaceImage v-else :alt="place.name" :category="place.category" icon-class="text-5xl" />
+          <!-- 사진이 없거나 깨지면 위치 지도 (TSK-FE-035). 지도도 안 되면 캐릭터와 "사진 준비 중" (TSK-FE-025) -->
+          <PlaceLocationMap
+            v-else
+            :latitude="place.latitude"
+            :longitude="place.longitude"
+            :name="place.name"
+            :category="place.category"
+          />
         </div>
         <PhotoViewer
           v-if="viewerOpen && galleryImages.length > 0"
