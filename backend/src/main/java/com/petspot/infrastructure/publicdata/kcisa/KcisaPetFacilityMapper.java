@@ -204,9 +204,9 @@ public class KcisaPetFacilityMapper {
         }
         String parking = get(row, COL_PARKING);
         if ("Y".equals(parking)) {
-            info.put("parking", "주차 가능");
+            info.put("parking", "가능"); // 화면이 "주차" 이름표를 붙인다
         } else if ("N".equals(parking)) {
-            info.put("parking", "주차 불가");
+            info.put("parking", "불가");
         }
         String fee = value(get(row, COL_FEE));
         if (fee != null) {
