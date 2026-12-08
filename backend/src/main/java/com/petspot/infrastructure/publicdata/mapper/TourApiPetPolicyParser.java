@@ -53,7 +53,18 @@ public class TourApiPetPolicyParser {
         String requirements = blankToNull(item.getRequiredItems());
         String etc = blankToNull(item.getEtcInfo());
         String scopeText = blankToNull(item.getAccompanyType());
+        return parseTexts(allowedText, requirements, etc, scopeText);
+    }
 
+    /**
+     * 원문 네 가지(동반 가능 동물, 필요 사항, 기타, 동반 구역)로 정책을 해석한다.
+     * 문화정보원 CSV(TSK-DATA-016)처럼 TourAPI가 아닌 출처의 문구도 같은 규칙으로 해석할 때 쓴다.
+     */
+    public ParsedPetPolicy parseTexts(String allowedText, String requirements, String etc, String scopeText) {
+        allowedText = blankToNull(allowedText);
+        requirements = blankToNull(requirements);
+        etc = blankToNull(etc);
+        scopeText = blankToNull(scopeText);
         if (allowedText == null && requirements == null && etc == null && scopeText == null) {
             return ParsedPetPolicy.unknown();
         }

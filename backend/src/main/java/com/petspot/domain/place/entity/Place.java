@@ -33,6 +33,15 @@ public class Place {
     @Column(name = "public_data_id", unique = true, length = 100)
     private String publicDataId;
 
+    /** 데이터 출처: 한국관광공사 TourAPI (TSK-DATA-016, ADR-016) */
+    public static final String DATA_SOURCE_TOURAPI = "TOURAPI";
+    /** 데이터 출처: 한국문화정보원 반려동물 동반 문화시설 CSV. publicDataId는 {@code kcisa:} 접두어 */
+    public static final String DATA_SOURCE_KCISA = "KCISA";
+
+    /** 장소 데이터 출처 ({@link #DATA_SOURCE_TOURAPI} / {@link #DATA_SOURCE_KCISA}), 직접 등록한 장소는 null */
+    @Column(name = "data_source", length = 20)
+    private String dataSource;
+
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
@@ -112,6 +121,8 @@ public class Place {
     public static final String POLICY_SOURCE_TOURAPI = "TOURAPI";
     /** 정책 출처: 관리자가 검증한 값 - TourAPI 재동기화로 덮어쓰지 않는다 */
     public static final String POLICY_SOURCE_ADMIN = "ADMIN";
+    /** 정책 출처: 한국문화정보원 CSV (TSK-DATA-016). 문화정보원에서 들여온 장소의 정책 */
+    public static final String POLICY_SOURCE_KCISA = "KCISA";
 
     /**
      * 전용 컬럼이 없는 반려동물 정책 해석 결과와 원문 (예: accompanyScope, leashRequired, carrierRequired,
@@ -159,7 +170,10 @@ public class Place {
     @Column(name = "hidden_at")
     private ZonedDateTime hiddenAt;
 
-    /** TourAPI 장소 정보 수정 시각(modifiedtime). 바뀐 장소만 정책·상세를 다시 조회하는 기준 (TSK-DATA-012) */
+    /**
+     * TourAPI 장소 정보 수정 시각(modifiedtime). 바뀐 장소만 정책·상세를 다시 조회하는 기준 (TSK-DATA-012).
+     * 문화정보원 장소는 원본의 최종작성일(정보 기준일)을 담는다 (TSK-DATA-016).
+     */
     @Column(name = "public_data_modified_at")
     private ZonedDateTime publicDataModifiedAt;
 
@@ -176,9 +190,10 @@ public class Place {
                  String address, Point location, Double latitude, Double longitude, String phone,
                  String operatingHours, String imageUrl, String description, BigDecimal rating,
                  Integer reviewCount, BigDecimal maxWeightLimitKg, List<String> allowedSizes,
-                 Boolean isIndoorAllowed, Boolean isOutdoorAllowed, Boolean hasOffLeashZone) {
+                 Boolean isIndoorAllowed, Boolean isOutdoorAllowed, Boolean hasOffLeashZone, String dataSource) {
         this.id = id;
         this.publicDataId = publicDataId;
+        this.dataSource = dataSource;
         this.name = name;
         this.category = category;
         this.categoryName = categoryName != null ? categoryName : category;
@@ -354,7 +369,101 @@ public class Place {
 
     /** 상세 정보를 TourAPI에서 가져와야 하는지 (공공데이터 장소이고 아직 조회 전) */
     public boolean needsTourApiDetail() {
-        return publicDataId != null && detailSyncedAt == null;
+        return isTourApiPlace() && detailSyncedAt == null;
+    }
+
+    /**
+     * TourAPI에서 온 장소인지. 문화정보원 장소(TSK-DATA-016)는 publicDataId가 있어도 TourAPI 상세·정책을 조회하지 않는다.
+     * 출처 컬럼이 없던 시절 적재분과의 호환을 위해 출처가 비어 있으면 publicDataId 유무로 판단한다.
+     */
+    public boolean isTourApiPlace() {
+        if (dataSource != null) {
+            return DATA_SOURCE_TOURAPI.equals(dataSource);
+        }
+        return publicDataId != null;
+    }
+
+    /**
+     * 문화정보원 CSV 한 행의 정보를 반영한다 (TSK-DATA-016, ADR-016). 새로 들여온 장소와 다시 들여올 때 모두 쓴다.
+     *
+     * <p>TourAPI 상세·정책 조회 대상이 아니므로 조회 시각을 지금으로 채워, 출처 구분을 모르는 이전 버전 배치도 건드리지 않게 한다.
+     * 관리자가 검증한 정책은 덮어쓰지 않는다.
+     */
+    public void applyKcisaInfo(String name, String category, String categoryName, String address, Point location,
+                               Double latitude, Double longitude, String phone, String operatingHours,
+                               String description, Map<String, String> detailInfo,
+                               BigDecimal maxWeightLimitKg, List<String> allowedSizes, Boolean indoorAllowed,
+                               Boolean outdoorAllowed, Map<String, Object> policyDetail,
+                               ZonedDateTime writtenAt, ZonedDateTime now) {
+        this.dataSource = DATA_SOURCE_KCISA;
+        this.name = name;
+        this.category = category;
+        this.categoryName = categoryName;
+        this.address = address;
+        this.location = location;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.phone = phone;
+        this.operatingHours = operatingHours;
+        this.description = description;
+        this.detailInfo = detailInfo;
+        this.publicDataModifiedAt = writtenAt;
+        this.detailSyncedAt = now;
+        this.petPolicySyncedAt = now;
+        if (!POLICY_SOURCE_ADMIN.equals(this.petPolicySource)) {
+            this.maxWeightLimitKg = maxWeightLimitKg;
+            this.allowedSizes = allowedSizes;
+            this.isIndoorAllowed = indoorAllowed;
+            this.isOutdoorAllowed = outdoorAllowed;
+            this.petPolicyDetail = policyDetail;
+            this.petPolicySource = POLICY_SOURCE_KCISA;
+        }
+    }
+
+    /**
+     * TourAPI 장소와 같은 곳으로 판정된 문화정보원 행의 정책으로 <b>비어 있는 칸만</b> 채운다 (ADR-016, TourAPI 우선).
+     * 관리자가 검증한 정책은 건드리지 않는다. TourAPI 정책이 다시 조회되면 TourAPI 값으로 바뀐다.
+     *
+     * @return 채운 항목 이름 목록 (없으면 빈 목록)
+     */
+    public List<String> fillMissingPetPolicyFromKcisa(BigDecimal maxWeightLimitKg, List<String> allowedSizes,
+                                                      Boolean indoorAllowed, Boolean outdoorAllowed,
+                                                      Map<String, Object> policyDetail) {
+        List<String> filled = new java.util.ArrayList<>();
+        if (POLICY_SOURCE_ADMIN.equals(this.petPolicySource)) {
+            return filled;
+        }
+        if (this.maxWeightLimitKg == null && maxWeightLimitKg != null) {
+            this.maxWeightLimitKg = maxWeightLimitKg;
+            filled.add("maxWeightLimitKg");
+        }
+        if (this.allowedSizes == null && allowedSizes != null) {
+            this.allowedSizes = allowedSizes;
+            filled.add("allowedSizes");
+        }
+        if (this.isIndoorAllowed == null && indoorAllowed != null) {
+            this.isIndoorAllowed = indoorAllowed;
+            filled.add("isIndoorAllowed");
+        }
+        if (this.isOutdoorAllowed == null && outdoorAllowed != null) {
+            this.isOutdoorAllowed = outdoorAllowed;
+            filled.add("isOutdoorAllowed");
+        }
+        if (policyDetail != null && !policyDetail.isEmpty()) {
+            Map<String, Object> merged = this.petPolicyDetail != null
+                    ? new java.util.LinkedHashMap<>(this.petPolicyDetail) : new java.util.LinkedHashMap<>();
+            for (Map.Entry<String, Object> e : policyDetail.entrySet()) {
+                if (!merged.containsKey(e.getKey())) {
+                    merged.put(e.getKey(), e.getValue());
+                    filled.add(e.getKey());
+                }
+            }
+            this.petPolicyDetail = merged;
+        }
+        if (!filled.isEmpty() && this.petPolicySource == null) {
+            this.petPolicySource = POLICY_SOURCE_KCISA;
+        }
+        return filled;
     }
 
     /**

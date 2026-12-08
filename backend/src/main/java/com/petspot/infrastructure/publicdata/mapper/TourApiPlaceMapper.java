@@ -54,6 +54,7 @@ public class TourApiPlaceMapper {
 
         Place place = Place.builder()
                 .publicDataId(dto.getContentId())
+                .dataSource(Place.DATA_SOURCE_TOURAPI)
                 .name(dto.getTitle() != null ? dto.getTitle() : "미지정 장소")
                 .category(category)
                 .categoryName(categoryName)
