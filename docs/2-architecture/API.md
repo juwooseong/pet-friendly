@@ -25,7 +25,7 @@
 ## 장소 `/api/v1/places`
 | 메서드 | 경로 | 로그인 | 설명 |
 |---|---|---|---|
-| GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지 |
+| GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지. 카테고리 없으면 쇼핑을 뒤로, 평점순이면 같은 평점 안에서 사진 있는 장소 먼저 |
 | GET | `/{placeId}` | - | 장소 상세. 처음 열면 TourAPI에서 소개·운영시간·사진을 받아 저장 |
 | GET | `/{placeId}/reviews` | - | 장소 리뷰 목록 |
 
