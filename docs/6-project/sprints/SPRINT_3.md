@@ -130,7 +130,7 @@
 
 ## Sprint 3 기간 추가·보강 작업
 
-> 원래 TASKS.md에서 Sprint 4 아래 "Feature 4.3 보안 강화", "Feature 4.4 구조적 개선 Backlog"에 기록되어 있던 항목이다. 실제로는 Sprint 3 기간(2026-08~11-24)에 처리했다. 미완료 항목(`TSK-SEC-002`)은 [BACKLOG.md](../BACKLOG.md)에서 관리한다. (`TSK-DATA-011`은 2026-12-05 완료)
+> 원래 TASKS.md에서 Sprint 4 아래 "Feature 4.3 보안 강화", "Feature 4.4 구조적 개선 Backlog"에 기록되어 있던 항목이다. 실제로는 Sprint 3 기간(2026-08~11-24)에 처리했다. 미완료로 남았던 `TSK-DATA-011`(2026-12-05)과 `TSK-SEC-002`(2026-12-08)는 모두 완료.
 
 ### 보안 강화 (구 Feature 4.3) Security Hardening (Backlog, TSK-FE-012 리뷰에서 식별)
 - [x] `TSK-SEC-001` [P1] JWT 무효화(Invalidation) 정책 도입 — **완료 (2026-11-23, 토큰 버전 방식)**
@@ -341,7 +341,8 @@
   - **구현**: `npm test`가 `frontend/scripts/run-vitest.mjs`를 거쳐 실행된다. 현재 폴더를 OS가 기록한 실제 표기(`fs.realpathSync.native`, `D:\...`)로 바꾼 뒤 Vitest를 띄운다(추가 인자 전달 가능: `npm test -- src/pages/SearchPage.spec.ts`). 다른 OS에서는 동작 차이 없음.
   - **검증**: `cmd`로 소문자 경로(`d:\workspace\pet-friendly\frontend`)에서 실행 — 기존 `npx vitest run`은 재현(`reading 'config'` 오류), `npm test`는 18파일 154건 전부 통과.
   - **주의**: `npx vitest`를 직접 부르면 여전히 경로 문제가 생길 수 있으니 `npm test`를 쓴다.
-- [ ] `TSK-SEC-002` [P1] TourAPI 서비스키 재발급 (2026-11-19 신규) — 서비스키 형식 문제로 첫 배치 실행이 실패하면서 오류 메시지에 키 원문이 노출되었다(코드는 수정됨: 키 인코딩, 오류 메시지 마스킹). 해당 로그는 삭제했으나 작업 대화 기록에 남아 있어 data.go.kr에서 재발급 권장.
+- [x] `TSK-SEC-002` [P1] TourAPI 서비스키 재발급 (2026-11-19 신규) — 서비스키 형식 문제로 첫 배치 실행이 실패하면서 오류 메시지에 키 원문이 노출되었다(코드는 수정됨: 키 인코딩, 오류 메시지 마스킹). 해당 로그는 삭제했으나 작업 대화 기록에 남아 있어 data.go.kr에서 재발급 권장. — **완료 (2026-12-08)**
+  - data.go.kr에서 재발급. 새 키는 64자리 16진수 형식이라 Encoding/Decoding 구분이 없다. `.env`·`application-local.yml` 교체 후 `petspot-api` 재생성, TourAPI 직접 호출(`resultCode=0000`)과 처음 여는 장소 상세(설명·상세 조회 시각 채워짐)로 확인.
 - [x] `TSK-DATA-009` [P0] TourAPI `detailPetTour2` 클라이언트·DTO·정책 텍스트 파서 구현 (2026-11-19 완료, 아래 "완료 기록" 참조, ADR-009)
 - [x] `TSK-DATA-010` [P0] 해석한 반려동물 정책을 `Place`에 반영하는 적재 단계 설계·구현 (`TSK-DATA-009` 후속) — **완료 (2026-11-19, 아래 "완료 기록" 참조)**
   - **범위**: 적재 파이프라인에서 장소별 `detailPetTour2` 호출 → `TourApiPetPolicyParser` → `Place` 정책 필드 반영. 원문 텍스트·출처·확인일 보존 컬럼(ADR-007 7번 메타데이터 설계) 추가 여부 결정, `Place`에 없는 항목(목줄/이동장/예방접종/마릿수/동반 구역) 저장 방식 결정(`policy_checklist` JSONB 활용 검토), 관리자 검증 값 보호 규칙(재동기화 시 덮어쓰기 금지), 숙박·음식점 유형 샘플 추가 확보로 채움률·표현 확인, 일일 트래픽 한도 내 호출 계획.

@@ -2,6 +2,10 @@
 
 > 날짜별 변경 이력. 최신이 위. 2026-11-24 이전 기록은 옛 `docs/SPRINTS.md` 변경 이력을 그대로 옮긴 것이라, 기록 속 파일 경로(`docs/TASKS.md` 등)는 당시 기준이다.
 
+## [Unreleased]
+
+- **2026-12-08**: **`TSK-SEC-002` TourAPI 서비스키 재발급** — 노출됐던 키를 폐기하고 새 키로 교체(운영 `.env`, 로컬 설정). 코드 변경 없음. RUNBOOK 4장에 새 16진수 키 형식 안내 추가.
+
 ## [v1.0.0] — 2026-12-08
 
 Sprint 0~3 결과. 기능 요약은 [PROJECT_REPORT.md](../7-reports/PROJECT_REPORT.md), Task별 기록은 [sprints/](sprints/).
