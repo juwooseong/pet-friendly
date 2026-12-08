@@ -55,6 +55,7 @@ public interface PlaceRepository extends JpaRepository<Place, UUID>, PlaceReposi
     @org.springframework.data.jpa.repository.Query("""
             select p from Place p
             where p.publicDataId is not null and p.petPolicySyncedAt is null and p.hiddenAt is null
+              and (p.dataSource is null or p.dataSource = 'TOURAPI')
             order by case when p.category = 'SHOPPING' then 1 else 0 end, p.createdAt desc
             """)
     java.util.List<Place> findPendingPetPolicySync(org.springframework.data.domain.Pageable pageable);
@@ -66,8 +67,23 @@ public interface PlaceRepository extends JpaRepository<Place, UUID>, PlaceReposi
     @org.springframework.data.jpa.repository.Query("""
             select p from Place p
             where p.publicDataId is not null and p.hiddenAt is null and p.detailSyncedAt is null
+              and (p.dataSource is null or p.dataSource = 'TOURAPI')
               and (p.imageUrl is null or p.imageUrl = '')
             order by case when p.category = 'SHOPPING' then 1 else 0 end, p.createdAt desc
             """)
     java.util.List<Place> findMissingImagePendingDetail(org.springframework.data.domain.Pageable pageable);
+
+    /**
+     * 좌표 주변(미터)의 TourAPI 장소 - 문화정보원 행이 기존 장소와 같은 곳인지 판정할 후보 (TSK-DATA-016).
+     * 숨긴 장소는 제외한다.
+     */
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value = """
+            select * from places p
+            where p.hidden_at is null
+              and (p.data_source = 'TOURAPI' or (p.data_source is null and p.public_data_id is not null))
+              and ST_DWithin(CAST(p.location AS geography), CAST(ST_SetSRID(ST_MakePoint(:lon, :lat), 4326) AS geography), :meters)
+            """)
+    java.util.List<Place> findTourApiPlacesNear(@org.springframework.data.repository.query.Param("lat") double lat,
+                                                @org.springframework.data.repository.query.Param("lon") double lon,
+                                                @org.springframework.data.repository.query.Param("meters") double meters);
 }

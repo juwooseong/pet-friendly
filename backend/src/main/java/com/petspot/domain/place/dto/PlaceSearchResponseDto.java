@@ -75,6 +75,14 @@ public class PlaceSearchResponseDto {
             example = "false", nullable = true)
     private Boolean isIndoorAllowed;
 
+    @Schema(description = "데이터 출처. TOURAPI=한국관광공사, KCISA=한국문화정보원, null=직접 등록 (TSK-DATA-016)",
+            example = "TOURAPI", nullable = true)
+    private String dataSource;
+
+    @Schema(description = "원본 정보 기준 시각. 문화정보원 장소는 최종작성일, TourAPI 장소는 수정 시각(modifiedtime)",
+            nullable = true)
+    private java.time.ZonedDateTime sourceUpdatedAt;
+
     /** 설명(description) 없이 생성 - 기존 호출부 호환용 */
     public PlaceSearchResponseDto(UUID id, String publicDataId, String name, String category,
                                   String categoryName, String address, Double latitude,
@@ -83,7 +91,7 @@ public class PlaceSearchResponseDto {
                                   BigDecimal maxWeightLimitKg, List<String> allowedSizes, Double distanceKm) {
         this(id, publicDataId, name, category, categoryName, address, latitude, longitude, phone, operatingHours,
                 null, imageUrl, rating, reviewCount, maxWeightLimitKg, allowedSizes, distanceKm,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 
     @QueryProjection
@@ -94,8 +102,11 @@ public class PlaceSearchResponseDto {
                                   BigDecimal maxWeightLimitKg, List<String> allowedSizes, Double distanceKm,
                                   String thumbnailUrl, String imageCopyrightType, Map<String, String> detailInfo,
                                   List<Map<String, String>> galleryImages, Map<String, Object> petPolicyDetail,
-                                  Boolean isIndoorAllowed) {
+                                  Boolean isIndoorAllowed, String dataSource,
+                                  java.time.ZonedDateTime sourceUpdatedAt) {
         this.isIndoorAllowed = isIndoorAllowed;
+        this.dataSource = dataSource;
+        this.sourceUpdatedAt = sourceUpdatedAt;
         this.description = description;
         this.thumbnailUrl = thumbnailUrl;
         this.imageCopyrightType = imageCopyrightType;
