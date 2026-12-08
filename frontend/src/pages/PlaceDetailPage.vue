@@ -78,13 +78,17 @@ const hasPetPolicyInfo = computed(
       !!policyDetail.value.etcText)
 );
 
-/** 사진: 상세 사진(detailImage2)이 있으면 그 목록, 없으면 대표 이미지 1장 */
+/** 사진: 상세 사진(detailImage2)이 있으면 그 목록, 없으면 대표 이미지 1장, 그것도 없으면 방문자 사진 1장 (TSK-FE-036) */
 const selectedImageIndex = ref(0);
 const galleryImages = computed<PlaceGalleryImage[]>(() => {
   if (!place.value) return [];
   const gallery = place.value.galleryImages;
   if (gallery && gallery.length > 0) return gallery;
-  if (!place.value.imageUrl) return [];
+  if (!place.value.imageUrl) {
+    const visitorUrl = place.value.reviewImageUrl;
+    if (!visitorUrl) return [];
+    return [{ url: visitorUrl, thumbnailUrl: place.value.reviewThumbnailUrl ?? visitorUrl, visitor: true }];
+  }
   return [
     {
       url: place.value.imageUrl,
@@ -113,8 +117,9 @@ const isPublicDataPlace = computed(() => sourceName.value !== null);
  */
 const imageSourceText = computed(() => {
   if (!place.value || !sourceName.value) return '';
-  // 사진 대신 위치 지도를 보여 줄 때(TSK-FE-035)는 지도가 출처 기관의 사진이 아니므로 "정보 출처"만
-  const label = currentImage.value && !imageLoadError.value ? '사진·정보 출처' : '정보 출처';
+  // 사진 대신 위치 지도(TSK-FE-035)나 방문자 사진(TSK-FE-036)을 보여 줄 때는 출처 기관의 사진이 아니므로 "정보 출처"만
+  const showsOfficialPhoto = currentImage.value && !currentImage.value.visitor && !imageLoadError.value;
+  const label = showsOfficialPhoto ? '사진·정보 출처' : '정보 출처';
   if (sourceName.value === KCISA_SOURCE) {
     const date = formatSourceDate(place.value.sourceUpdatedAt);
     return `${label}: ${KCISA_SOURCE}${date ? ` · 정보 기준일 ${date}` : ''}`;
@@ -122,6 +127,10 @@ const imageSourceText = computed(() => {
   const type = currentImage.value?.copyrightType ?? place.value.imageCopyrightType;
   return `${label}: ${sourceName.value} · ${koglLicenseLabel(type)}`;
 });
+/** 크게 보기 팝업 아래 문구: 방문자 사진이면 그 사실을 먼저 알린다 */
+const viewerCaption = computed(() =>
+  currentImage.value?.visitor ? ['방문자 사진', imageSourceText.value].filter(Boolean).join(' · ') : imageSourceText.value
+);
 /** 서버에서 http(s)만 저장하지만, 화면에서도 한 번 더 확인해 javascript: 같은 값이 링크로 걸리지 않게 한다 */
 const homepageUrl = computed(() => {
   const homepage = place.value?.detailInfo?.homepage;
@@ -386,6 +395,13 @@ onMounted(async () => {
               <i class="ri-zoom-in-line"></i>
               {{ galleryImages.length > 1 ? `${selectedImageIndex + 1} / ${galleryImages.length}` : '크게 보기' }}
             </span>
+            <span
+              v-if="currentImage.visitor"
+              class="absolute left-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white"
+              data-testid="visitor-photo-badge"
+            >
+              <i class="ri-camera-line" aria-hidden="true"></i>방문자 사진
+            </span>
           </button>
           <!-- 사진이 없거나 깨지면 위치 지도 (TSK-FE-035). 지도도 안 되면 캐릭터와 "사진 준비 중" (TSK-FE-025) -->
           <PlaceLocationMap
@@ -401,7 +417,7 @@ onMounted(async () => {
           :images="galleryImages"
           :index="selectedImageIndex"
           :alt="place.name"
-          :caption="imageSourceText"
+          :caption="viewerCaption"
           @update:index="selectImage"
           @close="viewerOpen = false"
         />

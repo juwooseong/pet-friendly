@@ -264,9 +264,12 @@ onMounted(async () => {
             <PlaceImage
               :thumbnail-url="place.thumbnailUrl"
               :image-url="place.imageUrl"
+              :review-image-url="place.reviewImageUrl"
+              :review-thumbnail-url="place.reviewThumbnailUrl"
               :alt="place.name"
               :category="place.category"
-              :copyright-type="place.imageCopyrightType"            />
+              :copyright-type="place.imageCopyrightType"
+            />
           </div>
           <div class="min-w-0 flex-1">
           <span v-if="place.categoryName" class="text-[11px] font-bold text-amber-700">{{ place.categoryName }}</span>

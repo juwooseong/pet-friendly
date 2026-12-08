@@ -4,11 +4,13 @@ import com.petspot.domain.place.dto.PlaceSearchCondition;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
 import com.petspot.domain.place.dto.QPlaceSearchResponseDto;
 import com.petspot.domain.place.entity.QPlace;
+import com.petspot.domain.review.entity.QReview;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberTemplate;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -91,8 +93,17 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
             orders.add(place.rating.desc());
             // TSK-BE-038: 평점순이면 같은 평점 안에서 사진 있는 장소를 먼저 (리뷰 없는 9천여 곳이 모두 0.0이라 효과가 크다).
             // 거리순은 동점이 거의 없어 적용하지 않는다. 결과 수는 그대로.
+            // TSK-BE-039: 공식 사진이 없어도 리뷰 사진(방문자 사진)이 있으면 사진 있는 장소로 본다.
+            QReview review = QReview.review;
+            BooleanExpression hasReviewPhoto = JPAExpressions.selectOne()
+                    .from(review)
+                    .where(review.place.id.eq(place.id),
+                            review.deleted.isFalse(),
+                            review.imageUrl.isNotNull(),
+                            review.imageUrl.isNotEmpty())
+                    .exists();
             orders.add(new CaseBuilder()
-                    .when(place.imageUrl.isNull().or(place.imageUrl.isEmpty())).then(1)
+                    .when(place.imageUrl.isNull().or(place.imageUrl.isEmpty()).and(hasReviewPhoto.not())).then(1)
                     .otherwise(0)
                     .asc());
         }

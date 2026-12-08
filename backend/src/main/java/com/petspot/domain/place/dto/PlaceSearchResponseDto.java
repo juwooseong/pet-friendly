@@ -83,6 +83,13 @@ public class PlaceSearchResponseDto {
             nullable = true)
     private java.time.ZonedDateTime sourceUpdatedAt;
 
+    @Schema(description = "방문자 사진: 공식 대표 사진(imageUrl)이 없을 때만 최신 리뷰 사진을 담는다 (TSK-BE-039)", nullable = true,
+            example = "/api/v1/review-images/0123456789abcdef0123456789abcdef.jpg")
+    private String reviewImageUrl;
+    @Schema(description = "방문자 사진의 작은 사진 (목록용). reviewImageUrl이 있을 때만", nullable = true,
+            example = "/api/v1/review-images/0123456789abcdef0123456789abcdef_thumb.jpg")
+    private String reviewThumbnailUrl;
+
     /** 설명(description) 없이 생성 - 기존 호출부 호환용 */
     public PlaceSearchResponseDto(UUID id, String publicDataId, String name, String category,
                                   String categoryName, String address, Double latitude,
@@ -129,5 +136,11 @@ public class PlaceSearchResponseDto {
         this.maxWeightLimitKg = maxWeightLimitKg;
         this.allowedSizes = allowedSizes;
         this.distanceKm = distanceKm != null ? Math.round(distanceKm * 100.0) / 100.0 : null; // 소수점둘째자리
+    }
+
+    /** 공식 사진이 없을 때 방문자(리뷰) 사진을 담는다 (TSK-BE-039) */
+    public void useReviewPhoto(String imageUrl, String thumbnailUrl) {
+        this.reviewImageUrl = imageUrl;
+        this.reviewThumbnailUrl = thumbnailUrl;
     }
 }

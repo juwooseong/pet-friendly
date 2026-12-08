@@ -18,6 +18,8 @@ export interface PlaceGalleryImage {
   thumbnailUrl: string;
   /** 공공누리 유형 (Type1 등) */
   copyrightType?: string;
+  /** 화면 전용: 공식 사진 대신 보여 주는 방문자(리뷰) 사진 (TSK-FE-036) */
+  visitor?: boolean;
 }
 
 /** 상세 부가 정보 (값이 없는 키는 생략됨) */
@@ -80,6 +82,9 @@ export interface PlaceSearchItem {
   thumbnailUrl?: string | null;
   /** 대표 이미지 공공누리 유형 */
   imageCopyrightType?: string | null;
+  /** 방문자 사진: 공식 사진(imageUrl)이 없을 때만 최신 리뷰 사진 (TSK-BE-039) */
+  reviewImageUrl?: string | null;
+  reviewThumbnailUrl?: string | null;
   detailInfo?: PlaceDetailInfo | null;
   galleryImages?: PlaceGalleryImage[] | null;
   petPolicyDetail?: PetPolicyDetail | null;

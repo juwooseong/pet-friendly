@@ -68,6 +68,18 @@ public class DashboardResponseDto {
         private Integer reviewCount;
         @Schema(description = "거리(km, 위치 미제공 시 null)", example = "1.2", nullable = true)
         private Double distance;
+        @Schema(description = "방문자 사진: 공식 대표 사진(imageUrl)이 없을 때만 최신 리뷰 사진을 담는다 (TSK-BE-039)", nullable = true,
+                example = "/api/v1/review-images/0123456789abcdef0123456789abcdef.jpg")
+        private String reviewImageUrl;
+        @Schema(description = "방문자 사진의 작은 사진 (목록용). reviewImageUrl이 있을 때만", nullable = true,
+                example = "/api/v1/review-images/0123456789abcdef0123456789abcdef_thumb.jpg")
+        private String reviewThumbnailUrl;
+
+        /** 공식 사진이 없을 때 방문자(리뷰) 사진을 담는다 (TSK-BE-039) */
+        public void useReviewPhoto(String imageUrl, String thumbnailUrl) {
+            this.reviewImageUrl = imageUrl;
+            this.reviewThumbnailUrl = thumbnailUrl;
+        }
 
         public static DashboardPlaceDto from(Place place) {
             if (place == null) {

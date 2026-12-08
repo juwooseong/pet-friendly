@@ -1,6 +1,7 @@
 package com.petspot.application.favorite;
 
 import com.petspot.api.favorite.dto.FavoriteResponseDto;
+import com.petspot.application.review.ReviewPhotoFallbackService;
 import com.petspot.domain.favorite.entity.Favorite;
 import com.petspot.domain.favorite.repository.FavoriteRepository;
 import com.petspot.domain.place.entity.Place;
@@ -31,6 +32,7 @@ public class FavoriteService {
     private final FavoriteRepository favoriteRepository;
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
+    private final ReviewPhotoFallbackService reviewPhotoFallbackService;
 
     /**
      * 특정 장소를 내 즐겨찾기에 등록
@@ -104,8 +106,12 @@ public class FavoriteService {
         long elapsedTime = System.currentTimeMillis() - startTime;
         log.info("[FAVORITE GET ALL COMPLETED] userId: {}, count: {}, executionTime: {} ms", userId, favorites.size(), elapsedTime);
 
-        return favorites.stream()
+        List<FavoriteResponseDto> result = favorites.stream()
                 .map(FavoriteResponseDto::from)
                 .toList();
+        // 공식 사진이 없는 장소에 최신 리뷰 사진 (TSK-BE-039)
+        reviewPhotoFallbackService.fillMissing(result, FavoriteResponseDto::getPlaceId, FavoriteResponseDto::getImageUrl,
+                (favorite, photo) -> favorite.useReviewPhoto(photo.imageUrl(), photo.thumbnailUrl()));
+        return result;
     }
 }

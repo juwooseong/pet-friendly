@@ -54,6 +54,9 @@ interface PlaceItem {
   thumbnailUrl?: string | null;
   /** 대표 이미지 공공누리 유형 (Type3/Type4는 변경금지라 자르지 않고 표시) */
   imageCopyrightType?: string | null;
+  /** 방문자 사진: 공식 사진(imageUrl)이 없을 때만 최신 리뷰 사진 (TSK-BE-039) */
+  reviewImageUrl?: string | null;
+  reviewThumbnailUrl?: string | null;
   rating?: number;
   reviewCount?: number;
 }
@@ -183,6 +186,8 @@ onMounted(() => {
             <PlaceImage
               :image-url="place.imageUrl"
               :thumbnail-url="place.thumbnailUrl"
+              :review-image-url="place.reviewImageUrl"
+              :review-thumbnail-url="place.reviewThumbnailUrl"
               :prefer-thumbnail="false"
               :alt="place.name"
               :category="place.category"

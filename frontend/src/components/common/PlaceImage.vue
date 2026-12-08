@@ -9,11 +9,16 @@ import { CHARACTER_IMAGES, type CharacterPose } from '@/assets/characters';
  *
  * - 관광공사 작은 사진(firstimage2)은 원본이 멀쩡해도 404인 경우가 있다(표본 약 3%) - 원본으로 다시 시도한다.
  * - 숙박의 78%, 음식점·카페의 44%는 관광공사 데이터에 사진이 아예 없다 - 빈 회색 칸 대신 의도된 화면으로 보이게 한다.
+ * - 공식 사진이 없으면 최신 리뷰 사진(방문자 사진, TSK-FE-036)을 쓰고 "방문자 사진" 표시를 붙인다.
+ *   공식 사진이 깨졌을 때도 방문자 사진으로 넘어간다.
  */
 const props = withDefaults(
   defineProps<{
     imageUrl?: string | null;
     thumbnailUrl?: string | null;
+    /** 방문자(리뷰) 사진. 서버가 공식 사진이 없을 때만 준다 (TSK-BE-039) */
+    reviewImageUrl?: string | null;
+    reviewThumbnailUrl?: string | null;
     /** 작은 사진을 먼저 쓸지 (목록 카드: true, 큰 사진 영역: false) */
     preferThumbnail?: boolean;
     alt: string;
@@ -21,19 +26,40 @@ const props = withDefaults(
     copyrightType?: string | null;
     loading?: 'lazy' | 'eager';
   }>(),
-  { imageUrl: null, thumbnailUrl: null, preferThumbnail: true, category: null, copyrightType: null, loading: 'lazy' }
+  {
+    imageUrl: null,
+    thumbnailUrl: null,
+    reviewImageUrl: null,
+    reviewThumbnailUrl: null,
+    preferThumbnail: true,
+    category: null,
+    copyrightType: null,
+    loading: 'lazy',
+  }
 );
 
-const sources = computed(() => {
-  const ordered = props.preferThumbnail ? [props.thumbnailUrl, props.imageUrl] : [props.imageUrl, props.thumbnailUrl];
-  return [...new Set(ordered.filter((s): s is string => !!s && s.trim() !== ''))];
+interface ImageSource {
+  url: string;
+  visitor: boolean;
+}
+
+const sources = computed<ImageSource[]>(() => {
+  const pick = (large?: string | null, small?: string | null) => (props.preferThumbnail ? [small, large] : [large, small]);
+  const official = pick(props.imageUrl, props.thumbnailUrl).map((url) => ({ url, visitor: false }));
+  const visitor = pick(props.reviewImageUrl, props.reviewThumbnailUrl).map((url) => ({ url, visitor: true }));
+  const seen = new Set<string>();
+  return [...official, ...visitor].filter((s): s is ImageSource => {
+    if (!s.url || s.url.trim() === '' || seen.has(s.url)) return false;
+    seen.add(s.url);
+    return true;
+  });
 });
 
 const sourceIndex = ref(0);
 watch(sources, () => {
   sourceIndex.value = 0;
 });
-const currentSrc = computed(() => sources.value[sourceIndex.value] ?? null);
+const current = computed(() => sources.value[sourceIndex.value] ?? null);
 
 /**
  * 사진이 없을 때의 캐릭터 (TSK-FE-027, docs/1-product/BRAND.md 7장): 카페·음식점·쇼핑은 돋보기로 살펴보는 나비,
@@ -46,10 +72,26 @@ const placeholderPose = computed<CharacterPose>(() =>
 </script>
 
 <template>
+  <!-- 방문자 사진: 공공누리 사진이 아니라 잘라서 채우고, 왼쪽 아래에 "방문자 사진" -->
+  <div v-if="current?.visitor" class="relative w-full h-full" data-testid="place-image-visitor">
+    <img
+      :key="current.url"
+      :src="current.url"
+      :alt="alt"
+      :loading="loading"
+      class="w-full h-full object-cover"
+      @error="sourceIndex++"
+    />
+    <span
+      class="absolute left-1.5 bottom-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+    >
+      <i class="ri-camera-line" aria-hidden="true"></i>방문자 사진
+    </span>
+  </div>
   <img
-    v-if="currentSrc"
-    :key="currentSrc"
-    :src="currentSrc"
+    v-else-if="current"
+    :key="current.url"
+    :src="current.url"
     :alt="alt"
     :loading="loading"
     :class="['w-full h-full', imageFitClass(copyrightType)]"

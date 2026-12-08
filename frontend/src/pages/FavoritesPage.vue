@@ -91,6 +91,8 @@ onMounted(async () => {
           <div class="h-36 -mx-5 -mt-5 mb-3 bg-stone-100 rounded-t-2xl overflow-hidden">
             <PlaceImage
               :image-url="fav.imageUrl"
+              :review-image-url="fav.reviewImageUrl"
+              :review-thumbnail-url="fav.reviewThumbnailUrl"
               :prefer-thumbnail="false"
               :alt="fav.placeName"
               :category="fav.category"

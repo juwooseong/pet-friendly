@@ -52,6 +52,14 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     @Query("SELECT AVG(r.rating) FROM Review r WHERE r.place.id = :placeId AND r.deleted = false")
     Double averageRatingByPlaceId(@Param("placeId") UUID placeId);
 
+    /**
+     * 여러 장소의 리뷰 사진 [장소 ID, 사진 URL] 목록. 삭제되지 않은 리뷰만, 장소와 관계없이 최신 작성순 (TSK-BE-039)
+     */
+    @Query("SELECT r.place.id, r.imageUrl FROM Review r "
+            + "WHERE r.place.id IN :placeIds AND r.deleted = false AND r.imageUrl IS NOT NULL AND r.imageUrl <> '' "
+            + "ORDER BY r.createdAt DESC, r.id DESC")
+    List<Object[]> findImageUrlsByPlaceIdsLatestFirst(@Param("placeIds") java.util.Collection<UUID> placeIds);
+
     // 사용자/서비스 편의 메서드 래퍼
     default List<Review> findAllByPlaceId(UUID placeId) {
         return findAllByPlaceIdAndDeletedFalse(placeId);

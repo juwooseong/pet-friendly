@@ -1,6 +1,8 @@
 package com.petspot.application.dashboard;
 
 import com.petspot.api.dashboard.dto.DashboardResponseDto;
+import com.petspot.api.dashboard.dto.DashboardResponseDto.DashboardPlaceDto;
+import com.petspot.application.review.ReviewPhotoFallbackService;
 import com.petspot.domain.favorite.repository.FavoriteRepository;
 import com.petspot.domain.pet.entity.Pet;
 import com.petspot.domain.pet.repository.PetRepository;
@@ -32,6 +34,7 @@ public class DashboardQueryService {
     private final PetRepository petRepository;
     private final FavoriteRepository favoriteRepository;
     private final PlaceRepository placeRepository;
+    private final ReviewPhotoFallbackService reviewPhotoFallbackService;
 
     /**
      * 메인 대시보드 홈 화면 데이터 통합 조회
@@ -70,6 +73,14 @@ public class DashboardQueryService {
 
         DashboardResponseDto result = DashboardResponseDto.of(
                 user, representativePetOpt.orElse(null), favoriteCount, popularPlaces, recentPlaces, recommendedPlaces);
+
+        // 4. 공식 사진이 없는 장소에 최신 리뷰 사진 (TSK-BE-039)
+        List<DashboardPlaceDto> dashboardPlaces = java.util.stream.Stream.of(
+                        result.getPopularPlaces(), result.getRecentPlaces(), result.getRecommendedPlaces())
+                .flatMap(List::stream)
+                .toList();
+        reviewPhotoFallbackService.fillMissing(dashboardPlaces, DashboardPlaceDto::getId, DashboardPlaceDto::getImageUrl,
+                (place, photo) -> place.useReviewPhoto(photo.imageUrl(), photo.thumbnailUrl()));
 
         long elapsedTime = System.currentTimeMillis() - startTime;
         log.info("[DASHBOARD GET COMPLETED] userId: {}, executionTime: {} ms", userId, elapsedTime);

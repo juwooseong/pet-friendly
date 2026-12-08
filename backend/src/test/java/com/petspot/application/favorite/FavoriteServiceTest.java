@@ -37,6 +37,9 @@ class FavoriteServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.petspot.application.review.ReviewPhotoFallbackService reviewPhotoFallbackService;
+
     @InjectMocks
     private FavoriteService favoriteService;
 

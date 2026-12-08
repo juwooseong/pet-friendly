@@ -42,6 +42,18 @@ public class FavoriteResponseDto {
     private Integer reviewCount;
     @Schema(description = "즐겨찾기 등록 일시", example = "2026-11-19T14:30:00+09:00")
     private ZonedDateTime createdAt;
+    @Schema(description = "방문자 사진: 공식 대표 사진(imageUrl)이 없을 때만 최신 리뷰 사진을 담는다 (TSK-BE-039)", nullable = true,
+            example = "/api/v1/review-images/0123456789abcdef0123456789abcdef.jpg")
+    private String reviewImageUrl;
+    @Schema(description = "방문자 사진의 작은 사진 (목록용). reviewImageUrl이 있을 때만", nullable = true,
+            example = "/api/v1/review-images/0123456789abcdef0123456789abcdef_thumb.jpg")
+    private String reviewThumbnailUrl;
+
+    /** 공식 사진이 없을 때 방문자(리뷰) 사진을 담는다 (TSK-BE-039) */
+    public void useReviewPhoto(String imageUrl, String thumbnailUrl) {
+        this.reviewImageUrl = imageUrl;
+        this.reviewThumbnailUrl = thumbnailUrl;
+    }
 
     public static FavoriteResponseDto from(Favorite favorite) {
         return FavoriteResponseDto.builder()
