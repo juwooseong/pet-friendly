@@ -85,7 +85,17 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
                     .otherwise(0)
                     .asc());
         }
-        orders.add(distanceExpression != null ? distanceExpression.asc() : place.rating.desc());
+        if (distanceExpression != null) {
+            orders.add(distanceExpression.asc());
+        } else {
+            orders.add(place.rating.desc());
+            // TSK-BE-038: 평점순이면 같은 평점 안에서 사진 있는 장소를 먼저 (리뷰 없는 9천여 곳이 모두 0.0이라 효과가 크다).
+            // 거리순은 동점이 거의 없어 적용하지 않는다. 결과 수는 그대로.
+            orders.add(new CaseBuilder()
+                    .when(place.imageUrl.isNull().or(place.imageUrl.isEmpty())).then(1)
+                    .otherwise(0)
+                    .asc());
+        }
         orders.add(place.reviewCount.desc());
         // 마지막 정렬 기준은 반드시 고유해야 한다. 동점(예: 리뷰 없는 장소 9천여 곳이 모두 평점 0.0)이면
         // PostgreSQL이 LIMIT/OFFSET마다 순서를 임의로 정해, 페이지끼리 같은 장소가 겹치거나 빠졌다.

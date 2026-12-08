@@ -298,6 +298,42 @@ class PlaceSearchSizeAndDistanceIntegrationTest {
                 .containsExactly(prefix + "-쇼핑-가까움", prefix + "-쇼핑-멂");
     }
 
+    @Test
+    @DisplayName("TSK-BE-038: 평점순이면 같은 평점 안에서 사진 있는 장소가 먼저, 평점이 높으면 사진이 없어도 먼저, 거리순은 그대로")
+    void searchPlaces_ByRating_PhotoFirstWithinSameRating() {
+        String prefix = "사진우선-" + java.util.UUID.randomUUID();
+        savePhotoPlace(prefix + "-사진없음-가까움", null, 0.0, 0.001);
+        savePhotoPlace(prefix + "-빈주소-중간", "", 0.0, 0.003);
+        savePhotoPlace(prefix + "-사진있음-멂", "https://tong.visitkorea.or.kr/a.jpg", 0.0, 0.005);
+        savePhotoPlace(prefix + "-사진없음-고평점", null, 4.5, 0.007);
+
+        // 평점순(좌표 없음): 4.5 → 0.0 중 사진 있음 → 사진 없음(빈 주소 포함)
+        List<String> byRating = placeRepository.searchPlaces(PlaceSearchCondition.builder().keyword(prefix).build())
+                .stream().map(PlaceSearchResponseDto::getName).toList();
+        assertThat(byRating).hasSize(4);
+        assertThat(byRating.subList(0, 2)).containsExactly(prefix + "-사진없음-고평점", prefix + "-사진있음-멂");
+        assertThat(byRating.subList(2, 4)).containsExactlyInAnyOrder(prefix + "-사진없음-가까움", prefix + "-빈주소-중간");
+
+        // 거리순: 사진과 관계없이 가까운 순
+        PlaceSearchCondition byDistance = PlaceSearchCondition.builder()
+                .keyword(prefix).latitude(ISOLATED_LAT).longitude(ISOLATED_LON).radiusKm(5.0).build();
+        assertThat(placeRepository.searchPlaces(byDistance)).extracting(PlaceSearchResponseDto::getName).containsExactly(
+                prefix + "-사진없음-가까움", prefix + "-빈주소-중간", prefix + "-사진있음-멂", prefix + "-사진없음-고평점");
+    }
+
+    private void savePhotoPlace(String name, String imageUrl, double rating, double offset) {
+        placeRepository.save(Place.builder()
+                .name(name)
+                .category("PARK")
+                .address("테스트 주소")
+                .location(point(ISOLATED_LAT + offset, ISOLATED_LON + offset))
+                .latitude(ISOLATED_LAT + offset)
+                .longitude(ISOLATED_LON + offset)
+                .imageUrl(imageUrl)
+                .rating(java.math.BigDecimal.valueOf(rating))
+                .build());
+    }
+
     private void saveAt(String name, String category, double offset) {
         placeRepository.save(Place.builder()
                 .name(name)
