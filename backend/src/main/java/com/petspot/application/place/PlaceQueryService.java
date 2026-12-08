@@ -1,5 +1,6 @@
 package com.petspot.application.place;
 
+import com.petspot.application.review.ReviewPhotoFallbackService;
 import com.petspot.domain.place.dto.PlaceSearchCondition;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
 import com.petspot.domain.place.repository.PlaceRepository;
@@ -25,12 +26,15 @@ import java.util.UUID;
 public class PlaceQueryService {
 
     private final PlaceRepository placeRepository;
+    private final ReviewPhotoFallbackService reviewPhotoFallbackService;
 
     /**
      * 반경 거리 및 복합 조건을 만족하는 장소 목록 검색 (기존 리스트 지원)
      */
     public List<PlaceSearchResponseDto> searchPlaces(PlaceSearchCondition condition) {
-        return placeRepository.searchPlaces(condition);
+        List<PlaceSearchResponseDto> places = placeRepository.searchPlaces(condition);
+        fillReviewPhotos(places);
+        return places;
     }
 
     /**
@@ -47,6 +51,7 @@ public class PlaceQueryService {
 
         long startTime = System.currentTimeMillis();
         Page<PlaceSearchResponseDto> pageResult = placeRepository.searchPlaces(condition, pageable);
+        fillReviewPhotos(pageResult.getContent());
         long elapsedTime = System.currentTimeMillis() - startTime;
 
         log.info("[PLACE SEARCH RESPONSE] Search completed. Page: {}, Size: {}, Total: {}, Execution time: {} ms",
@@ -64,7 +69,15 @@ public class PlaceQueryService {
      */
     public PlaceSearchResponseDto getPlaceDetail(UUID placeId) {
         log.info("[PLACE DETAIL REQUEST] placeId={}", placeId);
-        return placeRepository.findPlaceDetail(placeId)
+        PlaceSearchResponseDto place = placeRepository.findPlaceDetail(placeId)
                 .orElseThrow(() -> new PlaceNotFoundException());
+        fillReviewPhotos(List.of(place));
+        return place;
+    }
+
+    /** 공식 사진이 없는 장소에 최신 리뷰 사진 (TSK-BE-039) */
+    private void fillReviewPhotos(List<PlaceSearchResponseDto> places) {
+        reviewPhotoFallbackService.fillMissing(places, PlaceSearchResponseDto::getId, PlaceSearchResponseDto::getImageUrl,
+                (place, photo) -> place.useReviewPhoto(photo.imageUrl(), photo.thumbnailUrl()));
     }
 }

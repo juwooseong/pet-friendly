@@ -40,6 +40,9 @@ class DashboardQueryServiceTest {
     @Mock
     private PlaceRepository placeRepository;
 
+    @Mock
+    private com.petspot.application.review.ReviewPhotoFallbackService reviewPhotoFallbackService;
+
     @InjectMocks
     private DashboardQueryService dashboardQueryService;
 
