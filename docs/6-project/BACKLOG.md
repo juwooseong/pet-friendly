@@ -12,9 +12,7 @@
 
 ## 2. 해야 할 일 (사람이 직접)
 
-| Task | 우선순위 | 내용 |
-|---|---|---|
-| `TSK-SEC-002` | P1 | TourAPI 서비스키 재발급. 첫 배치 실패 때 오류 메시지에 키 원문이 노출됐다(코드는 수정됨). data.go.kr에서 재발급 후 `.env`의 `TOUR_API_SERVICE_KEY` 교체 — 절차는 [RUNBOOK.md](../5-operations/RUNBOOK.md) |
+없음. (`TSK-SEC-002` TourAPI 키 재발급은 2026-12-08 완료 — [SPRINT_3](sprints/SPRINT_3.md))
 
 ## 3. 다음 버전 후보
 

@@ -53,7 +53,7 @@ docker logs petspot-api --since 24h 2>&1 | grep "BATCH END"
 ## 4. TourAPI 서비스키 교체 (`TSK-SEC-002`)
 
 1. data.go.kr 마이페이지 → 활용신청 현황 → 한국관광공사 반려동물 동반여행 서비스 → 키 재발급
-2. `.env`의 `TOUR_API_SERVICE_KEY`를 새 **Decoding 키**로 교체 (로컬 개발은 `application-local.yml`도)
+2. `.env`의 `TOUR_API_SERVICE_KEY`를 새 키로 교체 (로컬 개발은 `application-local.yml`도). 키가 `%2B`·`%3D`가 섞인 Encoding/Decoding 두 형태로 나오면 **Decoding 키**를, 64자리 16진수 한 가지로 나오면 그대로 쓴다 (2026-12 재발급 키는 16진수 형식)
 3. `docker compose up -d --no-deps petspot-api` (환경변수 반영)
 4. 다음 날 배치 로그에서 `failed=0` 확인. 바로 확인하려면 장소 상세 화면을 처음 여는 장소로 열어 사진·소개가 오는지 본다.
 
