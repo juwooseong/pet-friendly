@@ -112,68 +112,79 @@ const partialNotice = computed(() => {
 <template>
   <section
     v-if="status === 'loading'"
-    class="h-36 bg-white border border-stone-100 rounded-2xl animate-pulse motion-reduce:animate-none"
+    class="h-36 bg-white border border-amber-100 rounded-2xl animate-pulse motion-reduce:animate-none"
     aria-busy="true"
     aria-label="오늘 산책 지수를 불러오는 중"
     data-testid="walk-index-loading"
   ></section>
 
+  <!-- 시안: docs/1-product/designs/walk-forecast (홈 첫 화면 그림 밑 작은 카드). 넓은 화면은 캐릭터·말풍선 | 날씨·이유·바로가기 두 칸 -->
   <section
     v-else-if="status === 'ready' && walk && style"
-    class="bg-white border border-stone-100 rounded-2xl p-5 flex gap-4 items-start"
+    class="bg-white border border-amber-100 rounded-2xl px-4 py-4 sm:px-5 space-y-3"
     aria-labelledby="walk-index-title"
     data-testid="walk-index-card"
   >
-    <CharacterIllust :pose="style.pose" size="sm" class="shrink-0 hidden sm:block" />
-    <div class="flex-1 min-w-0 space-y-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 id="walk-index-title" class="font-bold text-stone-800">오늘 산책 지수</h2>
-        <span :class="['text-xs font-bold px-2.5 py-0.5 rounded-full border', style.badgeClass]" data-testid="walk-index-grade">
-          {{ walk.gradeLabel }} · {{ walk.score }}점
-        </span>
-        <span class="text-xs text-stone-400" data-testid="walk-index-area">
-          {{ usingMyLocation ? '내 위치 기준' : '서울 기준' }}
-        </span>
-      </div>
-
-      <p class="text-sm text-stone-700 font-medium">{{ walk.message }}</p>
-      <ul v-if="reasons.length" class="text-xs text-stone-500 space-y-0.5" data-testid="walk-index-reasons">
-        <li v-for="reason in reasons" :key="reason">· {{ reason }}</li>
-      </ul>
-
-      <p v-if="weatherSummary || airSummary" class="text-xs text-stone-400">
-        {{ [weatherSummary, airSummary].filter(Boolean).join(' · ') }}
-      </p>
-      <p v-if="partialNotice" class="text-xs text-stone-400" data-testid="walk-index-partial">{{ partialNotice }}</p>
-
-      <div v-if="showIndoor" class="pt-1 flex flex-wrap items-center gap-2" data-testid="walk-index-indoor">
-        <span class="text-xs text-stone-600">오늘은 실내에서 함께 있어요</span>
-        <router-link
-          v-for="item in INDOOR_SHORTCUTS"
-          :key="item.category"
-          :to="{ path: '/search', query: { category: item.category } }"
-          class="text-xs font-medium text-mint-700 bg-mint-50 border border-mint-200 px-2.5 py-1 rounded-full hover:bg-mint-100"
-        >
-          {{ item.label }}
-        </router-link>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          v-if="canLocate && !usingMyLocation"
-          type="button"
-          class="text-xs font-medium text-amber-600 hover:underline py-2 -my-2 disabled:opacity-50"
-          :disabled="locating"
-          data-testid="walk-index-locate"
-          @click="useMyLocation"
-        >
-          <i class="ri-map-pin-line" aria-hidden="true"></i>
-          {{ locating ? '위치 확인 중...' : '내 위치로 보기' }}
-        </button>
-        <span v-if="locationNotice" class="text-xs text-stone-400" role="status">{{ locationNotice }}</span>
-      </div>
-
-      <p class="text-[11px] text-stone-400">정보 출처: 기상청 · 에어코리아 (실시간 관측, 확정되지 않은 자료)</p>
+    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <h2 id="walk-index-title" class="font-bold text-stone-800">오늘 산책 지수</h2>
+      <span :class="['text-xs font-bold px-2.5 py-0.5 rounded-full border', style.badgeClass]" data-testid="walk-index-grade">
+        {{ walk.gradeLabel }} · {{ walk.score }}점
+      </span>
+      <span class="text-xs text-stone-500" data-testid="walk-index-area">
+        {{ usingMyLocation ? '내 위치 기준' : '서울 기준' }}
+      </span>
+      <button
+        v-if="canLocate && !usingMyLocation"
+        type="button"
+        class="ml-auto text-xs font-medium text-amber-700 hover:underline py-2 -my-2 disabled:opacity-50"
+        :disabled="locating"
+        data-testid="walk-index-locate"
+        @click="useMyLocation"
+      >
+        <i class="ri-map-pin-line" aria-hidden="true"></i>
+        {{ locating ? '위치 확인 중...' : '내 위치로 보기' }}
+      </button>
     </div>
+
+    <div class="grid gap-3 md:gap-5 md:grid-cols-[340px_minmax(0,1fr)] md:items-center">
+      <div class="flex items-end gap-3">
+        <CharacterIllust :pose="style.pose" size="sm" class="shrink-0" />
+        <p
+          :class="['flex-1 min-w-0 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm leading-relaxed font-medium text-stone-800', style.bubbleClass]"
+          data-testid="walk-index-message"
+        >
+          {{ walk.message }}
+        </p>
+      </div>
+
+      <div class="space-y-2 md:border-l md:border-stone-100 md:pl-5">
+        <p v-if="weatherSummary || airSummary" class="text-sm text-stone-600">
+          {{ [weatherSummary, airSummary].filter(Boolean).join(' · ') }}
+        </p>
+        <ul v-if="reasons.length" class="flex flex-wrap gap-1.5" data-testid="walk-index-reasons">
+          <li v-for="reason in reasons" :key="reason" class="text-xs font-medium text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full">
+            {{ reason }}
+          </li>
+        </ul>
+        <p v-if="partialNotice" class="text-xs text-stone-500" data-testid="walk-index-partial">{{ partialNotice }}</p>
+
+        <div v-if="showIndoor" class="flex flex-wrap items-center gap-1.5" data-testid="walk-index-indoor">
+          <span class="text-xs font-bold text-orange-700 mr-1">오늘은 실내에서 함께 있어요</span>
+          <router-link
+            v-for="item in INDOOR_SHORTCUTS"
+            :key="item.category"
+            :to="{ path: '/search', query: { category: item.category } }"
+            class="text-xs font-medium text-mint-700 bg-mint-50 border border-mint-200 px-2.5 py-1 rounded-full hover:bg-mint-100"
+          >
+            {{ item.label }}
+          </router-link>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-[11px] text-stone-500">
+      <span v-if="locationNotice" role="status">{{ locationNotice }} </span>
+      정보 출처: 기상청 · 에어코리아 (실시간 관측, 확정되지 않은 자료)
+    </p>
   </section>
 </template>
