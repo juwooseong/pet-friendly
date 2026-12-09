@@ -47,6 +47,10 @@ public enum ErrorCode {
     FAVORITE_NOT_FOUND("FAVORITE_001", HttpStatus.NOT_FOUND, "즐겨찾기 항목을 찾을 수 없습니다."),
     DUPLICATE_FAVORITE("FAVORITE_002", HttpStatus.CONFLICT, "이미 즐겨찾기에 등록된 장소입니다."),
 
+    // ===== 산책 지수 (WALK) =====
+    // 기상청·에어코리아를 모두 받지 못함 (TSK-BE-042). 홈은 이 응답이면 산책 지수 카드를 숨긴다
+    WALK_INDEX_UNAVAILABLE("WALK_001", HttpStatus.SERVICE_UNAVAILABLE, "지금은 산책 지수를 불러올 수 없습니다. 잠시 후 다시 시도해주세요."),
+
     // ===== 외부 연동 (EXTERNAL) =====
     EXTERNAL_API_ERROR("EXTERNAL_001", HttpStatus.BAD_GATEWAY, "외부 API 연동 중 오류가 발생했습니다.");
 

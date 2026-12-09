@@ -83,6 +83,11 @@ public-data:
     batch:
       enabled: false   # 매일 동기화. prod에서는 MOIS_BATCH_ENABLED로 켠다
       cron: "0 30 3 * * *"
+  # 산책 지수 (TSK-BE-042, ADR-017). 서비스키는 tour-api와 같은 data.go.kr 키
+  kma:
+    base-url: https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0
+  air-korea:
+    base-url: https://apis.data.go.kr/B552584
   batch:
     # 로컬 개발·테스트에서는 자동 수집을 하지 않는다. Docker(prod 프로필)에서는 켜져 있다(application-prod.yml, 2026-11-23).
     # (수동 1회 실행은 enabled와 무관하게 아래 run-on-startup 옵션으로만 동작한다)
