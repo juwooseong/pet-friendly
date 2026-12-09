@@ -19,7 +19,8 @@ const layoutComponent = computed(() => {
 
 <template>
   <component :is="layoutComponent">
-    <router-view />
+    <!-- 같은 화면 안에서 주소만 바뀔 때(장소 상세 → 근처 동물병원 상세)도 화면을 새로 연다 (TSK-FE-039) -->
+    <router-view :key="route.path" />
   </component>
   <!-- 강제 비밀번호 변경이 필요한 동안 전 화면을 덮는 레이어. 라우트와 무관하게 항상 최상단에 표시되며 닫을 수 없다. -->
   <ForcePasswordChangeModal v-if="authStore.requiresPasswordChange" />

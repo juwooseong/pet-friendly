@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { formatRating } from '@/utils/rating';
-import { KCISA_SOURCE, formatSourceDate, imageFitClass, placeSourceName, isHttpUrl, isNoDerivativeLicense, kakaoDirectionsUrl, koglLicenseLabel } from '@/utils/publicData';
+import { KCISA_SOURCE, MOIS_SOURCE, formatSourceDate, imageFitClass, placeSourceName, isHttpUrl, isNoDerivativeLicense, kakaoDirectionsUrl, koglLicenseLabel } from '@/utils/publicData';
 import { useRoute, useRouter } from 'vue-router';
 import apiClient, { extractErrorMessage } from '@/api/apiClient';
 import { useAuthStore } from '@/stores/authStore';
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse, PageResponse } from '@/types/api';
 import type { PlaceGalleryImage, PlaceSearchItem } from '@/types/place';
 import { useFavoriteStore } from '@/stores/favoriteStore';
 import type { Review, ReviewImageUpload } from '@/types/review';
@@ -16,6 +16,7 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
 import PlaceLocationMap from '@/components/common/PlaceLocationMap.vue';
 import PhotoViewer from '@/components/common/PhotoViewer.vue';
+import { isOpen24Hours, isServiceCategory, parseHospitalHours, telHref } from '@/utils/hospital';
 
 const route = useRoute();
 const router = useRouter();
@@ -78,6 +79,41 @@ const hasPetPolicyInfo = computed(
       !!policyDetail.value.etcText)
 );
 
+/**
+ * 동물병원·미용 (TSK-FE-039): 동반 조건이 아니라 영업 정보를 보여 준다.
+ * 진료 시간은 문화정보원 자료에서 붙인 평문이라 바뀌었을 수 있다.
+ */
+const isServicePlace = computed(() => isServiceCategory(place.value?.category));
+const hospitalHours = computed(() => parseHospitalHours(place.value?.operatingHours));
+const open24Hours = computed(() => isOpen24Hours(place.value?.operatingHours));
+const phoneHref = computed(() => telHref(place.value?.phone));
+
+/** 근처 동물병원 가까운 3곳 (TSK-FE-039). 반경 안에 없거나 불러오지 못하면 영역을 숨긴다 */
+const NEARBY_HOSPITAL_RADIUS_KM = 5;
+const NEARBY_HOSPITAL_COUNT = 3;
+const nearbyHospitals = ref<PlaceSearchItem[]>([]);
+const fetchNearbyHospitals = async () => {
+  if (!place.value) return;
+  try {
+    const response = await apiClient.get<ApiResponse<PageResponse<PlaceSearchItem>>>('/places/search', {
+      params: {
+        category: 'HOSPITAL',
+        latitude: place.value.latitude,
+        longitude: place.value.longitude,
+        radiusKm: NEARBY_HOSPITAL_RADIUS_KM,
+        page: 0,
+        // 이 장소가 병원이면 자기 자신이 첫째로 오므로 한 곳 더 받는다
+        size: NEARBY_HOSPITAL_COUNT + 1,
+      },
+    });
+    const content = response.data?.data?.content ?? [];
+    nearbyHospitals.value = content.filter((item) => item.id !== placeId).slice(0, NEARBY_HOSPITAL_COUNT);
+  } catch (err) {
+    console.error('Failed to fetch nearby hospitals:', err);
+    nearbyHospitals.value = [];
+  }
+};
+
 /** 사진: 상세 사진(detailImage2)이 있으면 그 목록, 없으면 대표 이미지 1장, 그것도 없으면 방문자 사진 1장 (TSK-FE-036) */
 const selectedImageIndex = ref(0);
 const galleryImages = computed<PlaceGalleryImage[]>(() => {
@@ -120,6 +156,10 @@ const imageSourceText = computed(() => {
   // 사진 대신 위치 지도(TSK-FE-035)나 방문자 사진(TSK-FE-036)을 보여 줄 때는 출처 기관의 사진이 아니므로 "정보 출처"만
   const showsOfficialPhoto = currentImage.value && !currentImage.value.visitor && !imageLoadError.value;
   const label = showsOfficialPhoto ? '사진·정보 출처' : '정보 출처';
+  if (sourceName.value === MOIS_SOURCE) {
+    // 병원 이름·주소·전화는 행정안전부, 진료 시간은 문화정보원 자료 (ADR-017)
+    return `${label}: ${MOIS_SOURCE}${place.value.operatingHours ? ` · 진료 시간 ${KCISA_SOURCE}` : ''}`;
+  }
   if (sourceName.value === KCISA_SOURCE) {
     const date = formatSourceDate(place.value.sourceUpdatedAt);
     return `${label}: ${KCISA_SOURCE}${date ? ` · 정보 기준일 ${date}` : ''}`;
@@ -340,8 +380,7 @@ const submitReview = async () => {
 
 onMounted(async () => {
   await fetchPlaceDetail();
-  await fetchFavoriteStatus();
-  await fetchReviews();
+  await Promise.all([fetchFavoriteStatus(), fetchReviews(), fetchNearbyHospitals()]);
 });
 </script>
 
@@ -480,7 +519,42 @@ onMounted(async () => {
 
       <ErrorMessage v-if="favoriteErrorMessage" :message="favoriteErrorMessage" />
 
-      <div class="pt-4 border-t border-stone-100 space-y-2">
+      <!-- 동물병원: 동반 조건 대신 진료 시간·쉬는 날·전화 (TSK-FE-039) -->
+      <div v-if="isServicePlace" class="pt-4 border-t border-stone-100 space-y-2" data-testid="hospital-info">
+        <h3 class="text-sm font-bold text-stone-700 flex items-center gap-1.5">
+          <i class="ri-hospital-line text-mint-600"></i>
+          <span>진료 정보</span>
+          <span
+            v-if="open24Hours"
+            class="ml-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200"
+            data-testid="open-24h-badge"
+          >
+            24시
+          </span>
+        </h3>
+        <dl v-if="hospitalHours.length > 0" class="text-sm text-stone-600 space-y-1">
+          <div v-for="(item, index) in hospitalHours" :key="index" class="flex gap-2">
+            <dt v-if="item.label" class="font-bold text-stone-500 flex-shrink-0">{{ item.label }}</dt>
+            <dd class="whitespace-pre-line">{{ item.value }}</dd>
+          </div>
+        </dl>
+        <p v-else class="text-sm text-stone-400">등록된 진료 시간 정보가 없습니다.</p>
+        <a
+          v-if="phoneHref"
+          :href="phoneHref"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold bg-mint-50 text-mint-700 border border-mint-200 hover:bg-mint-100 transition"
+          data-testid="hospital-call"
+        >
+          <i class="ri-phone-line"></i>
+          <span>전화하기 {{ place.phone }}</span>
+        </a>
+        <p class="flex items-center gap-1.5 pt-1 text-xs font-semibold text-mint-700" data-testid="hospital-tip">
+          <CharacterIllust pose="nabi-face" size="icon" class="shrink-0" />
+          <span>{{ phoneHref ? '진료 시간은 바뀔 수 있어요. 가기 전에 전화로 확인부터 해요.' : '진료 시간은 바뀔 수 있어요. 가기 전에 꼭 확인해요.' }}</span>
+        </p>
+      </div>
+
+      <div v-else class="pt-4 border-t border-stone-100 space-y-2">
         <h3 class="text-sm font-bold text-stone-700 flex items-center gap-1.5">
           <i class="ri-shield-check-line text-mint-600"></i>
           <span>반려동물 동반 수칙</span>
@@ -529,7 +603,7 @@ onMounted(async () => {
         <p class="text-sm text-stone-600 leading-relaxed whitespace-pre-line">{{ place.description }}</p>
       </div>
 
-      <div v-if="place.operatingHours" class="pt-4 border-t border-stone-100 space-y-2" data-testid="place-operating-hours">
+      <div v-if="place.operatingHours && !isServicePlace" class="pt-4 border-t border-stone-100 space-y-2" data-testid="place-operating-hours">
         <h3 class="text-sm font-bold text-stone-700 flex items-center gap-1.5">
           <i class="ri-time-line text-amber-500"></i>
           <span>운영 시간</span>
@@ -573,10 +647,16 @@ onMounted(async () => {
       </div>
 
       <div class="pt-4 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-stone-600">
-        <div v-if="place.phone" class="flex items-center gap-2">
-          <i class="ri-phone-line text-amber-500"></i>
-          <span>{{ place.phone }}</span>
-        </div>
+        <template v-if="place.phone">
+          <a v-if="phoneHref" :href="phoneHref" class="flex items-center gap-2 py-2 hover:underline">
+            <i class="ri-phone-line text-amber-500"></i>
+            <span>{{ place.phone }}</span>
+          </a>
+          <div v-else class="flex items-center gap-2">
+            <i class="ri-phone-line text-amber-500"></i>
+            <span>{{ place.phone }}</span>
+          </div>
+        </template>
         <a
           :href="directionsUrl"
           target="_blank"
@@ -588,6 +668,41 @@ onMounted(async () => {
           <span>카카오맵 길찾기</span>
         </a>
       </div>
+    </div>
+
+    <!-- 근처 동물병원 가까운 3곳 (TSK-FE-039) -->
+    <div
+      v-if="place && nearbyHospitals.length > 0"
+      class="bg-white p-6 sm:p-8 rounded-3xl border border-stone-100 shadow-sm space-y-3"
+      data-testid="nearby-hospitals"
+    >
+      <h2 class="text-lg font-extrabold text-stone-800 flex items-center gap-2">
+        <i class="ri-hospital-line text-mint-600"></i>
+        <span>근처 동물병원</span>
+      </h2>
+      <ul class="divide-y divide-stone-100">
+        <li v-for="hospital in nearbyHospitals" :key="hospital.id">
+          <router-link
+            :to="`/place/${hospital.id}`"
+            class="flex items-center justify-between gap-3 py-3 hover:bg-stone-50 rounded-xl px-2 -mx-2 transition"
+          >
+            <div class="min-w-0">
+              <p class="font-bold text-stone-800 text-sm truncate flex items-center gap-1.5">
+                <span class="truncate">{{ hospital.name }}</span>
+                <span
+                  v-if="isOpen24Hours(hospital.operatingHours)"
+                  class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200"
+                >
+                  24시
+                </span>
+              </p>
+              <p class="text-xs text-stone-500 truncate mt-0.5">{{ hospital.address }}</p>
+            </div>
+            <span v-if="hospital.distanceKm != null" class="shrink-0 text-xs font-bold text-mint-700">{{ hospital.distanceKm }}km</span>
+          </router-link>
+        </li>
+      </ul>
+      <p class="text-[11px] text-stone-400">{{ NEARBY_HOSPITAL_RADIUS_KM }}km 안에서 가까운 순으로 보여 드려요.</p>
     </div>
 
     <div v-if="place" class="bg-white p-8 rounded-3xl border border-stone-100 shadow-sm space-y-6">

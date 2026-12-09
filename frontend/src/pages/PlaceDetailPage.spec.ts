@@ -803,4 +803,81 @@ describe('PlaceDetailPage', () => {
       expect(link.attributes('target')).toBe('_blank');
     });
   });
+
+  describe('동물병원 (TSK-FE-039)', () => {
+    const hospital = (id: string, name: string, operatingHours: string | null, distanceKm: number) => ({
+      id, name, category: 'HOSPITAL', categoryName: '동물병원', address: '서울 마포구', latitude: 37.55, longitude: 126.92,
+      phone: null, operatingHours, imageUrl: null, rating: 0, reviewCount: 0, maxWeightLimitKg: null, allowedSizes: null, distanceKm,
+    });
+
+    function mockHospitalPage(detail: Record<string, unknown>, nearby: unknown[]) {
+      (apiClient.get as any).mockImplementation((url: string) => {
+        if (url === '/places/search') {
+          return Promise.resolve({ data: { success: true, data: { content: nearby, page: 0, size: 4, totalElements: nearby.length, totalPages: 1, hasNext: false } } });
+        }
+        if (url === '/places/place-123/reviews') return Promise.resolve(mockReviewsResponse());
+        return Promise.resolve(mockDetailResponse(detail));
+      });
+    }
+
+    it('병원 상세는 동반 수칙 대신 진료 시간·쉬는 날·전화하기와 24시 표시를 보여 준다', async () => {
+      mockHospitalPage(
+        {
+          category: 'HOSPITAL',
+          categoryName: '동물병원',
+          dataSource: 'MOIS',
+          publicDataId: 'mois:1',
+          imageUrl: null,
+          allowedSizes: null,
+          operatingHours: '진료 시간: 매일 00:00~24:00\n쉬는 날: 연중무휴',
+        },
+        []
+      );
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      const info = wrapper.find('[data-testid="hospital-info"]');
+      expect(info.exists()).toBe(true);
+      expect(info.find('[data-testid="open-24h-badge"]').exists()).toBe(true);
+      expect(info.findAll('dt').map((dt) => dt.text())).toEqual(['진료 시간', '쉬는 날']);
+      expect(info.text()).toContain('연중무휴');
+      expect(info.find('[data-testid="hospital-call"]').attributes('href')).toBe('tel:021234567');
+      expect(wrapper.text()).not.toContain('반려동물 동반 수칙');
+      expect(wrapper.find('[data-testid="place-operating-hours"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="image-source"]').text()).toBe('정보 출처: 행정안전부 · 진료 시간 한국문화정보원');
+    });
+
+    it('장소 아래에 근처 동물병원을 가까운 순으로 3곳까지, 자기 자신은 빼고 보여 준다', async () => {
+      mockHospitalPage({ category: 'HOSPITAL', categoryName: '동물병원', id: 'place-123' }, [
+        hospital('place-123', '나 자신', null, 0),
+        hospital('h-1', '가까운병원', '진료 시간: 매일 00:00~24:00', 0.3),
+        hospital('h-2', '둘째병원', null, 0.8),
+        hospital('h-3', '셋째병원', null, 1.2),
+      ]);
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(apiClient.get).toHaveBeenCalledWith(
+        '/places/search',
+        expect.objectContaining({
+          params: expect.objectContaining({ category: 'HOSPITAL', latitude: 37.5567, longitude: 126.9236, radiusKm: 5, size: 4 }),
+        })
+      );
+      const links = wrapper.findAll('[data-testid="nearby-hospitals"] li router-link-stub');
+      expect(links.map((a) => a.attributes('to'))).toEqual(['/place/h-1', '/place/h-2', '/place/h-3']);
+    });
+
+    it('반경 안에 병원이 없으면 근처 동물병원 영역을 숨긴다', async () => {
+      mockHospitalPage({}, []);
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="nearby-hospitals"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="hospital-info"]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('반려동물 동반 수칙');
+    });
+  });
 });

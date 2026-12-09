@@ -29,9 +29,10 @@ describe('publicData utils', () => {
     );
   });
 
-  it('장소 출처 기관: 문화정보원·관광공사, 출처 값이 없던 응답은 공공데이터 ID로, 직접 등록은 null (TSK-FE-037)', () => {
+  it('장소 출처 기관: 문화정보원·관광공사·행정안전부, 출처 값이 없던 응답은 공공데이터 ID로, 직접 등록은 null (TSK-FE-037)', () => {
     expect(placeSourceName({ dataSource: 'KCISA', publicDataId: 'kcisa:abc' })).toBe('한국문화정보원');
     expect(placeSourceName({ dataSource: 'TOURAPI', publicDataId: '123' })).toBe('한국관광공사');
+    expect(placeSourceName({ dataSource: 'MOIS', publicDataId: 'mois:1' })).toBe('행정안전부');
     expect(placeSourceName({ publicDataId: '123' })).toBe('한국관광공사');
     expect(placeSourceName({ dataSource: null })).toBeNull();
   });

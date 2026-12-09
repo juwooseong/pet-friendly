@@ -6,6 +6,8 @@
 export const TOUR_API_SOURCE = '한국관광공사';
 /** 문화정보원 반려동물 동반 문화시설 데이터 출처 (TSK-DATA-016, ADR-016). 이용허락범위 제한 없음 */
 export const KCISA_SOURCE = '한국문화정보원';
+/** 동물병원 인허가 정보 출처 (TSK-DATA-018, ADR-017). 진료 시간은 문화정보원 자료에서 붙인다 */
+export const MOIS_SOURCE = '행정안전부';
 
 /**
  * 장소 정보 출처 기관 이름 (TSK-FE-037). 직접 등록한 장소는 null.
@@ -13,6 +15,7 @@ export const KCISA_SOURCE = '한국문화정보원';
  */
 export function placeSourceName(place: { dataSource?: string | null; publicDataId?: string | null }): string | null {
   if (place.dataSource === 'KCISA') return KCISA_SOURCE;
+  if (place.dataSource === 'MOIS') return MOIS_SOURCE;
   if (place.dataSource === 'TOURAPI' || (!place.dataSource && place.publicDataId)) return TOUR_API_SOURCE;
   return null;
 }

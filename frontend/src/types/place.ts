@@ -56,8 +56,8 @@ export interface PetPolicyDetail {
 export interface PlaceSearchItem {
   id: string;
   publicDataId?: string;
-  /** 데이터 출처 (TSK-DATA-016): TOURAPI 한국관광공사, KCISA 한국문화정보원, 없으면 직접 등록 */
-  dataSource?: 'TOURAPI' | 'KCISA' | null;
+  /** 데이터 출처 (TSK-DATA-016·018): TOURAPI 한국관광공사, KCISA 한국문화정보원, MOIS 행정안전부(동물병원), 없으면 직접 등록 */
+  dataSource?: 'TOURAPI' | 'KCISA' | 'MOIS' | null;
   /** 원본 정보 기준 시각(ISO). 문화정보원 장소는 최종작성일 */
   sourceUpdatedAt?: string | null;
   name: string;
