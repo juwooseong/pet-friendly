@@ -19,6 +19,11 @@ public interface PlaceRepository extends JpaRepository<Place, UUID>, PlaceReposi
     Optional<Place> findByPublicDataId(String publicDataId);
 
     /**
+     * 출처·카테고리별 전체 장소 (숨긴 장소 포함). 행정안전부 인허가 동기화·문화정보원 진료 시간 붙이기에 쓴다 (TSK-DATA-018)
+     */
+    java.util.List<Place> findAllByDataSourceAndCategory(String dataSource, String category);
+
+    /**
      * 공공데이터 고유 ID(publicDataId) 존재 여부 확인
      */
     boolean existsByPublicDataId(String publicDataId);

@@ -38,7 +38,12 @@ public class Place {
     /** 데이터 출처: 한국문화정보원 반려동물 동반 문화시설 CSV. publicDataId는 {@code kcisa:} 접두어 */
     public static final String DATA_SOURCE_KCISA = "KCISA";
 
-    /** 장소 데이터 출처 ({@link #DATA_SOURCE_TOURAPI} / {@link #DATA_SOURCE_KCISA}), 직접 등록한 장소는 null */
+    /**
+     * 데이터 출처: 행정안전부 인허가 조회서비스 (동물병원 등, TSK-DATA-018, ADR-017). publicDataId는 {@code mois:} 접두어 + 관리번호
+     */
+    public static final String DATA_SOURCE_MOIS = "MOIS";
+
+    /** 장소 데이터 출처 ({@link #DATA_SOURCE_TOURAPI} / {@link #DATA_SOURCE_KCISA} / {@link #DATA_SOURCE_MOIS}), 직접 등록한 장소는 null */
     @Column(name = "data_source", length = 20)
     private String dataSource;
 
@@ -364,6 +369,53 @@ public class Place {
     public void hideFromPublicData(ZonedDateTime now) {
         if (this.hiddenAt == null) {
             this.hiddenAt = now;
+        }
+    }
+
+    /** 공공데이터에서 다시 영업·노출 중으로 확인된 장소를 검색에 다시 보이게 한다 */
+    public void unhide() {
+        this.hiddenAt = null;
+    }
+
+    /**
+     * 행정안전부 인허가 한 건(영업 중)을 반영한다 (TSK-DATA-018, ADR-017). 새로 만든 장소와 바뀐 장소 모두 쓴다.
+     *
+     * <p>운영시간·부가 정보는 인허가 데이터에 없어 건드리지 않는다({@link #applyKcisaHospitalHours}로 따로 채움).
+     * TourAPI 상세·정책 조회 대상이 아니므로 조회 시각을 지금으로 채운다(문화정보원 장소와 같은 방식).
+     *
+     * @param modifiedAt 인허가 데이터의 최종 수정 시각. 다음 동기화에서 바뀌었는지 비교하는 기준
+     */
+    public void applyMoisInfo(String category, String categoryName, String name, String address, Point location,
+                              Double latitude, Double longitude, String phone, ZonedDateTime modifiedAt,
+                              ZonedDateTime now) {
+        this.dataSource = DATA_SOURCE_MOIS;
+        this.category = category;
+        this.categoryName = categoryName;
+        this.name = name;
+        this.address = address;
+        this.location = location;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.phone = phone;
+        this.publicDataModifiedAt = modifiedAt;
+        this.detailSyncedAt = now;
+        this.petPolicySyncedAt = now;
+        this.hiddenAt = null;
+    }
+
+    /**
+     * 문화정보원 CSV에서 같은 병원으로 맞춰진 행의 진료 시간·홈페이지를 붙인다 (TSK-DATA-018, ADR-017).
+     * 값이 없는 항목은 기존 값을 지우지 않는다.
+     */
+    public void applyKcisaHospitalHours(String operatingHours, String homepage) {
+        if (operatingHours != null && !operatingHours.isBlank()) {
+            this.operatingHours = operatingHours;
+        }
+        if (homepage != null && !homepage.isBlank()) {
+            Map<String, String> info = this.detailInfo != null
+                    ? new java.util.LinkedHashMap<>(this.detailInfo) : new java.util.LinkedHashMap<>();
+            info.put("homepage", homepage);
+            this.detailInfo = info;
         }
     }
 

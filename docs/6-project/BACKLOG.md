@@ -8,7 +8,7 @@
 
 ## 1. 진행 중
 
-v1.2.0 주변 편의 — `TSK-DATA-017` 사전 조사 완료(2026-12-09, ADR-017). 다음은 `TSK-DATA-018` 동물병원 적재(API 5개 승인됨) ([ROADMAP](ROADMAP.md) v1.2.0).
+v1.2.0 주변 편의 — `TSK-DATA-017` 사전 조사 완료(2026-12-09, ADR-017). `TSK-DATA-018` 동물병원 동기화 코드 완료(dry-run 5,267곳). 다음은 `TSK-BE-041` 병원 검색 규칙 → 그 뒤 실제 적재와 `MOIS_BATCH_ENABLED=true` ([ROADMAP](ROADMAP.md) v1.2.0).
 
 ## 2. 해야 할 일 (사람이 직접)
 
