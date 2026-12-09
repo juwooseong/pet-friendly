@@ -38,13 +38,15 @@ interface GradeStyle {
   /** 콩이는 나가기 좋은 날, 나비는 확인이 필요한 날 */
   pose: CharacterPose;
   badgeClass: string;
+  /** 캐릭터 말풍선 바탕 */
+  bubbleClass: string;
 }
 
 export const WALK_GRADE_STYLES: Record<WalkGrade, GradeStyle> = {
-  GOOD: { pose: 'kongi-sniff', badgeClass: 'bg-mint-50 text-mint-700 border-mint-200' },
-  NORMAL: { pose: 'kongi-curious', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
-  BAD: { pose: 'nabi-inspect', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200' },
-  VERY_BAD: { pose: 'nabi-memo', badgeClass: 'bg-red-50 text-red-700 border-red-200' },
+  GOOD: { pose: 'kongi-sniff', badgeClass: 'bg-mint-50 text-mint-700 border-mint-200', bubbleClass: 'bg-mint-50' },
+  NORMAL: { pose: 'kongi-curious', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', bubbleClass: 'bg-amber-50' },
+  BAD: { pose: 'nabi-inspect', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200', bubbleClass: 'bg-orange-50' },
+  VERY_BAD: { pose: 'nabi-memo', badgeClass: 'bg-red-50 text-red-700 border-red-200', bubbleClass: 'bg-red-50' },
 };
 
 /** "나쁨" 이하면 실내 동반 장소 바로가기를 보여 준다 */
