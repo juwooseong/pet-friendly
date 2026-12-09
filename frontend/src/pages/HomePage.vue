@@ -7,6 +7,7 @@ import BaseCard from '@/components/common/BaseCard.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
+import WalkIndexCard from '@/components/home/WalkIndexCard.vue';
 import { CHARACTER_IMAGES, DUO_TOGETHER_MOBILE_SRC } from '@/assets/characters';
 
 const hero = CHARACTER_IMAGES['duo-together'];
@@ -129,6 +130,9 @@ onMounted(() => {
         />
       </picture>
     </section>
+
+    <!-- 오늘 산책 지수 (TSK-FE-040): 받지 못하면 카드가 스스로 숨는다 -->
+    <WalkIndexCard />
 
     <!-- 짧은 스토리: 처음 방문자에게만, 닫으면 다시 보이지 않는다 -->
     <section
