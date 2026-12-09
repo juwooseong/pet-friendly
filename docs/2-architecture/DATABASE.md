@@ -22,7 +22,6 @@
 | `reviews` | 리뷰 (소프트 삭제) | `idx_review_place`, `idx_review_user` |
 | `password_reset_tokens` | 비밀번호 재설정 토큰 (해시) | `(user_id, created_at)` |
 | `public_data_sync_state` | 공공데이터 증분 동기화 진행 날짜 | - |
-| `place_reviews` | **사용하지 않음** (V1에서 생성, 정리 후보) | - |
 
 `places`의 JSONB 컬럼: `allowed_sizes`(허용 크기 목록), `pet_policy_detail`(정책 해석 결과·원문), `detail_info`(홈페이지·주차 등), `gallery_images`(상세 사진 목록).
 
@@ -30,7 +29,7 @@
 
 | 버전 | 내용 | 관련 |
 |---|---|---|
-| V1 | 초기 스키마 (users, pets, places, place_reviews), PostGIS 확장, 위치 인덱스 | Sprint 0 |
+| V1 | 초기 스키마 (users, pets, places, place_reviews — V17에서 삭제), PostGIS 확장, 위치 인덱스 | Sprint 0 |
 | V2 | users 상태·가입 경로 | |
 | V3 | users 탈퇴 시각 | |
 | V4 | pets 성별·생일·중성화·대표 여부 | |
@@ -46,6 +45,7 @@
 | V14 | 증분 동기화 (hidden_at, public_data_modified_at, public_data_sync_state) | `TSK-DATA-012`, ADR-014 |
 | V15 | 사진 주소 https 변환, 빈 값 정리, 상세 사진으로 대표 사진 채움 | `TSK-DATA-013` |
 | V16 | 장소 출처 `data_source` (기존 공공데이터 장소는 `TOURAPI`) | `TSK-DATA-016`, ADR-016 |
+| V17 | 쓰지 않는 `place_reviews` 테이블 삭제 | 기술 부채 정리 |
 
 ## 4. 규칙
 

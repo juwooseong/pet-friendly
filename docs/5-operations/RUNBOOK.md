@@ -67,7 +67,7 @@ docker exec petspot-db pg_dump -U petspot -Fc petspot_db > petspot_$(date +%Y%m%
 # 복구 (덮어씀 — 주의)
 docker exec -i petspot-db pg_restore -U petspot -d petspot_db --clean < petspot_YYYYMMDD.dump
 ```
-리뷰 사진은 `review_uploads` 볼륨에 있다. 함께 백업하려면 볼륨을 복사한다.
+리뷰 사진은 `review_uploads` 볼륨에 있다. 함께 백업하려면 볼륨을 복사한다. 리뷰가 쓰지 않는 사진 파일(삭제·교체된 리뷰의 사진 등)은 매일 04:30 자동으로 지운다(`TSK-BE-040`, 로그 `[REVIEW IMAGE CLEANUP]`).
 
 ## 6. 주기 점검
 

@@ -3,7 +3,7 @@
 import { E2E_DB, psql } from './db.mjs';
 import { SEED_PLACE } from './seed';
 
-const DATA_TABLES = ['reviews', 'place_reviews', 'favorites', 'pets', 'places', 'users'];
+const DATA_TABLES = ['reviews', 'favorites', 'pets', 'places', 'users'];
 
 export default function globalSetup() {
   const p = SEED_PLACE;

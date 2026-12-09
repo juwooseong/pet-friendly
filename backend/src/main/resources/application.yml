@@ -61,6 +61,8 @@ app:
   frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
   # 리뷰 사진 저장 폴더 (하위 reviews/). Docker에서는 볼륨(/app/uploads)에 저장한다.
   upload-dir: ${UPLOAD_DIR:./uploads}
+  # 쓰이지 않는 리뷰 사진 파일 정리 일정 (TSK-BE-040). "-"이면 실행하지 않는다.
+  review-image-cleanup-cron: "0 30 4 * * *"
 
 jwt:
   secret: petspot_super_secret_jwt_key_that_is_at_least_32_bytes_long_for_security
