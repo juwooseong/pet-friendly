@@ -27,6 +27,9 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
@@ -44,6 +47,8 @@ import java.util.regex.Pattern;
  *   <li>썸네일: 가운데를 정사각형으로 잘라 240px → {@code {id}_thumb.jpg} (리뷰 목록용)</li>
  * </ul>
  * 주소는 {@code /api/v1/review-images/{파일명}}이며, 리뷰에는 원본 주소만 저장하고 썸네일 주소는 이름 규칙으로 만든다.
+ *
+ * <p>리뷰 삭제·사진 교체로 쓰이지 않게 된 파일은 {@link ReviewImageCleanupBatch}가 매일 지운다.
  */
 @Slf4j
 @Service
@@ -99,6 +104,38 @@ public class ReviewImageService {
             throw new ReviewImageException(ErrorCode.REVIEW_IMAGE_NOT_FOUND);
         }
         return new FileSystemResource(path);
+    }
+
+    /**
+     * 리뷰에 쓰이지 않는 사진 파일(원본·썸네일)을 지운다.
+     * 올린 뒤 아직 리뷰에 저장하지 않은 사진을 지우지 않도록 {@code olderThan}보다 먼저 만든 파일만 지운다.
+     *
+     * @param usedImageUrls 삭제되지 않은 리뷰가 쓰는 원본 사진 주소
+     * @return 지운 파일 수
+     */
+    public int deleteUnused(Set<String> usedImageUrls, Instant olderThan) {
+        if (!Files.isDirectory(dir)) {
+            return 0;
+        }
+        Set<String> usedIds = usedImageUrls.stream()
+                .filter(url -> url != null && IMAGE_URL.matcher(url).matches())
+                .map(url -> url.substring(URL_PREFIX.length(), URL_PREFIX.length() + 32))
+                .collect(Collectors.toSet());
+        int deleted = 0;
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path path : (Iterable<Path>) files::iterator) {
+                String name = path.getFileName().toString();
+                if (!FILE_NAME.matcher(name).matches() || usedIds.contains(name.substring(0, 32))) {
+                    continue;
+                }
+                if (Files.getLastModifiedTime(path).toInstant().isBefore(olderThan) && Files.deleteIfExists(path)) {
+                    deleted++;
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("리뷰 사진 정리 실패", e);
+        }
+        return deleted;
     }
 
     /** 리뷰에 저장해도 되는 사진 주소인지 (비어 있으면 사진 없음으로 허용) */

@@ -84,4 +84,4 @@ erDiagram
 
 - 장소별 PASS/WARN/DENY 판정(`evaluatePetMatch`)은 구현하지 않았다. 크기 필터와 배지로 대신한다.
 - 예방접종·체크리스트 필드 대신 TourAPI 원문을 `petPolicyDetail`에 보존한다.
-- `place_reviews` 테이블은 V1에서 만들었지만 쓰지 않는다. 실제 리뷰는 `reviews`.
+- `place_reviews` 테이블은 V1에서 만들었지만 쓰지 않아 V17에서 지웠다. 실제 리뷰는 `reviews`.

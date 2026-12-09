@@ -60,6 +60,15 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
             + "ORDER BY r.createdAt DESC, r.id DESC")
     List<Object[]> findImageUrlsByPlaceIdsLatestFirst(@Param("placeIds") java.util.Collection<UUID> placeIds);
 
+    /**
+     * 삭제되지 않은 리뷰의 사진 주소 (사진 파일 정리용, TSK-BE-040)
+     */
+    List<ImageUrlOnly> findByDeletedFalseAndImageUrlIsNotNull();
+
+    interface ImageUrlOnly {
+        String getImageUrl();
+    }
+
     // 사용자/서비스 편의 메서드 래퍼
     default List<Review> findAllByPlaceId(UUID placeId) {
         return findAllByPlaceIdAndDeletedFalse(placeId);
