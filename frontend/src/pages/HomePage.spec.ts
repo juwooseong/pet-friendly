@@ -9,7 +9,7 @@ vi.mock('@/api/apiClient', () => ({
 
 function mountPage() {
   return mount(HomePage, {
-    global: { stubs: { RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
+    global: { stubs: { WalkIndexCard: true, RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
   });
 }
 
