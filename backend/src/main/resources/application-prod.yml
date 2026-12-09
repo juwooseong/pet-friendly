@@ -34,5 +34,5 @@ public-data:
     enabled: ${PUBLIC_DATA_BATCH_ENABLED:true}
   mois:
     batch:
-      # 매일 03:30 동물병원 동기화 (TSK-DATA-018). "전체" 검색에서 병원을 빼는 TSK-BE-041 전까지 끔
-      enabled: ${MOIS_BATCH_ENABLED:false}
+      # 매일 03:30 동물병원 동기화 (TSK-DATA-018, TSK-BE-041 뒤 켬). 끄려면 .env에 MOIS_BATCH_ENABLED=false
+      enabled: ${MOIS_BATCH_ENABLED:true}

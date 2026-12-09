@@ -36,6 +36,11 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
     private static final int SRID_WGS84 = 4326;
     private static final double METERS_PER_KM = 1000.0;
     private static final String SHOPPING_CATEGORY = "SHOPPING";
+    /**
+     * 동반 장소가 아닌 편의 시설 카테고리 (동물병원·미용, TSK-BE-041, ADR-017). 카테고리를 고를 때만 검색되고,
+     * 반려동물 동반 조건(크기·체중) 필터를 적용하지 않는다.
+     */
+    public static final List<String> SERVICE_CATEGORIES = List.of("HOSPITAL", "SALON");
 
     private final JPAQueryFactory queryFactory;
 
@@ -62,18 +67,20 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
                     place.location, condition.getLongitude(), condition.getLatitude());
         }
 
+        // TSK-BE-041: 동물병원·미용은 카테고리를 골랐을 때만 나오고, 동반 조건 필터는 적용하지 않는다 (ADR-017)
+        boolean serviceCategory = hasText(condition.getCategory()) && SERVICE_CATEGORIES.contains(condition.getCategory());
         BooleanExpression[] whereConditions = new BooleanExpression[]{
                 place.hiddenAt.isNull(), // TourAPI가 숨긴 장소 제외 (TSK-DATA-012). 상세 조회는 리뷰·즐겨찾기 링크를 위해 유지
                 stDWithin(condition.getLatitude(), condition.getLongitude(), condition.getRadiusKmOrDefault()),
-                categoryEq(condition.getCategory()),
+                hasText(condition.getCategory()) ? categoryEq(condition.getCategory()) : place.category.notIn(SERVICE_CATEGORIES),
                 keywordContains(condition.getKeyword()),
-                maxWeightGte(condition.getMaxWeight()),
-                sizeCategoryAllowed(condition.getSizeCategory(), condition.isSizeVerifiedOnlyEnabled())
+                serviceCategory ? null : maxWeightGte(condition.getMaxWeight()),
+                serviceCategory ? null : sizeCategoryAllowed(condition.getSizeCategory(), condition.isSizeVerifiedOnlyEnabled())
         };
 
         // TSK-FE-019: 크기 조건이 있으면 허용이 확인된 장소를 먼저, 크기 정보가 없는 장소를 뒤에 둔다.
         List<OrderSpecifier<?>> orders = new ArrayList<>();
-        if (hasText(condition.getSizeCategory()) && !condition.isSizeVerifiedOnlyEnabled()) {
+        if (!serviceCategory && hasText(condition.getSizeCategory()) && !condition.isSizeVerifiedOnlyEnabled()) {
             orders.add(new CaseBuilder()
                     .when(allowedSizesIsNull()).then(1)
                     .otherwise(0)
