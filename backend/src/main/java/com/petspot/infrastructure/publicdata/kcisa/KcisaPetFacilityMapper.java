@@ -250,7 +250,7 @@ public class KcisaPetFacilityMapper {
         }
     }
 
-    private static String normalizeUrl(String url) {
+    static String normalizeUrl(String url) {
         if (url == null) {
             return null;
         }
@@ -279,13 +279,13 @@ public class KcisaPetFacilityMapper {
         }
     }
 
-    private static String get(Map<String, String> row, String column) {
+    static String get(Map<String, String> row, String column) {
         String v = row.get(column);
         return v == null ? "" : v.trim();
     }
 
     /** 빈 값과 "정보없음"·"해당없음"·"없음"·"변동"은 null */
-    private static String value(String text) {
+    static String value(String text) {
         if (text == null || text.isBlank() || EMPTY_MARKERS.contains(text.trim())) {
             return null;
         }

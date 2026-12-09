@@ -29,6 +29,12 @@ docker logs petspot-api --since 24h 2>&1 | grep "BATCH END"
 
 진행 수치는 [DATA_STATUS.md](../3-data/DATA_STATUS.md) 4장 쿼리로 확인한다.
 
+**동물병원 동기화** (03:30, `MOIS_BATCH_ENABLED=true`일 때, `TSK-DATA-018`):
+```bash
+docker logs petspot-api --since 24h 2>&1 | grep "MOIS HOSPITAL SYNC"
+```
+정상이면 `complete=true`이고 `created`·`updated`·`hidden`이 몇~몇십 곳이다. `[MOIS HOSPITAL SYNC] 실패`가 보이면 아무것도 바뀌지 않은 것이라 다음 날 다시 돈다(키 문제면 4장, 같은 data.go.kr 키를 쓴다).
+
 ## 2. 배치가 돌지 않을 때
 
 1. 컨테이너가 떠 있는지: `docker compose ps`

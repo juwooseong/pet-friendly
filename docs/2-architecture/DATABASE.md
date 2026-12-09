@@ -17,7 +17,7 @@
 |---|---|---|
 | `users` | 회원 | email·nickname 유니크 |
 | `pets` | 반려동물 | `idx_pets_user_id`, `idx_pets_user_representative` |
-| `places` | 장소 (공공데이터). `data_source`로 출처 구분: `TOURAPI`·`KCISA`(문화정보원, ID `kcisa:` 접두어)·NULL(직접 등록) | `idx_places_location` (GIST, 위치 검색), `idx_places_category`, `idx_places_data_source`, `idx_places_pet_policy_pending` (정책 미조회 장소, 부분 인덱스) |
+| `places` | 장소 (공공데이터). `data_source`로 출처 구분: `TOURAPI`·`KCISA`(문화정보원, ID `kcisa:` 접두어)·`MOIS`(행정안전부 인허가 동물병원, ID `mois:` + 관리번호)·NULL(직접 등록) | `idx_places_location` (GIST, 위치 검색), `idx_places_category`, `idx_places_data_source`, `idx_places_pet_policy_pending` (정책 미조회 장소, 부분 인덱스) |
 | `favorites` | 즐겨찾기 | `idx_favorite_user`, `idx_favorite_place` |
 | `reviews` | 리뷰 (소프트 삭제) | `idx_review_place`, `idx_review_user` |
 | `password_reset_tokens` | 비밀번호 재설정 토큰 (해시) | `(user_id, created_at)` |
