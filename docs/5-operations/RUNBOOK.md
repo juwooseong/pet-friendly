@@ -35,6 +35,12 @@ docker logs petspot-api --since 24h 2>&1 | grep "MOIS HOSPITAL SYNC"
 ```
 정상이면 `complete=true`이고 `created`·`updated`·`hidden`이 몇~몇십 곳이다. `[MOIS HOSPITAL SYNC] 실패`가 보이면 아무것도 바뀌지 않은 것이라 다음 날 다시 돈다(키 문제면 4장, 같은 data.go.kr 키를 쓴다).
 
+**산책 지수** (`TSK-BE-042`, 배치 없음 — 요청이 올 때 받아 1시간 담아 둠):
+```bash
+docker logs petspot-api --since 1h 2>&1 | grep -E "WALK INDEX|AIRKOREA"
+```
+`[AIRKOREA] measurements=674`가 한 시간에 한 번쯤 보이면 정상. `[WALK INDEX] … 받지 못함`이 계속되면 홈 카드가 한쪽 정보로만 나오거나(한쪽 실패) 숨는다(둘 다 실패, 503). 키 문제면 4장(같은 data.go.kr 키).
+
 ## 2. 배치가 돌지 않을 때
 
 1. 컨테이너가 떠 있는지: `docker compose ps`
