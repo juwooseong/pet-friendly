@@ -89,7 +89,7 @@ cd backend
 - **갱신**: 최종 수정 시각(`LAST_MDFCN_PNT` → `public_data_modified_at`)이 같으면 그대로 두고, 바뀐 곳만 다시 반영한다.
 - **숨기기**: 전체를 다 받았을 때만, 이번 목록에 없는 병원(폐업·휴업 등)을 숨긴다(`hidden_at`). 다시 영업하면 다시 보인다.
 - **진료 시간**(`KcisaHospitalHoursService`): 문화정보원 CSV 동물병원 행 중 300m 안에서 이름이 같은 병원에 진료 시간·쉬는 날(`operating_hours`)과 홈페이지를 붙인다. 행정안전부 동기화는 이 값을 건드리지 않는다. 문화정보원 병원으로 새 장소를 만들지 않는다.
-- **매일 실행**: `MoisAnimalHospitalBatch`, 03:30 KST(`public-data.mois.batch.cron`). 기본은 꺼져 있고 Docker에서는 `.env`의 `MOIS_BATCH_ENABLED=true`로 켠다.
+- **매일 실행**: `MoisAnimalHospitalBatch`, 03:30 KST(`public-data.mois.batch.cron`). 로컬은 꺼져 있고 Docker(prod)는 켜져 있다(끄려면 `.env`에 `MOIS_BATCH_ENABLED=false`).
 
 수동 1회 실행 (기본 dry-run: 두 단계를 한 트랜잭션에서 실행하고 모두 되돌림):
 ```bash

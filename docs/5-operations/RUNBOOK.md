@@ -29,7 +29,7 @@ docker logs petspot-api --since 24h 2>&1 | grep "BATCH END"
 
 진행 수치는 [DATA_STATUS.md](../3-data/DATA_STATUS.md) 4장 쿼리로 확인한다.
 
-**동물병원 동기화** (03:30, `MOIS_BATCH_ENABLED=true`일 때, `TSK-DATA-018`):
+**동물병원 동기화** (03:30, `TSK-DATA-018`. 끄려면 `.env`에 `MOIS_BATCH_ENABLED=false`):
 ```bash
 docker logs petspot-api --since 24h 2>&1 | grep "MOIS HOSPITAL SYNC"
 ```

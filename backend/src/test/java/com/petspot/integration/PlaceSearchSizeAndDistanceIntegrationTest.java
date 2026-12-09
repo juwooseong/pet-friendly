@@ -407,4 +407,33 @@ class PlaceSearchSizeAndDistanceIntegrationTest {
         assertThat(secondPage.getContent().get(0).getName()).isEqualTo("가장 먼 장소");
         assertThat(secondPage.hasNext()).isFalse();
     }
+
+    @Test
+    @DisplayName("동물병원·미용은 카테고리를 고를 때만 나오고, 그때는 크기·체중 조건을 적용하지 않으며, 홈 인기·최근 장소에 나오지 않는다 (TSK-BE-041)")
+    void serviceCategories_OnlyWhenSelected_IgnorePetFilters() {
+        String prefix = "병원검색테스트-" + java.util.UUID.randomUUID();
+        Place cafe = placeRepository.save(Place.builder().name(prefix + "-카페").category("CAFE").address("테스트")
+                .location(point(ISOLATED_LAT, ISOLATED_LON)).latitude(ISOLATED_LAT).longitude(ISOLATED_LON)
+                .allowedSizes(List.of("SMALL")).build());
+        Place hospital = placeRepository.save(Place.builder().name(prefix + "-병원").category("HOSPITAL").address("테스트")
+                .location(point(ISOLATED_LAT, ISOLATED_LON)).latitude(ISOLATED_LAT).longitude(ISOLATED_LON).build());
+        placeRepository.save(Place.builder().name(prefix + "-미용").category("SALON").address("테스트")
+                .location(point(ISOLATED_LAT, ISOLATED_LON)).latitude(ISOLATED_LAT).longitude(ISOLATED_LON).build());
+
+        // 카테고리 없음: 동반 장소만
+        assertThat(placeRepository.searchPlaces(PlaceSearchCondition.builder().keyword(prefix).build(), PageRequest.of(0, 10))
+                .getContent()).extracting(PlaceSearchResponseDto::getId).containsExactly(cafe.getId());
+
+        // 동물병원 + 대형견·30kg·확인된 곳만: 병원은 동반 조건이 없어도 나온다
+        PlaceSearchCondition hospitals = PlaceSearchCondition.builder().keyword(prefix).category("HOSPITAL")
+                .sizeCategory("LARGE").sizeVerifiedOnly(true).maxWeight(30.0)
+                .latitude(ISOLATED_LAT).longitude(ISOLATED_LON).radiusKm(1.0).build();
+        assertThat(placeRepository.searchPlaces(hospitals, PageRequest.of(0, 10)).getContent())
+                .extracting(PlaceSearchResponseDto::getId).containsExactly(hospital.getId());
+
+        // 홈: 방금 등록한 병원·미용이 최근 장소에 나오지 않는다
+        PageRequest top = PageRequest.of(0, 50);
+        assertThat(placeRepository.findRecentPlaces(top)).extracting(Place::getCategory).doesNotContain("HOSPITAL", "SALON");
+        assertThat(placeRepository.findPopularPlaces(top)).extracting(Place::getCategory).doesNotContain("HOSPITAL", "SALON");
+    }
 }

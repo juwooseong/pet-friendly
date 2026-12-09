@@ -30,11 +30,11 @@ public interface PlaceRepository extends JpaRepository<Place, UUID>, PlaceReposi
 
     /**
      * 홈 대시보드 인기 장소 (평점 → 리뷰 수 → 최근 등록 순). 쇼핑은 다른 장소 뒤로 (TSK-FE-022, 검색의 TSK-FE-020과 같은 규칙).
-     * TourAPI가 숨긴 장소는 제외 (TSK-DATA-012).
+     * TourAPI가 숨긴 장소는 제외 (TSK-DATA-012). 동물병원·미용은 동반 장소가 아니라 제외 (TSK-BE-041).
      */
     @org.springframework.data.jpa.repository.Query("""
             select p from Place p
-            where p.hiddenAt is null
+            where p.hiddenAt is null and p.category not in ('HOSPITAL', 'SALON')
             order by case when p.category = 'SHOPPING' then 1 else 0 end,
                      p.rating desc, p.reviewCount desc, p.createdAt desc, p.id
             """)
@@ -42,10 +42,11 @@ public interface PlaceRepository extends JpaRepository<Place, UUID>, PlaceReposi
 
     /**
      * 홈 대시보드 최근 등록 장소. 쇼핑은 다른 장소 뒤로 (TSK-FE-022). 숨긴 장소 제외 (TSK-DATA-012).
+     * 동물병원·미용 제외 (TSK-BE-041) - 병원 5천여 곳이 한꺼번에 들어오면 최근 등록이 병원으로만 채워진다.
      */
     @org.springframework.data.jpa.repository.Query("""
             select p from Place p
-            where p.hiddenAt is null
+            where p.hiddenAt is null and p.category not in ('HOSPITAL', 'SALON')
             order by case when p.category = 'SHOPPING' then 1 else 0 end, p.createdAt desc, p.id
             """)
     java.util.List<Place> findRecentPlaces(org.springframework.data.domain.Pageable pageable);

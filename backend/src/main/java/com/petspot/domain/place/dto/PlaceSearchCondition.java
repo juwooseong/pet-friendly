@@ -34,7 +34,7 @@ public class PlaceSearchCondition {
 
     @Schema(description = "장소명/주소 검색 키워드", example = "카페")
     private String keyword;    // 장소명/주소 검색 키워드
-    @Schema(description = "장소 카테고리 (CAFE, HOTEL, PARK, HOSPITAL, SALON)", example = "CAFE")
+    @Schema(description = "장소 카테고리 (CAFE, HOTEL, PARK, HOSPITAL, SALON 등). 비우면 동물병원(HOSPITAL)·미용(SALON)은 빠진다. HOSPITAL·SALON을 고르면 크기·체중 조건은 적용하지 않는다 (TSK-BE-041)", example = "CAFE")
     private String category;   // 장소 카테고리 ('CAFE', 'HOTEL', 'PARK', 'HOSPITAL', 'SALON')
 
     @jakarta.validation.constraints.PositiveOrZero(message = "체중 제한은 0 이상이어야 합니다.")
