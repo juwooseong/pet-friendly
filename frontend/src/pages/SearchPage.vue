@@ -2,7 +2,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { formatRating } from '@/utils/rating';
-import { KCISA_SOURCE, TOUR_API_SOURCE } from '@/utils/publicData';
+import { KCISA_SOURCE, MOIS_SOURCE, TOUR_API_SOURCE } from '@/utils/publicData';
+import { isOpen24Hours, isServiceCategory } from '@/utils/hospital';
 import PlaceImage from '@/components/common/PlaceImage.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
@@ -19,10 +20,11 @@ const route = useRoute();
 
 /**
  * 홈 장소 유형 바로가기(`/search?category=CAFE`)로 들어올 수 있는 값 (TSK-FE-028).
- * 장소가 있는 유형만 (TSK-FE-038): 동물병원·미용은 v1.2.0, 축제·여행코스는 TourAPI 반려동물 데이터에 없어 뺐다.
+ * 장소가 있는 유형만 (TSK-FE-038): 축제·여행코스는 TourAPI 반려동물 데이터에 없어 뺐다.
+ * 동물병원은 TSK-FE-039에서 다시 넣었고, 미용은 TSK-DATA-019에서 넣는다.
  * 목록에 없는 값으로 들어오면 전체 검색.
  */
-const CATEGORY_VALUES = ['CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE'];
+const CATEGORY_VALUES = ['CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE', 'HOSPITAL'];
 const authStore = useAuthStore();
 const petStore = usePetStore();
 /** 검색 조건·결과는 스토어에 두어 상세에서 돌아와도 유지된다 (TSK-FE-015 15-3) */
@@ -50,7 +52,9 @@ const {
  * 서버가 허용 안 됨이 확인된 장소는 이미 제외하므로, 목록에 남은 장소는 "허용 확인" 또는 "정보 없음"뿐이다.
  */
 const isSizeUnverified = (place: PlaceSearchItem) =>
-  !!sizeCategory.value && (!place.allowedSizes || place.allowedSizes.length === 0);
+  !!sizeCategory.value && !isServiceCategory(place.category) && (!place.allowedSizes || place.allowedSizes.length === 0);
+/** 동물병원·미용을 고르면 크기 필터를 숨긴다. 서버도 이 둘에는 크기·체중 조건을 적용하지 않는다 (TSK-BE-041) */
+const serviceCategorySelected = computed(() => isServiceCategory(category.value));
 const geolocationError = ref('');
 
 const pageNumbers = computed(() => {
@@ -176,8 +180,10 @@ onMounted(async () => {
           <option value="PARK">공원/놀이터</option>
           <option value="SHOPPING">쇼핑</option>
           <option value="CULTURE">문화시설</option>
+          <option value="HOSPITAL">동물병원</option>
         </select>
         <select
+          v-if="!serviceCategorySelected"
           v-model="sizeCategory"
           class="px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
         >
@@ -194,12 +200,15 @@ onMounted(async () => {
         </button>
       </div>
 
-      <p v-if="representativePet" class="text-xs text-stone-500">
+      <p v-if="serviceCategorySelected" class="text-xs text-stone-500" data-testid="service-category-info">
+        🏥 동물병원은 반려동물 크기와 상관없이 모두 보여 드려요. 진료 시간은 가기 전에 전화로 확인해 주세요.
+      </p>
+      <p v-else-if="representativePet" class="text-xs text-stone-500">
         🐾 대표 반려동물 <span class="font-bold text-amber-600">{{ representativePet.name }}</span
         >({{ sizeLabel(representativePet.sizeCategory) }}) 기준으로 크기 필터가 설정되었습니다. 필요하면 위에서 변경할 수 있습니다.
       </p>
 
-      <div v-if="sizeCategory" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500" data-testid="size-filter-info">
+      <div v-if="sizeCategory && !serviceCategorySelected" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500" data-testid="size-filter-info">
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input
             v-model="sizeVerifiedOnly"
@@ -277,6 +286,13 @@ onMounted(async () => {
           <p class="text-xs text-stone-500 truncate mt-1">{{ place.address }}</p>
           <div class="mt-2 flex flex-wrap gap-1">
             <span
+              v-if="isOpen24Hours(place.operatingHours)"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200"
+              data-testid="open-24h-badge"
+            >
+              24시
+            </span>
+            <span
               v-for="size in place.allowedSizes || []"
               :key="size"
               class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-mint-50 text-mint-700 border border-mint-200"
@@ -336,7 +352,7 @@ onMounted(async () => {
       </div>
 
       <p class="text-[11px] text-stone-400 text-center" data-testid="data-source">
-        장소 정보와 사진 일부는 {{ TOUR_API_SOURCE }}(공공누리)·{{ KCISA_SOURCE }}에서 제공받았습니다.
+        장소 정보와 사진 일부는 {{ TOUR_API_SOURCE }}(공공누리)·{{ KCISA_SOURCE }}·{{ MOIS_SOURCE }}에서 제공받았습니다.
       </p>
     </template>
 

@@ -85,8 +85,8 @@ describe('SearchPage', () => {
     );
   });
 
-  it('숨긴 유형(예: 예전 동물병원 바로가기 주소)으로 들어오면 전체 검색을 한다 (TSK-FE-038)', async () => {
-    routeMock.query = { category: 'HOSPITAL' };
+  it('숨긴 유형(예: 미용 주소)으로 들어오면 전체 검색을 한다 (TSK-FE-038)', async () => {
+    routeMock.query = { category: 'SALON' };
     (apiClient.get as any).mockResolvedValue(mockSearchResponse());
 
     mountPage();
@@ -403,7 +403,38 @@ describe('SearchPage', () => {
       await flushPromises();
 
       const values = wrapper.findAll('select')[0].findAll('option').map((o) => o.attributes('value'));
-      expect(values).toEqual(['', 'CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE']);
+      expect(values).toEqual(['', 'CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE', 'HOSPITAL']);
+    });
+
+    it('동물병원을 고르면 크기 필터를 숨기고 크기 조건 없이 검색하며, 24시 병원을 표시한다 (TSK-FE-039)', async () => {
+      routeMock.query = { category: 'HOSPITAL' };
+      (apiClient.get as any).mockResolvedValue(
+        mockSearchResponse({
+          content: [
+            {
+              id: 'mois:1', name: '24시동물병원', category: 'HOSPITAL', categoryName: '동물병원', address: '서울 마포구',
+              latitude: 37.55, longitude: 126.92, phone: null, operatingHours: '진료 시간: 매일 00:00~24:00\n쉬는 날: 연중무휴',
+              imageUrl: null, rating: 0, reviewCount: 0, maxWeightLimitKg: null, allowedSizes: null, distanceKm: null,
+            },
+          ],
+        })
+      );
+      const { usePlaceStore } = await import('@/stores/placeStore');
+
+      const wrapper = mountPage();
+      await flushPromises();
+      // 대표 반려동물 크기가 정해져 있어도 병원 검색에는 보내지 않는다
+      usePlaceStore().sizeCategory = 'LARGE';
+      await usePlaceStore().search(0);
+      await flushPromises();
+
+      const params = (apiClient.get as any).mock.calls.at(-1)[1].params;
+      expect(params.category).toBe('HOSPITAL');
+      expect(params.sizeCategory).toBeUndefined();
+      expect(wrapper.findAll('select')).toHaveLength(1);
+      expect(wrapper.find('[data-testid="service-category-info"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="size-unverified-badge"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="open-24h-badge"]').exists()).toBe(true);
     });
   });
 });

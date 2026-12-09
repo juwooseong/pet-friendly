@@ -3,6 +3,7 @@ import apiClient from '@/api/apiClient';
 import type { ApiResponse, PageResponse } from '@/types/api';
 import type { PlaceCategory, PlaceSearchItem, PlaceSearchParams } from '@/types/place';
 import type { Pet, SizeCategory } from '@/types/user';
+import { isServiceCategory } from '@/utils/hospital';
 
 export const SEARCH_PAGE_SIZE = 12;
 export const DEFAULT_RADIUS_KM = 3;
@@ -44,7 +45,8 @@ export const usePlaceStore = defineStore('place', {
         const params: PlaceSearchParams = { page, size: SEARCH_PAGE_SIZE };
         if (this.keyword) params.keyword = this.keyword;
         if (this.category) params.category = this.category;
-        if (this.sizeCategory) {
+        // 동물병원·미용은 크기 조건과 상관없이 찾는다 (TSK-BE-041). 고른 크기는 다른 유형으로 돌아갈 때를 위해 남겨 둔다
+        if (this.sizeCategory && !isServiceCategory(this.category)) {
           params.sizeCategory = this.sizeCategory;
           if (this.sizeVerifiedOnly) params.sizeVerifiedOnly = true;
         }
