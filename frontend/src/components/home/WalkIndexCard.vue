@@ -11,13 +11,13 @@ import {
   formatAirSummary,
   type WalkIndex,
 } from '@/utils/walkIndex';
+import { canLocate as canLocateFn, getPosition, getGrantedPosition, type Point } from '@/utils/walkLocation';
 
 /**
  * 홈 "오늘 산책 지수" 카드 (TSK-FE-040).
  * - 위치 권한을 이미 허락했으면 내 위치, 아니면 서울 기준. 처음 화면에서 권한 창을 띄우지 않고 "내 위치로 보기"를 눌렀을 때만 묻는다.
  * - 산책 지수를 받지 못하면(503 등) 카드를 숨긴다. 홈의 다른 내용은 그대로 보인다.
  */
-type Point = { latitude: number; longitude: number };
 
 const status = ref<'loading' | 'ready' | 'hidden'>('loading');
 const walk = ref<WalkIndex | null>(null);
@@ -25,7 +25,7 @@ const usingMyLocation = ref(false);
 const locating = ref(false);
 const locationNotice = ref('');
 
-const canLocate = typeof navigator !== 'undefined' && 'geolocation' in navigator;
+const canLocate = canLocateFn();
 
 const fetchWalkIndex = async (point: Point): Promise<WalkIndex | null> => {
   try {
@@ -58,29 +58,6 @@ const load = async (myPoint: Point | null) => {
   }
 };
 
-const getPosition = (): Promise<Point | null> =>
-  new Promise((resolve) => {
-    if (!canLocate) {
-      resolve(null);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
-      () => resolve(null),
-      { timeout: 5000, maximumAge: 10 * 60 * 1000 }
-    );
-  });
-
-/** 이미 허락한 경우에만 true. Permissions API가 없으면 묻지 않은 것으로 본다 */
-const isLocationGranted = async (): Promise<boolean> => {
-  try {
-    const result = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
-    return result?.state === 'granted';
-  } catch {
-    return false;
-  }
-};
-
 const useMyLocation = async () => {
   locating.value = true;
   locationNotice.value = '';
@@ -94,8 +71,7 @@ const useMyLocation = async () => {
 };
 
 onMounted(async () => {
-  const point = canLocate && (await isLocationGranted()) ? await getPosition() : null;
-  await load(point);
+  await load(await getGrantedPosition());
 });
 
 const style = computed(() => (walk.value ? WALK_GRADE_STYLES[walk.value.grade] : null));
@@ -182,9 +158,18 @@ const partialNotice = computed(() => {
       </div>
     </div>
 
-    <p class="text-[11px] text-stone-500">
-      <span v-if="locationNotice" role="status">{{ locationNotice }} </span>
-      정보 출처: 기상청 · 에어코리아 (실시간 관측, 확정되지 않은 자료)
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <p class="text-[11px] text-stone-500">
+        <span v-if="locationNotice" role="status">{{ locationNotice }} </span>
+        정보 출처: 기상청 · 에어코리아 (실시간 관측, 확정되지 않은 자료)
+      </p>
+      <router-link
+        to="/walk"
+        class="inline-flex items-center min-h-[44px] -my-3 text-sm font-bold text-amber-700 hover:text-amber-800"
+        data-testid="walk-index-forecast-link"
+      >
+        오늘·내일·모레 산책 예보 →
+      </router-link>
+    </div>
   </section>
 </template>

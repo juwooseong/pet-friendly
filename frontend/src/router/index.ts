@@ -52,6 +52,13 @@ const routes: Array<RouteRecordRaw> = [
     meta: { layout: 'main' },
   },
   {
+    // 산책 예보: 오늘·내일·모레 (TSK-FE-041)
+    path: '/walk',
+    name: 'Walk',
+    component: () => import('@/pages/WalkPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
     path: '/map',
     name: 'Map',
     component: () => import('@/pages/MapPage.vue'),
