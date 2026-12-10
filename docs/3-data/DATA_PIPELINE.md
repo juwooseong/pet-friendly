@@ -80,24 +80,25 @@ cd backend
 - 새 장소 ID는 `kcisa:` + 이름·주소 해시라 같은 파일을 다시 들여와도 늘지 않는다(다시 반영만). 최종작성일은 `public_data_modified_at`에 담는다.
 - 문화정보원 장소는 TourAPI 상세·정책·사진 보강 대상이 아니다(`data_source` 확인, 조회 시각도 적재 시각으로 채움).
 
-## 6. 행정안전부 동물병원 동기화 (`TSK-DATA-018`, ADR-017)
+## 6. 행정안전부 동물병원·동물미용 동기화 (`TSK-DATA-018`, `TSK-DATA-019`, ADR-017)
 
-영업 중인 동물병원을 행정안전부 인허가 API에서 받아 `HOSPITAL` 장소로 둔다(`MoisApiClient` → `MoisAnimalHospitalSyncService`). 조사 결과는 [DATA_SOURCES.md](DATA_SOURCES.md) 5장.
+영업 중인 동물병원·동물미용 업소를 행정안전부 인허가 API에서 받아 `HOSPITAL`·`SALON`(카테고리 이름 "동물병원"·"동물미용") 장소로 둔다(`MoisApiClient` → `MoisBusinessSyncService`, 업종은 `MoisBusinessType`). 두 API는 응답 형식이 같고, 업종마다 따로 받고 따로 숨긴다. 조사 결과는 [DATA_SOURCES.md](DATA_SOURCES.md) 5장.
 
-- **받기**: `cond[SALS_STTS_CD::EQ]=01`로 영업 중인 곳만, 100건씩(약 56번 호출). 중간에 실패하면 아무것도 바꾸지 않는다.
-- **넣기**: ID `mois:관리번호`, 출처 `MOIS`, 주소는 도로명(없으면 지번), 좌표는 PostGIS로 EPSG:5174 → 4326(`Tm5174Converter`). 좌표·주소가 없는 곳은 건너뛴다(2026-12-09 기준 242곳).
+- **받기**: `cond[SALS_STTS_CD::EQ]=01`로 영업 중인 곳만, 100건씩(병원 약 56번, 미용 약 114번 호출). 중간에 실패하면 그 업종은 아무것도 바꾸지 않는다.
+- **넣기**: ID `mois:관리번호`, 출처 `MOIS`, 주소는 도로명(없으면 지번), 좌표는 PostGIS로 EPSG:5174 → 4326(`Tm5174Converter`). 좌표·주소가 없는 곳은 건너뛴다(병원 242곳 2026-12-09, 미용 484곳 2026-12-10).
 - **갱신**: 최종 수정 시각(`LAST_MDFCN_PNT` → `public_data_modified_at`)이 같으면 그대로 두고, 바뀐 곳만 다시 반영한다.
-- **숨기기**: 전체를 다 받았을 때만, 이번 목록에 없는 병원(폐업·휴업 등)을 숨긴다(`hidden_at`). 다시 영업하면 다시 보인다.
-- **진료 시간**(`KcisaHospitalHoursService`): 문화정보원 CSV 동물병원 행 중 300m 안에서 이름이 같은 병원에 진료 시간·쉬는 날(`operating_hours`)과 홈페이지를 붙인다. 행정안전부 동기화는 이 값을 건드리지 않는다. 문화정보원 병원으로 새 장소를 만들지 않는다.
-- **매일 실행**: `MoisAnimalHospitalBatch`, 03:30 KST(`public-data.mois.batch.cron`). 로컬은 꺼져 있고 Docker(prod)는 켜져 있다(끄려면 `.env`에 `MOIS_BATCH_ENABLED=false`).
+- **숨기기**: 전체를 다 받았을 때만, 이번 목록에 없는 같은 업종 업소(폐업·휴업 등)를 숨긴다(`hidden_at`). 다시 영업하면 다시 보인다.
+- **진료 시간**(`KcisaHospitalHoursService`): 문화정보원 CSV 동물병원 행 중 300m 안에서 이름이 같은 병원에 진료 시간·쉬는 날(`operating_hours`)과 홈페이지를 붙인다. 행정안전부 동기화는 이 값을 건드리지 않는다. 문화정보원 병원으로 새 장소를 만들지 않는다. 미용은 영업 시간 자료가 없다(문화정보원 미용 행은 2022-11 자료라 쓰지 않음).
+- **매일 실행**: `MoisBusinessBatch`, 03:30 KST에 병원 → 미용 순서(한 업종이 실패해도 다음 업종은 진행)(`public-data.mois.batch.cron`). 로컬은 꺼져 있고 Docker(prod)는 켜져 있다(끄려면 `.env`에 `MOIS_BATCH_ENABLED=false`).
 
-수동 1회 실행 (기본 dry-run: 두 단계를 한 트랜잭션에서 실행하고 모두 되돌림):
+수동 1회 실행 (`MoisImportRunner`. 기본 dry-run: 모든 단계를 한 트랜잭션에서 실행하고 모두 되돌림. 업종은 `--mois.import.types`, 기본 `HOSPITAL,SALON`):
 ```bash
 cd backend
-./gradlew bootRun --args="--spring.profiles.active=local --spring.main.web-application-type=none   --spring.devtools.restart.enabled=false   --mois.hospital.import=true --mois.hospital.kcisa-file=D:/data/kcisa.csv"
-# 실제 저장: 위에 --mois.hospital.dry-run=false 추가
+./gradlew bootRun --args="--spring.profiles.active=local --spring.main.web-application-type=none   --spring.devtools.restart.enabled=false   --mois.import=true --mois.import.kcisa-file=D:/data/kcisa.csv"
+# 실제 저장: 위에 --mois.import.dry-run=false 추가. 미용만: --mois.import.types=SALON (CSV 없이)
 ```
 dry-run 결과 (2026-12-09): 받은 5,509곳 → 새 장소 5,267, 좌표 없음 242. 진료 시간·홈페이지를 붙인 병원 2,702곳(문화정보원 행 8,802개 중 6,819개가 맞춰짐, 같은 병원 중복 행 포함).
+미용 실제 적재 (2026-12-10): 받은 11,359곳 → 새 장소 10,875, 좌표 없음 484 (114번 호출).
 
 ## 7. 적재 이력
 

@@ -21,10 +21,10 @@ const route = useRoute();
 /**
  * 홈 장소 유형 바로가기(`/search?category=CAFE`)로 들어올 수 있는 값 (TSK-FE-028).
  * 장소가 있는 유형만 (TSK-FE-038): 축제·여행코스는 TourAPI 반려동물 데이터에 없어 뺐다.
- * 동물병원은 TSK-FE-039에서 다시 넣었고, 미용은 TSK-DATA-019에서 넣는다.
+ * 동물병원은 TSK-FE-039에서 다시 넣었고, 미용은 TSK-DATA-019에서 넣었다.
  * 목록에 없는 값으로 들어오면 전체 검색.
  */
-const CATEGORY_VALUES = ['CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE', 'HOSPITAL'];
+const CATEGORY_VALUES = ['CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE', 'HOSPITAL', 'SALON'];
 const authStore = useAuthStore();
 const petStore = usePetStore();
 /** 검색 조건·결과는 스토어에 두어 상세에서 돌아와도 유지된다 (TSK-FE-015 15-3) */
@@ -181,6 +181,7 @@ onMounted(async () => {
           <option value="SHOPPING">쇼핑</option>
           <option value="CULTURE">문화시설</option>
           <option value="HOSPITAL">동물병원</option>
+          <option value="SALON">미용</option>
         </select>
         <select
           v-if="!serviceCategorySelected"

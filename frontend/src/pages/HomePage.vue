@@ -15,7 +15,7 @@ const hero = CHARACTER_IMAGES['duo-together'];
 /**
  * 장소 유형 바로가기 - 검색 화면을 해당 유형으로 바로 연다.
  * 장소가 있는 유형만 둔다 (TSK-FE-038). 동물병원은 행정안전부 데이터를 넣으며 다시 추가했다 (TSK-FE-039).
- * 미용은 TSK-DATA-019에서 데이터를 넣을 때 추가한다.
+ * 미용은 행정안전부 동물미용업 데이터를 넣으며 추가했다 (TSK-DATA-019).
  * 마지막 칸 "전체"는 유형 없이 검색 화면을 연다.
  */
 const SHORTCUTS = [
@@ -25,6 +25,7 @@ const SHORTCUTS = [
   { category: 'CULTURE', label: '문화시설', icon: 'ri-ancient-gate-line' },
   { category: 'SHOPPING', label: '쇼핑', icon: 'ri-shopping-bag-3-line' },
   { category: 'HOSPITAL', label: '동물병원', icon: 'ri-hospital-line' },
+  { category: 'SALON', label: '미용', icon: 'ri-scissors-cut-line' },
   { category: '', label: '전체', icon: 'ri-apps-line' },
 ] as const;
 
@@ -158,7 +159,7 @@ onMounted(() => {
     </section>
 
     <!-- 장소 유형 바로가기 -->
-    <nav aria-label="장소 유형 바로가기" class="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-3">
+    <nav aria-label="장소 유형 바로가기" class="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-3">
       <router-link
         v-for="item in SHORTCUTS"
         :key="item.category"

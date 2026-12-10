@@ -848,6 +848,24 @@ describe('PlaceDetailPage', () => {
       expect(wrapper.find('[data-testid="image-source"]').text()).toBe('정보 출처: 행정안전부 · 진료 시간 한국문화정보원');
     });
 
+    it('미용 상세는 "영업 정보"로 보여 주고, 시간 자료가 없으면 없다고 알린다 (TSK-DATA-019)', async () => {
+      mockHospitalPage(
+        { category: 'SALON', categoryName: '동물미용', dataSource: 'MOIS', publicDataId: 'mois:2', imageUrl: null, allowedSizes: null, operatingHours: null },
+        []
+      );
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      const info = wrapper.find('[data-testid="hospital-info"]');
+      expect(info.text()).toContain('영업 정보');
+      expect(info.text()).toContain('등록된 영업 시간 정보가 없습니다.');
+      expect(info.find('[data-testid="hospital-tip"]').text()).toContain('영업 시간은 바뀔 수 있어요');
+      expect(info.text()).not.toContain('진료');
+      expect(wrapper.text()).not.toContain('반려동물 동반 수칙');
+      expect(wrapper.find('[data-testid="image-source"]').text()).toBe('정보 출처: 행정안전부');
+    });
+
     it('장소 아래에 근처 동물병원을 가까운 순으로 3곳까지, 자기 자신은 빼고 보여 준다', async () => {
       mockHospitalPage({ category: 'HOSPITAL', categoryName: '동물병원', id: 'place-123' }, [
         hospital('place-123', '나 자신', null, 0),

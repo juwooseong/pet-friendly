@@ -85,8 +85,8 @@ describe('SearchPage', () => {
     );
   });
 
-  it('숨긴 유형(예: 미용 주소)으로 들어오면 전체 검색을 한다 (TSK-FE-038)', async () => {
-    routeMock.query = { category: 'SALON' };
+  it('숨긴 유형(예: 축제 주소)으로 들어오면 전체 검색을 한다 (TSK-FE-038)', async () => {
+    routeMock.query = { category: 'FESTIVAL' };
     (apiClient.get as any).mockResolvedValue(mockSearchResponse());
 
     mountPage();
@@ -403,7 +403,7 @@ describe('SearchPage', () => {
       await flushPromises();
 
       const values = wrapper.findAll('select')[0].findAll('option').map((o) => o.attributes('value'));
-      expect(values).toEqual(['', 'CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE', 'HOSPITAL']);
+      expect(values).toEqual(['', 'CAFE', 'HOTEL', 'PARK', 'SHOPPING', 'CULTURE', 'HOSPITAL', 'SALON']);
     });
 
     it('동물병원을 고르면 크기 필터를 숨기고 크기 조건 없이 검색하며, 24시 병원을 표시한다 (TSK-FE-039)', async () => {
