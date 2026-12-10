@@ -94,3 +94,24 @@ export const weatherIcon = (day: WalkForecastDay): string => {
   const cloudy = daytime.filter((h) => h.sky === '흐림' || h.sky === '구름많음').length;
   return cloudy > daytime.length / 2 ? 'ri-cloudy-line' : 'ri-sun-line';
 };
+
+/** "2026-12-10" → "12월 10일 (목)" */
+export const formatLongDate = (date: string): string => {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${m}월 ${d}일 (${WEEKDAYS[new Date(y, m - 1, d).getDay()]})`;
+};
+
+/** 강수확률 한 칸: 없으면 "없음", 받지 못했으면 빈 문자열 */
+export const formatRainChance = (day: Pick<WalkForecastDay, 'maxPrecipitationProbability'>): string => {
+  const p = day.maxPrecipitationProbability;
+  if (p == null) return '';
+  return p <= 0 ? '없음' : `${p}%`;
+};
+
+/** 날씨 그림 색 */
+export const WEATHER_ICON_COLORS: Record<string, string> = {
+  'ri-sun-line': 'text-amber-600',
+  'ri-cloudy-line': 'text-stone-500',
+  'ri-showers-line': 'text-blue-600',
+  'ri-snowy-line': 'text-sky-600',
+};
