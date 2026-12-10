@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 백엔드 단위·통합 | JUnit 5, Spring Boot Test, **실DB**(PostgreSQL+PostGIS) | `backend/src/test` | 58개 테스트 클래스, 테스트 메서드 257개 (매개변수 테스트 펼치면 약 290건) |
 | 프런트 단위·컴포넌트 | Vitest, Vue Test Utils, jsdom | `frontend/src/**/*.spec.ts` | 21개 파일, 161건 |
-| E2E | Playwright (Chromium) | `frontend/e2e/*.e2e.ts` | 리뷰 흐름 (회원가입 → 로그인 → 장소 → 리뷰) |
+| E2E | Playwright (Chromium) | `frontend/e2e/*.e2e.ts` | 리뷰 흐름 (회원가입 → 로그인 → 장소 → 리뷰), 주변 편의 흐름 (동물병원 검색·상세, 산책 예보 카드 — 가짜 응답, TSK-QA-005) |
 
 - **공간 쿼리·정렬은 실DB 통합 테스트**로 검증한다. Hibernate 6에서 `ST_DWithin` 템플릿 파싱 오류를 실DB 테스트로만 잡을 수 있었던 경험에서 정한 규칙이다 (`TSK-QA-001`).
 - TourAPI는 실제 응답을 저장한 fixture로 오프라인 테스트한다. 실제 호출 테스트는 키가 있을 때만 도는 opt-in (기본 skip 2건).
