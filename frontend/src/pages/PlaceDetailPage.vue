@@ -84,6 +84,9 @@ const hasPetPolicyInfo = computed(
  * 진료 시간은 문화정보원 자료에서 붙인 평문이라 바뀌었을 수 있다.
  */
 const isServicePlace = computed(() => isServiceCategory(place.value?.category));
+/** 미용 (TSK-DATA-019): 같은 영업 정보 영역을 쓰되 "진료" 대신 "영업"으로 부른다. 영업 시간 자료는 아직 없다 */
+const isSalon = computed(() => place.value?.category === 'SALON');
+const serviceHoursWord = computed(() => (isSalon.value ? '영업 시간' : '진료 시간'));
 const hospitalHours = computed(() => parseHospitalHours(place.value?.operatingHours));
 const open24Hours = computed(() => isOpen24Hours(place.value?.operatingHours));
 const phoneHref = computed(() => telHref(place.value?.phone));
@@ -519,11 +522,11 @@ onMounted(async () => {
 
       <ErrorMessage v-if="favoriteErrorMessage" :message="favoriteErrorMessage" />
 
-      <!-- 동물병원: 동반 조건 대신 진료 시간·쉬는 날·전화 (TSK-FE-039) -->
+      <!-- 동물병원·미용: 동반 조건 대신 진료(영업) 시간·쉬는 날·전화 (TSK-FE-039, TSK-DATA-019) -->
       <div v-if="isServicePlace" class="pt-4 border-t border-stone-100 space-y-2" data-testid="hospital-info">
         <h3 class="text-sm font-bold text-stone-700 flex items-center gap-1.5">
-          <i class="ri-hospital-line text-mint-600"></i>
-          <span>진료 정보</span>
+          <i :class="isSalon ? 'ri-scissors-cut-line' : 'ri-hospital-line'" class="text-mint-600"></i>
+          <span>{{ isSalon ? '영업 정보' : '진료 정보' }}</span>
           <span
             v-if="open24Hours"
             class="ml-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200"
@@ -538,7 +541,7 @@ onMounted(async () => {
             <dd class="whitespace-pre-line">{{ item.value }}</dd>
           </div>
         </dl>
-        <p v-else class="text-sm text-stone-400">등록된 진료 시간 정보가 없습니다.</p>
+        <p v-else class="text-sm text-stone-400">등록된 {{ serviceHoursWord }} 정보가 없습니다.</p>
         <a
           v-if="phoneHref"
           :href="phoneHref"
@@ -550,7 +553,7 @@ onMounted(async () => {
         </a>
         <p class="flex items-center gap-1.5 pt-1 text-xs font-semibold text-mint-700" data-testid="hospital-tip">
           <CharacterIllust pose="nabi-face" size="icon" class="shrink-0" />
-          <span>{{ phoneHref ? '진료 시간은 바뀔 수 있어요. 가기 전에 전화로 확인부터 해요.' : '진료 시간은 바뀔 수 있어요. 가기 전에 꼭 확인해요.' }}</span>
+          <span>{{ serviceHoursWord }}{{ phoneHref ? '은 바뀔 수 있어요. 가기 전에 전화로 확인부터 해요.' : '은 바뀔 수 있어요. 가기 전에 꼭 확인해요.' }}</span>
         </p>
       </div>
 

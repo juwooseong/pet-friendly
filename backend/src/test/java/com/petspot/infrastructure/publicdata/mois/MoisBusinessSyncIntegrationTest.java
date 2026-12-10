@@ -3,7 +3,7 @@ package com.petspot.infrastructure.publicdata.mois;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
 import com.petspot.infrastructure.publicdata.kcisa.KcisaHospitalHoursService;
-import com.petspot.infrastructure.publicdata.mois.MoisAnimalHospitalSyncService.SyncResult;
+import com.petspot.infrastructure.publicdata.mois.MoisBusinessSyncService.SyncResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
@@ -20,12 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * TSK-DATA-018: 행정안전부 동물병원 동기화와 문화정보원 진료 시간 붙이기를 실제 PostGIS 테스트 DB에서 확인한다 (ADR-017).
+ * TSK-DATA-018·019: 행정안전부 동물병원·동물미용 동기화와 문화정보원 진료 시간 붙이기를 실제 PostGIS 테스트 DB에서 확인한다 (ADR-017).
  * 좌표 변환(ST_Transform 5174 → 4326)도 실제 DB로 한다. 다른 테스트와 섞이지 않게 서해 바다 위 좌표(34.0067N, 124.5236E)를 쓴다.
  */
 @SpringBootTest
 @Transactional
-class MoisAnimalHospitalSyncIntegrationTest {
+class MoisBusinessSyncIntegrationTest {
 
     /** 34.0067N, 124.5236E를 EPSG:5174로 바꾼 값 */
     private static final String X = "-28867.3226";
@@ -33,7 +33,7 @@ class MoisAnimalHospitalSyncIntegrationTest {
     private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory(new PrecisionModel(), 4326);
 
     @Autowired
-    private MoisAnimalHospitalSyncService syncService;
+    private MoisBusinessSyncService syncService;
     @Autowired
     private KcisaHospitalHoursService hoursService;
     @Autowired
@@ -58,7 +58,7 @@ class MoisAnimalHospitalSyncIntegrationTest {
                 item("test-2", "좌표없는 동물병원", "01", "", "", "2026-12-07 08:58:56"),
                 item("test-3", "휴업 동물병원", "02", X, Y, "2026-12-07 08:58:56"));
 
-        SyncResult first = syncService.apply(items, true, false);
+        SyncResult first = syncService.apply(MoisBusinessType.HOSPITAL, items, true, false);
         placeRepository.flush();
 
         assertThat(first.open()).isEqualTo(2);
@@ -76,8 +76,8 @@ class MoisAnimalHospitalSyncIntegrationTest {
         assertThat(placeRepository.findById(closed.getId()).orElseThrow().getHiddenAt()).isNotNull();
 
         // 같은 수정 시각이면 그대로, 바뀌면 갱신
-        assertThat(syncService.apply(items, true, false).unchanged()).isEqualTo(1);
-        SyncResult changed = syncService.apply(List.of(
+        assertThat(syncService.apply(MoisBusinessType.HOSPITAL, items, true, false).unchanged()).isEqualTo(1);
+        SyncResult changed = syncService.apply(MoisBusinessType.HOSPITAL, List.of(
                 item("test-1", "바다 24시 동물병원", "01", X, Y, "2026-12-08 10:00:00")), true, false);
         assertThat(changed.updated()).isEqualTo(1);
         assertThat(placeRepository.findByPublicDataId("mois:test-1").orElseThrow().getName()).isEqualTo("바다 24시 동물병원");
@@ -95,9 +95,34 @@ class MoisAnimalHospitalSyncIntegrationTest {
         assertThat(withHours.getDetailInfo()).containsEntry("homepage", "https://www.example.com");
 
         // 다시 동기화해도 진료 시간은 남는다
-        syncService.apply(List.of(item("test-1", "바다 24시 동물병원", "01", X, Y, "2026-12-09 10:00:00")), true, false);
+        syncService.apply(MoisBusinessType.HOSPITAL, List.of(item("test-1", "바다 24시 동물병원", "01", X, Y, "2026-12-09 10:00:00")), true, false);
         assertThat(placeRepository.findByPublicDataId("mois:test-1").orElseThrow().getOperatingHours())
                 .startsWith("진료 시간:");
+    }
+
+    @Test
+    @DisplayName("미용 동기화는 SALON으로 넣고, 미용 목록에 없다고 병원을 숨기지 않는다 (TSK-DATA-019)")
+    void syncSalon_KeepsHospitalsSeparate() {
+        syncService.apply(MoisBusinessType.HOSPITAL, List.of(
+                item("test-h", "바다 동물병원", "01", X, Y, "2026-12-07 08:58:56")), true, false);
+
+        SyncResult salon = syncService.apply(MoisBusinessType.SALON, List.of(
+                item("test-s", "바다 펫미용", "01", X, Y, "2026-12-07 08:58:56")), true, false);
+        placeRepository.flush();
+
+        assertThat(salon.created()).isEqualTo(1);
+        assertThat(salon.hidden()).isZero();
+        Place grooming = placeRepository.findByPublicDataId("mois:test-s").orElseThrow();
+        assertThat(grooming.getCategory()).isEqualTo("SALON");
+        assertThat(grooming.getCategoryName()).isEqualTo("동물미용");
+        assertThat(grooming.getDataSource()).isEqualTo(Place.DATA_SOURCE_MOIS);
+        assertThat(placeRepository.findByPublicDataId("mois:test-h").orElseThrow().getHiddenAt()).isNull();
+
+        // 미용실이 문을 닫으면 미용만 숨긴다
+        assertThat(syncService.apply(MoisBusinessType.SALON, List.of(), true, false).hidden()).isEqualTo(1);
+        placeRepository.flush();
+        assertThat(placeRepository.findByPublicDataId("mois:test-s").orElseThrow().getHiddenAt()).isNotNull();
+        assertThat(placeRepository.findByPublicDataId("mois:test-h").orElseThrow().getHiddenAt()).isNull();
     }
 
     private static Map<String, String> kcisaRow(String name, String lat, String lon, String hours, String closedDays) {

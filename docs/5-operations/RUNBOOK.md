@@ -29,11 +29,11 @@ docker logs petspot-api --since 24h 2>&1 | grep "BATCH END"
 
 진행 수치는 [DATA_STATUS.md](../3-data/DATA_STATUS.md) 4장 쿼리로 확인한다.
 
-**동물병원 동기화** (03:30, `TSK-DATA-018`. 끄려면 `.env`에 `MOIS_BATCH_ENABLED=false`):
+**동물병원·미용 동기화** (03:30, `TSK-DATA-018`·`TSK-DATA-019`. 끄려면 `.env`에 `MOIS_BATCH_ENABLED=false`):
 ```bash
-docker logs petspot-api --since 24h 2>&1 | grep "MOIS HOSPITAL SYNC"
+docker logs petspot-api --since 24h 2>&1 | grep "MOIS SYNC"
 ```
-정상이면 `complete=true`이고 `created`·`updated`·`hidden`이 몇~몇십 곳이다. `[MOIS HOSPITAL SYNC] 실패`가 보이면 아무것도 바뀌지 않은 것이라 다음 날 다시 돈다(키 문제면 4장, 같은 data.go.kr 키를 쓴다).
+정상이면 `HOSPITAL`·`SALON` 두 줄 모두 `complete=true`이고 `created`·`updated`·`hidden`이 몇~몇십 곳이다. `[MOIS SYNC] SALON 실패`처럼 보이면 그 업종만 아무것도 바뀌지 않은 것이라 다음 날 다시 돈다(키 문제면 4장, 같은 data.go.kr 키를 쓴다).
 
 **산책 지수** (`TSK-BE-042`, 배치 없음 — 요청이 올 때 받아 1시간 담아 둠):
 ```bash

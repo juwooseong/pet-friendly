@@ -25,23 +25,21 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * 행정안전부 동물병원 인허가 데이터를 장소로 동기화한다 (TSK-DATA-018, ADR-017).
+ * 행정안전부 인허가 데이터(동물병원·동물미용)를 장소로 동기화한다 (TSK-DATA-018, TSK-DATA-019, ADR-017).
+ * 업종({@link MoisBusinessType})마다 따로 받고 따로 숨긴다. 한 업종이 실패해도 다른 업종에는 영향이 없다.
  *
  * <ol>
- *   <li>영업 중(상태 {@code 01})인 병원을 모두 받는다.</li>
+ *   <li>영업 중(상태 {@code 01})인 업소를 모두 받는다.</li>
  *   <li>좌표(EPSG:5174)가 있는 곳만 {@code mois:관리번호} 장소로 만들거나 갱신한다. 수정 시각이 같으면 좌표 변환을 건너뛴다.</li>
- *   <li>다 받았을 때만, 이번 목록에 없는 병원(폐업·휴업 등)을 숨긴다. 지우지 않는다(리뷰·즐겨찾기 보존, ADR-014와 같은 방식).</li>
+ *   <li>다 받았을 때만, 이번 목록에 없는 같은 업종 업소(폐업·휴업 등)를 숨긴다. 지우지 않는다(리뷰·즐겨찾기 보존, ADR-014와 같은 방식).</li>
  * </ol>
  * {@code dryRun}이면 같은 처리를 한 뒤 저장하지 않고 되돌린다.
  */
 @Slf4j
 @Service
-public class MoisAnimalHospitalSyncService {
+public class MoisBusinessSyncService {
 
     public static final String ID_PREFIX = "mois:";
-    static final String SERVICE = "animal_hospitals";
-    static final String CATEGORY = "HOSPITAL";
-    static final String CATEGORY_NAME = "동물병원";
 
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter MODIFIED_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -52,7 +50,7 @@ public class MoisAnimalHospitalSyncService {
     private final PlaceRepository placeRepository;
     private final TransactionTemplate transaction;
 
-    public MoisAnimalHospitalSyncService(MoisApiClient client, Tm5174Converter converter,
+    public MoisBusinessSyncService(MoisApiClient client, Tm5174Converter converter,
                                          PlaceRepository placeRepository, PlatformTransactionManager transactionManager) {
         this.client = client;
         this.converter = converter;
@@ -60,30 +58,31 @@ public class MoisAnimalHospitalSyncService {
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
-    public SyncResult syncFromApi(boolean dryRun) {
-        MoisApiClient.FetchResult fetched = client.fetchAllOpen(SERVICE);
-        return apply(fetched.items(), fetched.complete(), dryRun);
+    public SyncResult syncFromApi(MoisBusinessType type, boolean dryRun) {
+        MoisApiClient.FetchResult fetched = client.fetchAllOpen(type.service());
+        return apply(type, fetched.items(), fetched.complete(), dryRun);
     }
 
     /**
-     * @param items    영업 중인 병원 목록
-     * @param complete 전체를 다 받았는지. 아니면 목록에 없는 병원을 숨기지 않는다
+     * @param type     업종
+     * @param items    영업 중인 업소 목록
+     * @param complete 전체를 다 받았는지. 아니면 목록에 없는 업소를 숨기지 않는다
      */
-    public SyncResult apply(List<MoisBusinessItem> items, boolean complete, boolean dryRun) {
+    public SyncResult apply(MoisBusinessType type, List<MoisBusinessItem> items, boolean complete, boolean dryRun) {
         SyncResult result = transaction.execute(status -> {
-            SyncResult r = process(items, complete);
+            SyncResult r = process(type, items, complete);
             if (dryRun) {
                 status.setRollbackOnly();
             }
             return r;
         });
-        log.info("[MOIS HOSPITAL SYNC] {}{}", dryRun ? "(dry-run, 저장 안 함) " : "", result);
+        log.info("[MOIS SYNC] {} {}{}", type, dryRun ? "(dry-run, 저장 안 함) " : "", result);
         return result;
     }
 
-    private SyncResult process(List<MoisBusinessItem> items, boolean complete) {
+    private SyncResult process(MoisBusinessType type, List<MoisBusinessItem> items, boolean complete) {
         ZonedDateTime now = ZonedDateTime.now(KOREA);
-        Map<String, Place> existing = placeRepository.findAllByDataSourceAndCategory(Place.DATA_SOURCE_MOIS, CATEGORY)
+        Map<String, Place> existing = placeRepository.findAllByDataSourceAndCategory(Place.DATA_SOURCE_MOIS, type.category())
                 .stream().collect(Collectors.toMap(Place::getPublicDataId, Function.identity(), (a, b) -> a));
         Set<String> seen = new HashSet<>();
         List<Place> toCreate = new ArrayList<>();
@@ -124,7 +123,7 @@ public class MoisAnimalHospitalSyncService {
             if (place == null) {
                 place = Place.builder()
                         .publicDataId(id).dataSource(Place.DATA_SOURCE_MOIS)
-                        .name(name).category(CATEGORY).categoryName(CATEGORY_NAME).address(address)
+                        .name(name).category(type.category()).categoryName(type.categoryName()).address(address)
                         .location(location).latitude(latLon[0]).longitude(latLon[1])
                         .build();
                 toCreate.add(place);
@@ -132,7 +131,7 @@ public class MoisAnimalHospitalSyncService {
             } else {
                 updated++;
             }
-            place.applyMoisInfo(CATEGORY, CATEGORY_NAME, name, address, location, latLon[0], latLon[1], phone,
+            place.applyMoisInfo(type.category(), type.categoryName(), name, address, location, latLon[0], latLon[1], phone,
                     modifiedAt, now);
         }
         placeRepository.saveAll(toCreate);
@@ -166,11 +165,11 @@ public class MoisAnimalHospitalSyncService {
 
     /**
      * @param fetched   받은 건수
-     * @param open      영업 중인 병원 수 (중복 관리번호 제외)
+     * @param open      영업 중인 업소 수 (중복 관리번호 제외)
      * @param created   새로 만든 장소
      * @param updated   정보가 바뀌어 갱신한 장소
      * @param unchanged 수정 시각이 같아 그대로 둔 장소
-     * @param skipped   좌표·주소가 없어 넣지 못한 병원
+     * @param skipped   좌표·주소가 없어 넣지 못한 업소
      * @param hidden    이번 목록에 없어(폐업 등) 숨긴 장소
      * @param complete  전체를 다 받았는지 (false면 숨기지 않음)
      */
