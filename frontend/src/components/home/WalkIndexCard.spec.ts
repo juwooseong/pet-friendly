@@ -63,10 +63,12 @@ describe('WalkIndexCard 홈 산책 예보', () => {
     expect(text(wrapper, 'walk-index-date')).toBe('오늘 · 12월 9일 (수)');
     expect(text(wrapper, 'walk-index-area')).toBe('서울 기준');
     expect(text(wrapper, 'walk-index-message')).toBe('오늘은 산책하기 괜찮아요. 오후 2~4시에 나가요!');
-    expect(text(wrapper, 'walk-index-facts')).toBe('기온3 / 7℃비60%미세먼지좋음');
-    expect(wrapper.findAll('[data-testid="walk-index-prep"] li').map((li) => li.text())).toEqual(['좋은 시간 오후 2~4시', '우비', '발 닦을 수건']);
+    expect(text(wrapper, 'walk-index-facts')).toBe('기온3 / 7℃비 소식60%미세먼지좋음');
+    expect(text(wrapper, 'walk-index-best')).toBe('좋은 시간 오후 2~4시');
+    expect(wrapper.findAll('[data-testid="walk-index-prep"] li').map((li) => li.text())).toEqual(['우비', '발 닦을 수건']);
     expect(wrapper.find('[data-testid="walk-index-indoor"]').exists()).toBe(false);
     expect(JSON.parse(wrapper.find('[data-testid="walk-index-forecast-link"]').attributes('data-to')!)).toBe('/walk');
+    expect(JSON.parse(wrapper.find('[data-testid="walk-index-forecast-link-mobile"]').attributes('data-to')!)).toBe('/walk');
   });
 
   it('날짜 칸을 누르면 그날 예보로 바뀌고, 나쁨 이하면 실내 바로가기를 보여 준다', async () => {
@@ -80,7 +82,7 @@ describe('WalkIndexCard 홈 산책 예보', () => {
     await tabs[1].trigger('click');
     expect(tabs[1].attributes('aria-selected')).toBe('true');
     expect(text(wrapper, 'walk-index-grade')).toBe('좋음 · 88점');
-    expect(text(wrapper, 'walk-index-facts')).toContain('비없음');
+    expect(text(wrapper, 'walk-index-facts')).toContain('소식없음');
     expect(text(wrapper, 'walk-index-message')).toBe('내일은 산책하기 괜찮아요. 오후 2~4시에 나가요!');
 
     await tabs[2].trigger('click');
