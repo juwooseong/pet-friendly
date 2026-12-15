@@ -73,6 +73,26 @@ docker logs petspot-api --since 1h 2>&1 | grep -E "WALK INDEX|AIRKOREA"
 
 ## 5. 백업과 복구
 
+### 운영 서버 (OCI, 2026-12-15부터)
+
+| 무엇 | 언제 | 어디에 | 보관 |
+|---|---|---|---|
+| DB(`pg_dump -Fc`) + 리뷰 사진 볼륨(tar) | 매일 04:00 (cron, [docker/backup/backup.sh](../../docker/backup/backup.sh)) | 서버 `~/backups` | 7일 |
+| 같은 파일 | 같은 때 | OCI Object Storage 버킷 `petspot-backups` (비공개) | 지우지 않음 (하루 약 4 MB, 무료 20 GB) |
+| 부트 볼륨 전체 | 매주 일요일 05:00 (UTC, 백업 정책 `petspot-weekly-3`) | OCI 볼륨 백업 | 3주 (무료 백업 5개 안) |
+
+- 업로드는 서버 `.env`의 `BACKUP_PAR_URL`(버킷 **쓰기 전용** 사전 인증 URL, 2031-12-15 만료)로 한다. 서버가 털려도 이 URL로는 백업을 읽거나 지울 수 없다. 만료 전에 OCI 콘솔(버킷 → Pre-Authenticated Requests)에서 새로 만들어 `.env`를 바꾼다.
+- 로그: 서버 `~/backups/backup.log` (`backup ok: db …, uploads …, uploaded`). 바로 돌리기: `~/pet-friendly/docker/backup/backup.sh`
+- 버킷에서 내려받기: OCI 콘솔 버킷 화면, 또는 `oci os object get --namespace axsthtl1s0su --bucket-name petspot-backups --name <파일> --file <파일>`
+
+```bash
+# 운영 서버 복구 (덮어씀 — 주의). 사진은 볼륨에 풀기
+docker exec -i petspot-db pg_restore -U petspot -d petspot_db --clean --if-exists < ~/backups/petspot-db-YYYYMMDD-HHMM.dump
+docker run --rm -i -v petspot_review_uploads:/u alpine tar xzf - --numeric-owner -C /u < ~/backups/petspot-uploads-YYYYMMDD-HHMM.tgz
+```
+
+### 로컬 Docker
+
 ```bash
 # 백업
 docker exec petspot-db pg_dump -U petspot -Fc petspot_db > petspot_$(date +%Y%m%d).dump
@@ -85,6 +105,7 @@ docker exec -i petspot-db pg_restore -U petspot -d petspot_db --clean < petspot_
 
 | 주기 | 할 일 |
 |---|---|
-| 매일 (선택) | 배치 로그 `BATCH END` 확인 |
+| 매일 (선택) | 배치 로그 `BATCH END` 확인 (운영: `ssh oci-arm 'docker logs petspot-api 2>&1 \| grep BATCH'`) |
+| 매주 (선택) | 운영 백업 로그 `~/backups/backup.log`, GitHub Actions `Uptime` 실패 메일 |
 | 버전 마감 때 | [DATA_STATUS.md](../3-data/DATA_STATUS.md) 수치 갱신, DB 백업 |
 | 2028-09 이전 | TourAPI 활용기간(~2028-09-09) 연장 신청 |

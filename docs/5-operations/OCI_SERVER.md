@@ -14,7 +14,8 @@
 | 디스크 | 부트 볼륨 100 GB (`/` 96 GB) + 스왑 파일 4 GB |
 | OS | Ubuntu 24.04.5 LTS `aarch64`, 커널 `7.0.0-*-oracle` (이미지 `Canonical-Ubuntu-24.04-aarch64-2026.11.05-0`, 2026-12-15 부트 볼륨 교체. 처음 20.04는 지원 종료라 바꿈) |
 | 시간대 | `Asia/Seoul` |
-| 공인 IP | `129.225.157.154` (임시 IP: 재부팅·정지로는 유지, 인스턴스를 다시 만들면 바뀜) |
+| 공인 IP | `129.225.204.237` **예약 IP** `main-arm-01-ip` (2026-12-15부터. 처음 임시 IP는 129.225.157.154) |
+| 도메인 | `petspot.duckdns.org` → 공인 IP. IP가 바뀌면 `curl "https://www.duckdns.org/update?domains=petspot&token=<.secrets/duckdns 토큰>&ip=<IP>"` |
 | 사설 IP | `10.0.0.24` |
 | 로그인 계정 | `ubuntu` (비밀번호 없음, 키로만) |
 
@@ -31,7 +32,8 @@
 | Resource Manager 스택 | `main-arm-01` | 2026-12-08 처음 만들 때 쓴 스택. apply 작업은 용량 부족으로 실패(VCN만 만들어짐) |
 
 - **스택에서 `Destroy`를 누르지 않는다.** Terraform이 위 VCN을 지우려 해서 서버 네트워크가 끊긴다. 스택을 정리하려면 `Delete stack`만 쓴다 (리소스는 남음). 남겨 둬도 비용은 없다.
-- 블록 볼륨·예약 공인 IP는 없다. 도메인을 붙일 때 예약 IP(무료 1개)로 바꾸는 것을 고려한다.
+- 블록 볼륨은 없다. 예약 공인 IP 1개(무료 한도 1개)를 쓴다. 인스턴스를 지워도 IP는 남는다.
+- 백업: Object Storage 버킷 `petspot-backups`(비공개, 쓰기 전용 사전 인증 URL), 부트 볼륨 백업 정책 `petspot-weekly-3`. 자세한 것은 [RUNBOOK.md](RUNBOOK.md) 5장.
 - 포트를 새로 열 때는 **OCI 보안 목록과 서버 안 `iptables` 둘 다** 연다 (4장).
 - **메타데이터의 `ssh_authorized_keys`는 바꿀 수 없다** (OCI가 거부). 부트 볼륨을 교체하면 새 OS는 처음 넣은 키(`ssh-key-2026-12-08`, 분실)로 부팅하므로, 교체 뒤에는 7장 콘솔 복구로 키를 다시 넣어야 한다.
 - Always Free 계정(PAYG 아님)은 7일 동안 CPU·네트워크·메모리 사용이 아주 낮은 인스턴스를 Oracle이 정지시킬 수 있다. 서비스를 올리기 전까지 비어 있으면 해당될 수 있다 (PAYG로 바꾸면 무료 한도 안에서는 0원이고 회수 대상이 아님).
@@ -41,14 +43,14 @@
 ```bash
 ssh oci-arm          # 아래 ~/.ssh/config가 있을 때
 # 또는
-ssh -i .secrets/oci/oci_main_arm_01_ed ubuntu@129.225.157.154
+ssh -i .secrets/oci/oci_main_arm_01_ed ubuntu@129.225.204.237
 ```
 
 `~/.ssh/config` (Windows는 `C:\Users\<사용자>\.ssh\config`):
 
 ```
 Host oci-arm
-  HostName 129.225.157.154
+  HostName 129.225.204.237
   User ubuntu
   IdentityFile ~/.ssh/oci_main_arm_01_ed
   IdentitiesOnly yes
@@ -143,9 +145,8 @@ Host oci-arm
 - [x] 방화벽: OCI 보안 목록과 서버 `iptables`에서 80·443 열기 (2026-12-15)
 - [x] Docker·Compose 설치 (2026-12-15)
 - [ ] 유휴 회수 대비: 계정을 PAYG로 바꿀지 결정, 또는 배포를 서두름
-- [ ] 부트 볼륨 백업 정책 (무료 백업 5개)
 - [x] PetSpot 배포: `docker-compose.prod.yml`, Caddy HTTPS, DuckDNS 도메인, 데이터 이전 (2026-12-15)
-- [ ] 예약 공인 IP로 바꾸고 DuckDNS 갱신
-- [ ] DB 매일 백업(서버 7일 + Object Storage), 가동 감시
+- [x] 예약 공인 IP로 바꾸고 DuckDNS 갱신 (2026-12-15)
+- [x] DB·사진 매일 백업(서버 7일 + Object Storage), 부트 볼륨 주 1회 백업, GitHub Actions 가동 감시 (2026-12-15)
 - [ ] 도메인·HTTPS, 예약 공인 IP, 카카오 지도 콘솔에 도메인 등록
 - [ ] DB 백업을 서버 밖(Object Storage 등)으로
