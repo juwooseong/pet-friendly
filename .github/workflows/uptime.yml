@@ -1,0 +1,19 @@
+# 운영 사이트 가동 감시: 30분마다 홈과 검색 API를 확인한다. 실패하면 GitHub가 워크플로 실패 메일을 보낸다.
+# 주의: 공개 저장소의 예약 워크플로는 저장소에 60일 동안 활동이 없으면 GitHub가 멈춘다 (Actions 탭에서 다시 켬).
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: petspot.duckdns.org
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Home page
+        run: curl -fsS -m 20 --retry 2 --retry-delay 15 -o /dev/null https://petspot.duckdns.org/
+      - name: Search API
+        run: curl -fsS -m 20 --retry 2 --retry-delay 15 "https://petspot.duckdns.org/api/v1/places/search?size=1" | grep -q '"success":true'
