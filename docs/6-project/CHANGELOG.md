@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **2026-12-15**: **OCI 서버 문서** — 배포용 OCI Always Free ARM 서버 `main-arm-01`(오사카, 2 OCPU·12 GB, Ubuntu 20.04) 정보·접속·키 보관·시리얼 콘솔로 SSH 복구한 절차를 [OCI_SERVER.md](../5-operations/OCI_SERVER.md)에 정리. SSH 키는 git에서 뺀 `.secrets/oci/`에 보관(`.gitignore`).
+- **2026-12-15**: **OCI 서버 문서** — 배포용 OCI Always Free ARM 서버 `main-arm-01`(오사카, 2 OCPU·12 GB, Ubuntu 20.04) 정보·접속·키 보관·시리얼 콘솔로 SSH 복구한 절차를 [OCI_SERVER.md](../5-operations/OCI_SERVER.md)에 정리. SSH 키는 git에서 뺀 `.secrets/oci/`에 보관(`.gitignore`). 같은 날 부트 볼륨을 Ubuntu 24.04로 교체하고 기본 설정(시간대·스왑·로그·자동 업데이트·SSH 강화·방화벽 80·443)과 Docker 설치.
 
 - **2026-12-10**: **v1.3.0 계획** — 사용자 참여: 리뷰에 "같이 다녀왔어요"(반려동물 크기·체중·실내) 기록과 상세 "방문자 기록"(공식 정보와 따로), 정보 수정 제보(동반 조건·연락처·운영시간·폐업)와 관리자 승인 화면, 승인한 값·숨김은 동기화가 덮어쓰지 않음(ADR-018). Task 순서와 하지 않을 것은 ROADMAP v1.3.0.
 
