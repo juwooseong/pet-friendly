@@ -42,6 +42,7 @@ PetSpot 문서는 두 종류로 나뉜다.
 |---|---|
 | [DEPLOYMENT.md](5-operations/DEPLOYMENT.md) | Docker Compose 실행, 환경변수, 재배포, 로컬 개발 |
 | [RUNBOOK.md](5-operations/RUNBOOK.md) | 배치 확인, 장애 대응, 서비스키 교체, 백업 |
+| [OCI_SERVER.md](5-operations/OCI_SERVER.md) | OCI 서버(main-arm-01) 정보, 접속, 키 보관, SSH 복구 절차 |
 
 ## 6-project — 진행 관리
 | 문서 | 내용 |

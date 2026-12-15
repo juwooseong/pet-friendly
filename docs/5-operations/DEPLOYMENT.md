@@ -1,6 +1,6 @@
 # 실행·배포 (DEPLOYMENT)
 
-> v1.0.0 기준. 현재는 **로컬 PC의 Docker Compose**로 운영한다. 클라우드 배포(CD)는 v2.0 후보.
+> v1.0.0 기준. 현재는 **로컬 PC의 Docker Compose**로 운영한다. 클라우드 배포(CD)는 v2.0 후보. 배포에 쓸 OCI 서버는 준비됨 ([OCI_SERVER.md](OCI_SERVER.md)).
 
 ---
 

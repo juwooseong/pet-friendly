@@ -39,7 +39,7 @@ v1.3.0 사용자 참여 — 계획 확정(2026-12-10, ADR-018). 첫 작업은 `T
 | `TSK-AI-001` | AI 맞춤 장소 추천 |
 | `TSK-INF-003` | Redis 캐싱 (검색·외부 API) |
 | `TSK-INF-004` | Elasticsearch 검색 |
-| `TSK-INF-006` | 클라우드 배포(CD). CI는 완료 |
+| `TSK-INF-006` | 클라우드 배포(CD). CI는 완료. OCI ARM 서버 확보·SSH 접속 완료(2026-12-15, [OCI_SERVER](../5-operations/OCI_SERVER.md)) |
 | `TSK-INF-007` | 모니터링 (Prometheus·Grafana) |
 
 ## 4. 기술 부채·작은 개선

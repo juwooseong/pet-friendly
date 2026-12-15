@@ -48,3 +48,6 @@ pnpm-debug.log*
 .env.*.local
 backend/src/main/resources/application-local.yml
 backend/src/main/resources/application-secret.yml
+
+# Server keys (OCI SSH keys etc.) - kept locally only, see docs/5-operations/OCI_SERVER.md
+.secrets/
