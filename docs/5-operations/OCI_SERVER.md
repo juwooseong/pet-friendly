@@ -36,7 +36,8 @@
 - 백업: Object Storage 버킷 `petspot-backups`(비공개, 쓰기 전용 사전 인증 URL), 부트 볼륨 백업 정책 `petspot-weekly-3`. 자세한 것은 [RUNBOOK.md](RUNBOOK.md) 5장.
 - 포트를 새로 열 때는 **OCI 보안 목록과 서버 안 `iptables` 둘 다** 연다 (4장).
 - **메타데이터의 `ssh_authorized_keys`는 바꿀 수 없다** (OCI가 거부). 부트 볼륨을 교체하면 새 OS는 처음 넣은 키(`ssh-key-2026-12-08`, 분실)로 부팅하므로, 교체 뒤에는 7장 콘솔 복구로 키를 다시 넣어야 한다.
-- Always Free 계정(PAYG 아님)은 7일 동안 CPU·네트워크·메모리 사용이 아주 낮은 인스턴스를 Oracle이 정지시킬 수 있다. 서비스를 올리기 전까지 비어 있으면 해당될 수 있다 (PAYG로 바꾸면 무료 한도 안에서는 0원이고 회수 대상이 아님).
+- 계정은 **PAYG**(2026-12-15 전환). Free Tier 계정이면 사용률이 낮은 Always Free 인스턴스를 Oracle이 정지시킬 수 있어 바꿨다. Always Free 한도(A1 4 OCPU·24 GB, 블록 200 GB, 볼륨 백업 5개, 예약 IP 1개, Object Storage 20 GB) 안에서는 0원이다.
+- 과금 감시: 예산 `free-guard`(월 1달러), 실제 비용이 100%(1달러)에 이르면 계정 메일로 알림. 새 리소스를 만들 때는 무료 한도 안인지 먼저 본다.
 
 ## 3. 접속
 
@@ -144,7 +145,7 @@ Host oci-arm
 - [x] 기본 설정: 업데이트, 시간대, 스왑, 로그, 자동 보안 업데이트·재부팅 (2026-12-15)
 - [x] 방화벽: OCI 보안 목록과 서버 `iptables`에서 80·443 열기 (2026-12-15)
 - [x] Docker·Compose 설치 (2026-12-15)
-- [ ] 유휴 회수 대비: 계정을 PAYG로 바꿀지 결정, 또는 배포를 서두름
+- [x] 유휴 회수 대비: 계정 PAYG 전환 (2026-12-15)
 - [x] PetSpot 배포: `docker-compose.prod.yml`, Caddy HTTPS, DuckDNS 도메인, 데이터 이전 (2026-12-15)
 - [x] 예약 공인 IP로 바꾸고 DuckDNS 갱신 (2026-12-15)
 - [x] DB·사진 매일 백업(서버 7일 + Object Storage), 부트 볼륨 주 1회 백업, GitHub Actions 가동 감시 (2026-12-15)
