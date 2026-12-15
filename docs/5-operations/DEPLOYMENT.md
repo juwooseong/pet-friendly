@@ -1,6 +1,6 @@
 # 실행·배포 (DEPLOYMENT)
 
-> v1.0.0 기준. 현재는 **로컬 PC의 Docker Compose**로 운영한다. 클라우드 배포(CD)는 v2.0 후보. 배포에 쓸 OCI 서버는 준비됨 ([OCI_SERVER.md](OCI_SERVER.md)).
+> 2026-12-15부터 **운영은 OCI 서버**(https://petspot.duckdns.org, 8장)에서 한다. 1~7장의 로컬 PC Docker Compose는 개발·확인용이며 공공데이터 배치는 끈다. 자동 배포(CD)는 v2.0 후보.
 
 ---
 
@@ -86,7 +86,7 @@ git push origin v1.0.0
 - `package-lock.json`이 npm 11 기준이라 프런트 빌드 이미지는 Node 24를 쓴다.
 - Docker DB는 처음에 개발 DB를 `pg_dump`로 복사해 만들었고, 이후 두 DB는 따로 움직인다.
 
-## 8. 운영 서버 (OCI, 준비 중)
+## 8. 운영 서버 (OCI)
 
 서버 정보·접속·기본 설정은 [OCI_SERVER.md](OCI_SERVER.md). 운영은 로컬용 `docker-compose.yml` 대신 **`docker-compose.prod.yml`** 을 쓴다.
 
@@ -110,4 +110,11 @@ git pull && docker compose -f docker-compose.prod.yml up -d --build
 
 - 도메인은 DuckDNS 무료 서브도메인 `petspot.duckdns.org` → 서버 공인 IP. 토큰은 `.secrets/duckdns/`(git 제외).
 - **공공데이터 배치는 한 곳에서만 켠다.** 운영 서버에서 켜면 로컬 `.env`에서 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false` (같은 서비스키의 하루 호출 한도를 나눠 쓰게 됨).
-- 카카오 개발자 콘솔 Web 플랫폼 사이트 도메인에 `https://petspot.duckdns.org`를 추가해야 지도가 뜬다.
+- 카카오 개발자 콘솔 Web 플랫폼(JavaScript SDK 도메인)에 `https://petspot.duckdns.org`가 등록되어 있어야 지도가 뜬다 (2026-12-15 등록).
+- 서버 `.env`는 운영용 DB 비밀번호·JWT 키를 새로 만든 것이다. 사본은 로컬 `.secrets/oci/server.env`(git 제외).
+
+**첫 배포 (2026-12-15)**
+- 로컬 DB를 `pg_dump -Fc`로 떠서 서버 `petspot-db`에 `pg_restore --no-owner --no-privileges`로 복원 (장소 27,943·회원 8·리뷰 2, Flyway V17). `tiger`·`topology` 스키마가 이미 있다는 오류 3건은 PostGIS 초기화와 겹친 것이라 무시해도 된다.
+- 리뷰 사진 볼륨은 `tar --numeric-owner`로 옮김 (`petspot_review_uploads`, 소유자 uid 1001 유지).
+- 확인: http → https 308, 인증서 발급, 검색·병원 검색·산책 예보·리뷰 사진·SPA 새로고침 200, Swagger 404, 5432·5433·6379·8080·8081 외부에서 닫힘.
+- 로컬 `.env`는 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false`로 바꿨다. 이후 로컬 DB는 운영과 따로 움직인다.
