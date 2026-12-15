@@ -1,6 +1,6 @@
 # OCI 서버 (OCI_SERVER)
 
-> 2026-12-15 기준. 클라우드 배포(`TSK-INF-006`)에 쓸 Oracle Cloud(OCI) Always Free 서버. 기본 설정과 Docker까지 마쳤고, 아직 PetSpot은 올라가 있지 않다 (운영은 계속 로컬 Docker, [DEPLOYMENT.md](DEPLOYMENT.md)).
+> 2026-12-15 기준. 클라우드 배포(`TSK-INF-006`)에 쓸 Oracle Cloud(OCI) Always Free 서버. 2026-12-15부터 PetSpot 운영 서버 (https://petspot.duckdns.org, 배포는 [DEPLOYMENT.md](DEPLOYMENT.md) 8장) (운영은 계속 로컬 Docker, [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ---
 
@@ -79,6 +79,7 @@ Host oci-arm
 | 파일 (`.secrets/oci/`) | 종류 | 용도 |
 |---|---|---|
 | `oci_main_arm_01_ed` / `.pub` | ed25519 | **서버 로그인용**. 서버 `authorized_keys`에 등록됨 |
+| `server.env` | 서버 `.env` 사본 | 운영 DB 비밀번호·JWT 키 등. 서버를 다시 만들 때 |
 | `oci_main_arm_01` / `.pub` | RSA 4096 | **시리얼 콘솔 복구용**. OCI 콘솔 연결은 RSA 키만 받는다. 서버 로그인에는 등록되어 있지 않음 |
 
 - 서버 `~/.ssh/authorized_keys`에는 `main-arm-01`(ed25519) 한 줄만 있다. 메타데이터에 남아 있는 분실 키(`ssh-key-2026-12-08`)는 지웠다.
@@ -143,6 +144,8 @@ Host oci-arm
 - [x] Docker·Compose 설치 (2026-12-15)
 - [ ] 유휴 회수 대비: 계정을 PAYG로 바꿀지 결정, 또는 배포를 서두름
 - [ ] 부트 볼륨 백업 정책 (무료 백업 5개)
-- [ ] PetSpot arm64 이미지 빌드·배포용 compose (`TSK-INF-006`)
+- [x] PetSpot 배포: `docker-compose.prod.yml`, Caddy HTTPS, DuckDNS 도메인, 데이터 이전 (2026-12-15)
+- [ ] 예약 공인 IP로 바꾸고 DuckDNS 갱신
+- [ ] DB 매일 백업(서버 7일 + Object Storage), 가동 감시
 - [ ] 도메인·HTTPS, 예약 공인 IP, 카카오 지도 콘솔에 도메인 등록
 - [ ] DB 백업을 서버 밖(Object Storage 등)으로
