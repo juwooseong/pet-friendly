@@ -1,4 +1,4 @@
-# CI (TSK-INF-006): push·PR마다 백엔드 테스트, 프런트 테스트·빌드, E2E를 돌린다. 배포(AWS)는 별도 단계.
+# CI (TSK-INF-006): push·PR마다 백엔드 테스트, 프런트 테스트·빌드, E2E를 돌린다. 배포(OCI 서버)는 docker-compose.prod.yml로 따로 한다 (docs/5-operations/DEPLOYMENT.md 8장).
 name: CI
 
 on:
