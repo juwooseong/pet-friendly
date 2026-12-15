@@ -85,3 +85,29 @@ git push origin v1.0.0
 - Spring Boot 플러그인 3.2.2는 Gradle 9와 맞지 않는다. Gradle wrapper를 9로 올릴 때는 Spring Boot도 함께 올린다.
 - `package-lock.json`이 npm 11 기준이라 프런트 빌드 이미지는 Node 24를 쓴다.
 - Docker DB는 처음에 개발 DB를 `pg_dump`로 복사해 만들었고, 이후 두 DB는 따로 움직인다.
+
+## 8. 운영 서버 (OCI, 준비 중)
+
+서버 정보·접속·기본 설정은 [OCI_SERVER.md](OCI_SERVER.md). 운영은 로컬용 `docker-compose.yml` 대신 **`docker-compose.prod.yml`** 을 쓴다.
+
+| 로컬 (`docker-compose.yml`) | 운영 (`docker-compose.prod.yml`) |
+|---|---|
+| 웹 80, API 8081, DB 5433, Redis 6379를 호스트에 공개 | **Caddy(`petspot-proxy`)의 80·443만** 공개. 나머지는 내부 네트워크 |
+| `postgis/postgis:17-3.5` (amd64만 있음) | `imresamu/postgis:17-3.5` (arm64 포함, 같은 구성) |
+| http://localtest.me | https://petspot.duckdns.org (Caddy가 Let's Encrypt 인증서 자동 발급·갱신, 80 → 443) |
+| Swagger 공개 | Swagger·`/v3/api-docs`는 Caddy에서 404 |
+| `JAVA_TOOL_OPTIONS` 기본 `-Xmx512m` | 기본 `-Xmx1g` |
+
+```bash
+# 서버에서 (처음)
+git clone https://github.com/juwooseong/pet-friendly.git && cd pet-friendly
+cp .env.prod.example .env && chmod 600 .env     # 값 채우기
+docker compose -f docker-compose.prod.yml up -d --build
+
+# 다시 배포
+git pull && docker compose -f docker-compose.prod.yml up -d --build
+```
+
+- 도메인은 DuckDNS 무료 서브도메인 `petspot.duckdns.org` → 서버 공인 IP. 토큰은 `.secrets/duckdns/`(git 제외).
+- **공공데이터 배치는 한 곳에서만 켠다.** 운영 서버에서 켜면 로컬 `.env`에서 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false` (같은 서비스키의 하루 호출 한도를 나눠 쓰게 됨).
+- 카카오 개발자 콘솔 Web 플랫폼 사이트 도메인에 `https://petspot.duckdns.org`를 추가해야 지도가 뜬다.

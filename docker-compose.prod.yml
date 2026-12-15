@@ -1,0 +1,107 @@
+# PetSpot 운영 서버 실행 구성 (OCI main-arm-01, arm64)
+#   실행: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#   접속: https://${SITE_DOMAIN}  (Caddy가 Let's Encrypt 인증서를 자동 발급·갱신)
+# 로컬 개발용 docker-compose.yml과 다른 점
+#   - 밖으로 여는 포트는 Caddy의 80·443뿐. DB·Redis·API·web은 Docker 내부 네트워크에서만 접근한다
+#     (Docker가 공개한 포트는 iptables INPUT 규칙을 거치지 않아 방화벽으로 막히지 않는다)
+#   - DB 이미지: postgis/postgis는 arm64판이 없어 같은 구성의 멀티 아키텍처 이미지 imresamu/postgis를 쓴다
+#   - Swagger는 Caddy에서 막는다
+# 비밀값은 서버의 .env(chmod 600, git 제외)에서 읽는다. 항목은 .env.prod.example 참고.
+name: petspot
+
+services:
+  petspot-db:
+    image: imresamu/postgis:17-3.5
+    container_name: petspot-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: petspot_db
+      POSTGRES_USER: ${DB_USERNAME:-petspot}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 설정하세요}
+      TZ: Asia/Seoul
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-postgis.sql:/docker-entrypoint-initdb.d/init-postgis.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-petspot} -d petspot_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  petspot-redis:
+    image: redis:7-alpine
+    container_name: petspot-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  petspot-api:
+    build: ./backend
+    image: petspot-api:latest
+    container_name: petspot-api
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://petspot-db:5432/petspot_db
+      DB_USERNAME: ${DB_USERNAME:-petspot}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: petspot-redis
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 설정하세요}
+      TOUR_API_SERVICE_KEY: ${TOUR_API_SERVICE_KEY:?TOUR_API_SERVICE_KEY를 .env에 설정하세요}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      FRONTEND_BASE_URL: https://${SITE_DOMAIN:?SITE_DOMAIN을 .env에 설정하세요}
+      PUBLIC_DATA_BATCH_ENABLED: ${PUBLIC_DATA_BATCH_ENABLED:-true}
+      MOIS_BATCH_ENABLED: ${MOIS_BATCH_ENABLED:-true}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms512m -Xmx1g}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - review_uploads:/app/uploads
+    depends_on:
+      petspot-db:
+        condition: service_healthy
+      petspot-redis:
+        condition: service_healthy
+
+  petspot-web:
+    build:
+      context: ./frontend
+      args:
+        VITE_KAKAO_MAP_APP_KEY: ${VITE_KAKAO_MAP_APP_KEY:-}
+    image: petspot-web:latest
+    container_name: petspot-web
+    restart: unless-stopped
+    depends_on:
+      - petspot-api
+
+  # HTTPS 앞단: 80 → 443 리다이렉트, 인증서 자동 발급·갱신, petspot-web으로 전달
+  petspot-proxy:
+    image: caddy:2-alpine
+    container_name: petspot-proxy
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - petspot-web
+
+volumes:
+  postgres_data:
+  redis_data:
+  review_uploads:
+  caddy_data:
+  caddy_config:
