@@ -109,7 +109,7 @@ git pull && docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 - 도메인은 DuckDNS 무료 서브도메인 `petspot.duckdns.org` → 서버 예약 공인 IP `129.225.204.237`. 토큰은 `.secrets/duckdns/`(git 제외).
-- 백업·가동 감시는 [RUNBOOK.md](RUNBOOK.md) 5·6장. 가동 감시는 `.github/workflows/uptime.yml`(30분마다, 실패하면 GitHub 메일).
+- 백업·가동 감시는 [RUNBOOK.md](RUNBOOK.md) 5·6장. 가동 감시는 `.github/workflows/uptime.yml`(매시 7분·37분, 실패하면 GitHub 메일. 정각·30분은 GitHub 예약 실행이 밀려 피함).
 - **공공데이터 배치는 한 곳에서만 켠다.** 운영 서버에서 켜면 로컬 `.env`에서 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false` (같은 서비스키의 하루 호출 한도를 나눠 쓰게 됨).
 - 카카오 개발자 콘솔 Web 플랫폼(JavaScript SDK 도메인)에 `https://petspot.duckdns.org`가 등록되어 있어야 지도가 뜬다 (2026-12-15 등록).
 - 서버 `.env`는 운영용 DB 비밀번호·JWT 키를 새로 만든 것이다. 사본은 로컬 `.secrets/oci/server.env`(git 제외).
