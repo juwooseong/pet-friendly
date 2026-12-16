@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **2026-12-16**: **code-server** — OCI 서버에 브라우저용 VS Code(code-server 4.150) 설치. `127.0.0.1:8080`에만 묶어 SSH 터널(`ssh -N oci-code` → `http://localhost:18080`)로만 접속, 작업 폴더는 운영과 분리한 `~/dev/pet-friendly`. [OCI_SERVER.md](../5-operations/OCI_SERVER.md) 3-1. 같은 날 Tailscale을 설치해 tailnet 전용 HTTPS 주소(`tailscale serve`)로도 접속 가능 (인터넷 공개 안 함). 서버에 개발용 OpenJDK 17·Node.js 24 설치.
+- **2026-12-16**: **code-server** — OCI 서버에 브라우저용 VS Code(code-server 4.150) 설치. `127.0.0.1:8080`에만 묶어 SSH 터널(`ssh -N oci-code` → `http://localhost:18080`)로만 접속, 작업 폴더는 운영과 분리한 `~/dev/pet-friendly`. [OCI_SERVER.md](../5-operations/OCI_SERVER.md) 3-1. 같은 날 Tailscale을 설치해 tailnet 전용 HTTPS 주소(`tailscale serve`)로도 접속 가능 (인터넷 공개 안 함). 서버에 개발용 OpenJDK 17·Node.js 24, GitHub push(저장소 Deploy key), Claude Code(CLI·확장, 운영 폴더 보호 설정) 설치.
 
 - **2026-12-15**: **운영 대비** — 예약 공인 IP(129.225.204.237)로 바꾸고 DuckDNS 갱신. 매일 04:00 DB·리뷰 사진 백업(`docker/backup/backup.sh`, 서버 7일 + Object Storage `petspot-backups`), 부트 볼륨 주 1회 백업(3주 보관), GitHub Actions 30분 가동 감시(`uptime.yml`). 셸 스크립트는 LF 고정(`.gitattributes`).
 
