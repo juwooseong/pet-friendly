@@ -10,7 +10,8 @@ import { defineConfig, devices } from '@playwright/test';
  *
  * Vitest와 섞이지 않도록 E2E 파일은 `*.e2e.ts`로 만든다.
  */
-const BACKEND_PORT = 8090; // e2e/seed.ts의 E2E_BACKEND_URL과 같아야 한다
+// 8090이 이미 쓰이는 곳(예: OCI 서버의 상시 개발 백엔드)에서는 E2E_BACKEND_PORT로 바꾼다. e2e/seed.ts도 같은 값을 읽는다
+const BACKEND_PORT = Number(process.env.E2E_BACKEND_PORT ?? 8090);
 const FRONTEND_PORT = 3100;
 const DB_PORT = process.env.DB_PORT ?? '5433';
 const isWindows = process.platform === 'win32';

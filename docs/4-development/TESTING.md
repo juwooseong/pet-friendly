@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 백엔드 단위·통합 | JUnit 5, Spring Boot Test, **실DB**(PostgreSQL+PostGIS) | `backend/src/test` | 58개 테스트 클래스, 테스트 메서드 257개 (매개변수 테스트 펼치면 약 290건) |
 | 프런트 단위·컴포넌트 | Vitest, Vue Test Utils, jsdom | `frontend/src/**/*.spec.ts` | 21개 파일, 161건 |
-| E2E | Playwright (Chromium) | `frontend/e2e/*.e2e.ts` | 리뷰 흐름 (회원가입 → 로그인 → 장소 → 리뷰), 주변 편의 흐름 (동물병원 검색·상세, 산책 예보 카드 — 가짜 응답, TSK-QA-005) |
+| E2E | Playwright (Chromium) | `frontend/e2e/*.e2e.ts` | 리뷰 흐름 (회원가입 → 로그인 → 장소 → 리뷰), 주변 편의 흐름 (동물병원 검색·상세, 산책 예보 카드 — 가짜 응답, TSK-QA-005), 사용자 참여 흐름 (같이 다녀왔어요 → 방문자 기록, 제보 → 관리자 승인·거절 → 상세·내 제보, TSK-QA-006) |
 
 - **공간 쿼리·정렬은 실DB 통합 테스트**로 검증한다. Hibernate 6에서 `ST_DWithin` 템플릿 파싱 오류를 실DB 테스트로만 잡을 수 있었던 경험에서 정한 규칙이다 (`TSK-QA-001`).
 - TourAPI는 실제 응답을 저장한 fixture로 오프라인 테스트한다. 실제 호출 테스트는 키가 있을 때만 도는 opt-in (기본 skip 2건).
@@ -40,7 +40,13 @@ npm run build
 
 # E2E (백엔드 8090, 프런트 3100을 자동으로 띄움)
 npm run e2e
+
+# OCI 서버: 8090은 상시 개발 백엔드가, petspot-db는 운영 DB가 쓰고 있으므로 반드시 둘 다 바꾼다
+E2E_DB_CONTAINER=petspot-dev-db E2E_BACKEND_PORT=8190 npm run e2e
 ```
+
+- E2E 관리자는 회원가입 뒤 E2E DB에서 역할을 `ADMIN`으로 바꿔 만든다 (운영 RUNBOOK 5-1과 같은 방식).
+- Playwright Chromium은 시스템 라이브러리가 필요하다. 새 Linux 서버에서는 한 번 `sudo npx playwright install-deps chromium` 후 `npx playwright install chromium`.
 
 **주의**
 - Windows에서 소문자 드라이브 경로(`d:\`)로 열면 `npx vitest`가 실패한다. `npm test`는 실제 경로 표기로 바꿔 실행하므로 문제없다 (`TSK-QA-004`).

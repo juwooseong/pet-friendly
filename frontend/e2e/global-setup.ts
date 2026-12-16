@@ -1,13 +1,14 @@
 // 두 서버(백엔드·프런트)가 뜬 뒤 실행된다. 백엔드가 Flyway로 스키마를 만든 상태에서
 // E2E DB의 데이터를 비우고 테스트 장소를 넣는다 (TSK-QA-002). 실행할 때마다 같은 상태에서 시작한다.
 import { E2E_DB, psql } from './db.mjs';
-import { SEED_HOSPITAL, SEED_PLACE } from './seed';
+import { SEED_HOSPITAL, SEED_PLACE, SEED_REPORT_PLACE } from './seed';
 
-const DATA_TABLES = ['reviews', 'favorites', 'pets', 'places', 'users'];
+const DATA_TABLES = ['place_reports', 'reviews', 'favorites', 'pets', 'places', 'users'];
 
 export default function globalSetup() {
   const p = SEED_PLACE;
   const h = SEED_HOSPITAL;
+  const r = SEED_REPORT_PLACE;
   psql(
     E2E_DB,
     `
@@ -22,7 +23,12 @@ export default function globalSetup() {
     VALUES ('${h.id}', '${h.publicDataId}', 'MOIS', '${h.name}', '${h.category}', '${h.categoryName}', '${h.address}',
             ST_SetSRID(ST_MakePoint(${h.longitude}, ${h.latitude}), 4326), ${h.latitude}, ${h.longitude},
             '${h.phone}', E'${h.operatingHours}', 0.0, 0, now(), now());
+    INSERT INTO places (id, name, category, category_name, address, location, latitude, longitude,
+                        rating, review_count, allowed_sizes, is_indoor_allowed, is_outdoor_allowed, has_off_leash_zone)
+    VALUES ('${r.id}', '${r.name}', '${r.category}', '${r.categoryName}', '${r.address}',
+            ST_SetSRID(ST_MakePoint(${r.longitude}, ${r.latitude}), 4326), ${r.latitude}, ${r.longitude},
+            0.0, 0, '["SMALL"]', NULL, NULL, NULL);
     `
   );
-  console.log(`[e2e] ${E2E_DB} reset and seeded (places: ${p.name}, ${h.name})`);
+  console.log(`[e2e] ${E2E_DB} reset and seeded (places: ${p.name}, ${h.name}, ${r.name})`);
 }
