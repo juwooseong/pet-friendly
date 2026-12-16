@@ -101,6 +101,20 @@ docker exec -i petspot-db pg_restore -U petspot -d petspot_db --clean < petspot_
 ```
 리뷰 사진은 `review_uploads` 볼륨에 있다. 함께 백업하려면 볼륨을 복사한다. 리뷰가 쓰지 않는 사진 파일(삭제·교체된 리뷰의 사진 등)은 매일 04:30 자동으로 지운다(`TSK-BE-040`, 로그 `[REVIEW IMAGE CLEANUP]`).
 
+## 5-1. 관리자 계정과 제보 처리 (`TSK-BE-046`)
+관리자는 회원가입으로 만들 수 없다. 운영자가 가입한 계정을 DB에서 지정한다 (ADR-018).
+```bash
+# 운영 서버
+docker exec -it petspot-db psql -U petspot -d petspot_db -c "UPDATE users SET role='ADMIN' WHERE email='관리자 이메일';"
+# 해제
+docker exec -it petspot-db psql -U petspot -d petspot_db -c "UPDATE users SET role='USER' WHERE email='관리자 이메일';"
+```
+바꾼 뒤 다시 로그인해야 새 권한이 담긴 토큰을 받는다. 개발 서버 DB(`petspot-dev-db`)에는 `admin@petspot.dev`가 관리자로 지정돼 있다.
+
+- 대기 제보 수: `GET /api/v1/admin/reports?status=PENDING`의 `totalElements`, 또는 `SELECT count(*) FROM place_reports WHERE status='PENDING';`
+- 승인한 값은 동기화가 덮어쓰지 않는다: 동반 조건은 `pet_policy_source='ADMIN'`, 전화·운영시간은 `admin_locked_fields`, 폐업은 `admin_hidden_at`.
+- 승인을 되돌릴 때: `place_reports.applied_changes`의 `before` 값으로 장소 칸을 되돌리고, 폐업이면 `admin_hidden_at`·`hidden_at`을 비운다(공공데이터에서 숨긴 장소였다면 다음 동기화가 다시 숨김). 잠금을 풀려면 `admin_locked_fields`에서 칸 이름을 뺀다.
+
 ## 6. 주기 점검
 
 | 주기 | 할 일 |

@@ -63,6 +63,11 @@ public class PlaceReport {
     @Column(name = "reject_reason", length = 500)
     private String rejectReason;
 
+    /** 승인으로 바뀐 칸의 이전 값·새 값 (되돌리기용, TSK-BE-046) */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "applied_changes", columnDefinition = "jsonb")
+    private Map<String, Map<String, Object>> appliedChanges;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private ZonedDateTime createdAt;
@@ -87,5 +92,33 @@ public class PlaceReport {
     /** 대기 상태의 새 제보 */
     public static PlaceReport submit(Place place, User user, ReportType type, Map<String, Object> proposed, String description) {
         return new PlaceReport(place, user, type, proposed, description);
+    }
+
+    /** 승인: 장소에 반영한 결과(바뀐 칸의 이전 값·새 값)를 남긴다 */
+    public void approve(UUID adminId, Map<String, Map<String, Object>> appliedChanges, ZonedDateTime now) {
+        ensurePending();
+        this.status = ReportStatus.APPROVED;
+        this.processedBy = adminId;
+        this.processedAt = now;
+        this.appliedChanges = new LinkedHashMap<>(appliedChanges);
+    }
+
+    /** 거절: 장소는 바꾸지 않고 사유를 남긴다 (제보자에게 보인다) */
+    public void reject(UUID adminId, String reason, ZonedDateTime now) {
+        ensurePending();
+        if (reason == null || reason.isBlank() || reason.length() > 500) {
+            throw new IllegalArgumentException("반영하지 않는 이유를 500자 이하로 적어 주세요.");
+        }
+        this.status = ReportStatus.REJECTED;
+        this.processedBy = adminId;
+        this.processedAt = now;
+        this.rejectReason = reason.strip();
+    }
+
+    /** 대기 중이 아니면(이미 승인·거절) 409 */
+    public void ensurePending() {
+        if (this.status != ReportStatus.PENDING) {
+            throw new com.petspot.global.error.exception.ReportAlreadyProcessedException();
+        }
     }
 }

@@ -45,6 +45,7 @@ erDiagram
 | 상세 | description, operatingHours, phone, detailInfo, galleryImages, detailSyncedAt | 상세 화면 첫 조회 때 채움 (ADR-010) |
 | 사진 | imageUrl, thumbnailUrl, imageCopyrightType | 공공누리 유형. 대표 사진이 없으면 상세 사진 첫 장 사용 |
 | 평가 | rating, reviewCount | 리뷰 생성·수정·삭제 때 갱신. 리뷰 없으면 0.0 |
+| 관리자 보호 | adminHiddenAt, adminLockedFields | 제보 승인으로 반영한 값 (`TSK-BE-046`). 폐업 승인은 `adminHiddenAt` → 동기화가 되살리지 않음. 전화·운영시간 승인은 `adminLockedFields`(`phone`·`operatingHours`) → 동기화가 덮어쓰지 않음. 동반 조건 승인은 `petPolicySource=ADMIN` |
 | 동기화 | publicDataModifiedAt, hiddenAt | TourAPI가 숨기면 `hiddenAt` — 검색·지도·홈에서 제외, 상세는 유지 (ADR-014) |
 
 ### Favorite (즐겨찾기)
@@ -66,6 +67,7 @@ erDiagram
 | proposed | 제보한 값 (jsonb, 바꾸자는 칸만) |
 | description | 설명 500자 |
 | status | `PENDING` → 관리자가 `APPROVED`(장소에 반영) 또는 `REJECTED`(사유). 처리자·처리 시각 |
+| appliedChanges | 승인으로 바뀐 칸의 `{before, after}` (되돌리기용, `TSK-BE-046`) |
 
 규칙: 승인 전에는 장소를 바꾸지 않는다. 같은 장소에 한 사람의 대기 제보는 1건(부분 유니크 인덱스), 한국 시간 하루 10건. 동물병원·미용은 동반 조건 제보를 받지 않는다.
 

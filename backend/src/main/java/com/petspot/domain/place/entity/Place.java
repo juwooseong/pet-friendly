@@ -175,6 +175,18 @@ public class Place {
     @Column(name = "hidden_at")
     private ZonedDateTime hiddenAt;
 
+    /** 관리자가 숨긴 시각 (폐업 제보 승인, TSK-BE-046). 값이 있으면 공공데이터 동기화가 다시 보이게 하지 않는다 */
+    @Column(name = "admin_hidden_at")
+    private ZonedDateTime adminHiddenAt;
+
+    /** 관리자가 확인한 칸 ({@link #FIELD_PHONE}, {@link #FIELD_OPERATING_HOURS}). 공공데이터 동기화가 덮어쓰지 않는다 (TSK-BE-046) */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "admin_locked_fields", columnDefinition = "jsonb")
+    private List<String> adminLockedFields;
+
+    public static final String FIELD_PHONE = "phone";
+    public static final String FIELD_OPERATING_HOURS = "operatingHours";
+
     /**
      * TourAPI 장소 정보 수정 시각(modifiedtime). 바뀐 장소만 정책·상세를 다시 조회하는 기준 (TSK-DATA-012).
      * 문화정보원 장소는 원본의 최종작성일(정보 기준일)을 담는다 (TSK-DATA-016).
@@ -237,7 +249,7 @@ public class Place {
         if (imageUrl != null && !imageUrl.isBlank()) {
             this.imageUrl = imageUrl;
         }
-        if (phone != null && !phone.isBlank()) {
+        if (phone != null && !phone.isBlank() && !isAdminLocked(FIELD_PHONE)) {
             this.phone = phone;
         }
         if (categoryName != null && !categoryName.isBlank()) {
@@ -291,7 +303,7 @@ public class Place {
         if (description != null && !description.isBlank()) {
             this.description = description;
         }
-        if (operatingHours != null && !operatingHours.isBlank()) {
+        if (operatingHours != null && !operatingHours.isBlank() && !isAdminLocked(FIELD_OPERATING_HOURS)) {
             this.operatingHours = operatingHours;
         }
         if (detailInfo != null && !detailInfo.isEmpty()) {
@@ -351,7 +363,7 @@ public class Place {
      * @return 정보가 바뀌어 재조회 대상으로 만들었으면 true
      */
     public boolean applyPublicDataModified(ZonedDateTime modifiedAt) {
-        this.hiddenAt = null;
+        unhide();
         if (modifiedAt == null) {
             return false;
         }
@@ -372,9 +384,11 @@ public class Place {
         }
     }
 
-    /** 공공데이터에서 다시 영업·노출 중으로 확인된 장소를 검색에 다시 보이게 한다 */
+    /** 공공데이터에서 다시 영업·노출 중으로 확인된 장소를 검색에 다시 보이게 한다. 관리자가 숨긴 장소는 그대로 둔다 (TSK-BE-046) */
     public void unhide() {
-        this.hiddenAt = null;
+        if (this.adminHiddenAt == null) {
+            this.hiddenAt = null;
+        }
     }
 
     /**
@@ -396,11 +410,13 @@ public class Place {
         this.location = location;
         this.latitude = latitude;
         this.longitude = longitude;
-        this.phone = phone;
+        if (!isAdminLocked(FIELD_PHONE)) {
+            this.phone = phone;
+        }
         this.publicDataModifiedAt = modifiedAt;
         this.detailSyncedAt = now;
         this.petPolicySyncedAt = now;
-        this.hiddenAt = null;
+        unhide();
     }
 
     /**
@@ -408,7 +424,7 @@ public class Place {
      * 값이 없는 항목은 기존 값을 지우지 않는다.
      */
     public void applyKcisaHospitalHours(String operatingHours, String homepage) {
-        if (operatingHours != null && !operatingHours.isBlank()) {
+        if (operatingHours != null && !operatingHours.isBlank() && !isAdminLocked(FIELD_OPERATING_HOURS)) {
             this.operatingHours = operatingHours;
         }
         if (homepage != null && !homepage.isBlank()) {
@@ -417,6 +433,95 @@ public class Place {
             info.put("homepage", homepage);
             this.detailInfo = info;
         }
+    }
+
+    /** 관리자가 확인한 칸이라 공공데이터 동기화가 덮어쓰면 안 되는지 (TSK-BE-046) */
+    public boolean isAdminLocked(String field) {
+        return adminLockedFields != null && adminLockedFields.contains(field);
+    }
+
+    /**
+     * 승인한 동반 조건 제보를 반영한다 (TSK-BE-046, ADR-018). 준 칸만 바꾸고 출처를 {@link #POLICY_SOURCE_ADMIN}으로 해
+     * TourAPI·문화정보원 동기화가 덮어쓰지 않게 한다.
+     *
+     * @param values allowedSizes(List), maxWeightKg(BigDecimal), indoorAllowed·outdoorAllowed·leashFreeZone(Boolean) 중 일부
+     * @return 바뀐 칸별 {before, after}
+     */
+    public Map<String, Map<String, Object>> applyAdminPolicy(Map<String, Object> values) {
+        Map<String, Map<String, Object>> changes = new java.util.LinkedHashMap<>();
+        if (values.containsKey("allowedSizes")) {
+            @SuppressWarnings("unchecked")
+            List<String> sizes = List.copyOf((List<String>) values.get("allowedSizes"));
+            changes.put("allowedSizes", change(this.allowedSizes, sizes));
+            this.allowedSizes = sizes;
+        }
+        if (values.containsKey("maxWeightKg")) {
+            BigDecimal weight = new BigDecimal(values.get("maxWeightKg").toString());
+            changes.put("maxWeightKg", change(this.maxWeightLimitKg, weight));
+            this.maxWeightLimitKg = weight;
+        }
+        if (values.containsKey("indoorAllowed")) {
+            changes.put("indoorAllowed", change(this.isIndoorAllowed, values.get("indoorAllowed")));
+            this.isIndoorAllowed = (Boolean) values.get("indoorAllowed");
+        }
+        if (values.containsKey("outdoorAllowed")) {
+            changes.put("outdoorAllowed", change(this.isOutdoorAllowed, values.get("outdoorAllowed")));
+            this.isOutdoorAllowed = (Boolean) values.get("outdoorAllowed");
+        }
+        if (values.containsKey("leashFreeZone")) {
+            changes.put("leashFreeZone", change(this.hasOffLeashZone, values.get("leashFreeZone")));
+            this.hasOffLeashZone = (Boolean) values.get("leashFreeZone");
+        }
+        changes.put("petPolicySource", change(this.petPolicySource, POLICY_SOURCE_ADMIN));
+        this.petPolicySource = POLICY_SOURCE_ADMIN;
+        return changes;
+    }
+
+    /**
+     * 승인한 전화·운영시간 제보를 반영하고, 그 칸을 공공데이터 동기화가 덮어쓰지 않게 잠근다 (TSK-BE-046)
+     *
+     * @return 바뀐 칸별 {before, after}
+     */
+    public Map<String, Map<String, Object>> applyAdminInfo(Map<String, Object> values) {
+        Map<String, Map<String, Object>> changes = new java.util.LinkedHashMap<>();
+        List<String> locked = adminLockedFields != null ? new java.util.ArrayList<>(adminLockedFields) : new java.util.ArrayList<>();
+        if (values.containsKey(FIELD_PHONE)) {
+            String phone = (String) values.get(FIELD_PHONE);
+            changes.put(FIELD_PHONE, change(this.phone, phone));
+            this.phone = phone;
+            if (!locked.contains(FIELD_PHONE)) locked.add(FIELD_PHONE);
+        }
+        if (values.containsKey(FIELD_OPERATING_HOURS)) {
+            String hours = (String) values.get(FIELD_OPERATING_HOURS);
+            changes.put(FIELD_OPERATING_HOURS, change(this.operatingHours, hours));
+            this.operatingHours = hours;
+            if (!locked.contains(FIELD_OPERATING_HOURS)) locked.add(FIELD_OPERATING_HOURS);
+        }
+        this.adminLockedFields = locked;
+        return changes;
+    }
+
+    /**
+     * 폐업·동반 중단 제보 승인: 검색·지도·홈에서 숨기고, 공공데이터 동기화가 다시 보이게 하지 않는다 (TSK-BE-046)
+     *
+     * @return 바뀐 칸별 {before, after}
+     */
+    public Map<String, Map<String, Object>> hideByAdmin(ZonedDateTime now) {
+        Map<String, Map<String, Object>> changes = new java.util.LinkedHashMap<>();
+        changes.put("hiddenAt", change(this.hiddenAt, this.hiddenAt != null ? this.hiddenAt : now));
+        changes.put("adminHiddenAt", change(this.adminHiddenAt, now));
+        if (this.hiddenAt == null) {
+            this.hiddenAt = now;
+        }
+        this.adminHiddenAt = now;
+        return changes;
+    }
+
+    private static Map<String, Object> change(Object before, Object after) {
+        Map<String, Object> change = new java.util.LinkedHashMap<>();
+        change.put("before", before);
+        change.put("after", after);
+        return change;
     }
 
     /** 상세 정보를 TourAPI에서 가져와야 하는지 (공공데이터 장소이고 아직 조회 전) */
@@ -455,8 +560,12 @@ public class Place {
         this.location = location;
         this.latitude = latitude;
         this.longitude = longitude;
-        this.phone = phone;
-        this.operatingHours = operatingHours;
+        if (!isAdminLocked(FIELD_PHONE)) {
+            this.phone = phone;
+        }
+        if (!isAdminLocked(FIELD_OPERATING_HOURS)) {
+            this.operatingHours = operatingHours;
+        }
         this.description = description;
         this.detailInfo = detailInfo;
         this.publicDataModifiedAt = writtenAt;
