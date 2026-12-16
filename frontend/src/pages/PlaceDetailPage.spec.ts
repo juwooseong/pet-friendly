@@ -22,6 +22,10 @@ import apiClient from '@/api/apiClient';
 // 사진 없는 장소의 위치 지도(TSK-FE-035): 기본은 지도 SDK를 못 불러온 상태(캐릭터 그림으로 대체)
 vi.mock('@/utils/kakaoMap', () => ({ loadKakaoMaps: vi.fn(() => Promise.reject(new Error('no key'))) }));
 
+// 카카오톡 공유 (TSK-FE-045): SDK·클립보드는 utils 테스트에서 보고, 여기서는 결과 안내만 본다
+vi.mock('@/utils/kakaoShare', () => ({ sharePlace: vi.fn(async () => 'kakao') }));
+import { sharePlace } from '@/utils/kakaoShare';
+
 // 사진 줄이기는 canvas가 필요해 jsdom에서는 건너뛴다
 vi.mock('@/utils/reviewImage', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/reviewImage')>()),
@@ -993,6 +997,32 @@ describe('PlaceDetailPage', () => {
       expect(wrapper.find('[data-testid="nearby-hospitals"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="hospital-info"]').exists()).toBe(false);
       expect(wrapper.text()).toContain('반려동물 동반 수칙');
+    });
+  });
+
+  describe('카카오톡 공유 (TSK-FE-045)', () => {
+    it('공유를 누르면 이 장소로 공유하고, 카카오톡으로 보냈으면 따로 알리지 않는다', async () => {
+      mockGetByUrl([]);
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="share-button"]').trigger('click');
+      await flushPromises();
+
+      expect(sharePlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'place-123', name: '홍대 애견카페' }));
+      expect(wrapper.find('[data-testid="share-notice"]').exists()).toBe(false);
+    });
+
+    it('카카오 공유를 못 써서 링크를 복사했으면 그렇게 알린다', async () => {
+      mockGetByUrl([]);
+      (sharePlace as any).mockResolvedValueOnce('copied');
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="share-button"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="share-notice"]').text()).toContain('링크를 복사했어요');
     });
   });
 });
