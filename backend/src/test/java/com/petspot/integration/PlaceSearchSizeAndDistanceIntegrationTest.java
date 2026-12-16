@@ -91,6 +91,31 @@ class PlaceSearchSizeAndDistanceIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("사이트맵 장소는 숨긴 장소·동물병원·미용을 빼고 id와 수정 시각을 읽는다 (SEO)")
+    void findSitemapEntries_ExcludesHiddenHospitalSalon() {
+        Place park = placeRepository.save(isolatedPlace("사이트맵-공원", "PARK"));
+        Place hidden = isolatedPlace("사이트맵-숨김", "PARK");
+        hidden.hideFromPublicData(java.time.ZonedDateTime.now());
+        placeRepository.save(hidden);
+        Place hospital = placeRepository.save(isolatedPlace("사이트맵-병원", "HOSPITAL"));
+        Place salon = placeRepository.save(isolatedPlace("사이트맵-미용", "SALON"));
+        placeRepository.flush();
+
+        List<com.petspot.domain.place.dto.PlaceSitemapEntry> entries = placeRepository.findSitemapEntries();
+        List<java.util.UUID> ids = entries.stream().map(com.petspot.domain.place.dto.PlaceSitemapEntry::id).toList();
+
+        assertThat(ids).contains(park.getId())
+                .doesNotContain(hidden.getId(), hospital.getId(), salon.getId());
+        assertThat(entries.stream().filter(e -> e.id().equals(park.getId())).findFirst().orElseThrow().updatedAt())
+                .isNotNull();
+    }
+
+    private Place isolatedPlace(String name, String category) {
+        return Place.builder().name(name).category(category).address("테스트")
+                .location(point(ISOLATED_LAT, ISOLATED_LON)).latitude(ISOLATED_LAT).longitude(ISOLATED_LON).build();
+    }
+
     private Point point(double lat, double lon) {
         return GEOMETRY_FACTORY.createPoint(new Coordinate(lon, lat));
     }
