@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **2026-12-16**: **서버 개발용 DB** — OCI 서버 code-server에서 백엔드 테스트·`bootRun`을 돌리도록 운영과 분리된 PostGIS·Redis(`docker-compose.dev-server.yml`, `127.0.0.1`에만)를 띄움. 백엔드 351 tests(2 skip) 통과. 사이트맵 쿼리(`findSitemapEntries`) 실DB 테스트 추가. [OCI_SERVER.md](../5-operations/OCI_SERVER.md) 3-1.
+
 - **2026-12-16**: **검색엔진 노출 준비** — `/robots.txt`·`/sitemap.xml`을 백엔드(`/api/v1/seo/*`, `SeoService`)가 만들고 프런트 nginx가 넘겨줌. 이전에는 두 주소가 SPA `index.html`을 200으로 돌려줬다. robots는 로그인·계정 화면만 막고 `/api`는 열어 둠(검색엔진이 장소 화면을 그릴 때 API를 부름). 사이트맵은 공개 화면 4개 + 숨기지 않은 동반 장소 상세(동물병원·미용 제외, 홈·"전체" 검색과 같은 기준), `lastmod`는 장소 수정일. 주소는 `FRONTEND_BASE_URL`(운영 `https://SITE_DOMAIN`)을 써서 도메인을 바꾸면 `.env`만 고치면 된다. 같이 고침: 운영 빌드의 `VITE_SITE_URL`이 `localtest.me`로 남아 공유 미리보기 `og:url`·`og:image`가 틀린 주소였던 것을 `https://SITE_DOMAIN` build arg로.
 
 - **2026-12-16**: **code-server** — OCI 서버에 브라우저용 VS Code(code-server 4.150) 설치. `127.0.0.1:8080`에만 묶어 SSH 터널(`ssh -N oci-code` → `http://localhost:18080`)로만 접속, 작업 폴더는 운영과 분리한 `~/dev/pet-friendly`. [OCI_SERVER.md](../5-operations/OCI_SERVER.md) 3-1. 같은 날 Tailscale을 설치해 tailnet 전용 HTTPS 주소(`tailscale serve`)로도 접속 가능 (인터넷 공개 안 함). 서버에 개발용 OpenJDK 17·Node.js 24, GitHub push(저장소 Deploy key), Claude Code(CLI·확장, 운영 폴더 보호 설정) 설치.

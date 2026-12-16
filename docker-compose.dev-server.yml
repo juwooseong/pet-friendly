@@ -1,0 +1,46 @@
+# OCI 서버의 개발용 DB·Redis (code-server ~/dev/pet-friendly에서 bootRun·gradle test용)
+#   운영(docker-compose.prod.yml)과 컨테이너·볼륨 이름이 겹치지 않도록 프로젝트 이름을 petspot-dev로 둔다.
+#   포트는 127.0.0.1에만 묶는다 (Docker가 공개한 포트는 iptables를 거치지 않으므로 0.0.0.0에 열면 인터넷에 열린다).
+#   포트·DB 이름은 로컬 docker-compose.yml과 같아서 application.yml·테스트 설정을 그대로 쓴다.
+#     petspot_db   개발용 (bootRun). 운영 데이터는 넣지 않는다
+#     petspot_test 백엔드 테스트용 (init-postgis.sql이 생성)
+#   실행: docker compose -f docker-compose.dev-server.yml up -d
+#   비밀번호는 ~/dev/pet-friendly/.env(gitignore)의 DB_PASSWORD
+name: petspot-dev
+
+services:
+  petspot-dev-db:
+    # postgis/postgis는 amd64만 있어 운영과 같은 arm64 포함 이미지를 쓴다
+    image: imresamu/postgis:17-3.5
+    container_name: petspot-dev-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: petspot_db
+      POSTGRES_USER: ${DB_USERNAME:-petspot}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 설정하세요}
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - dev_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-postgis.sql:/docker-entrypoint-initdb.d/init-postgis.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-petspot} -d petspot_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  petspot-dev-redis:
+    image: redis:7-alpine
+    container_name: petspot-dev-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dev_postgres_data:

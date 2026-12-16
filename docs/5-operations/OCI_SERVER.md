@@ -94,6 +94,7 @@ Host oci-code
 | GitHub 키 | `~/.ssh/github_main_arm_01` (ed25519, 서버에서 생성, 서버 밖으로 복사하지 않음). 저장소 **Deploy key(쓰기 허용)** 로 등록해 이 저장소에만 쓸 수 있다. 서버를 잃으면 GitHub에서 이 키를 지운다 |
 | Claude Code | CLI `~/.local/bin/claude` (공식 설치 스크립트, 자동 업데이트) + code-server 확장 `anthropic.claude-code` (Open VSX). 사용자의 claude.ai 계정으로 로그인 |
 | Claude Code 안전 설정 | `~/.claude/settings.json`: 운영 `~/pet-friendly` 편집·`.env` 읽기·`sudo`·`~/.ssh`·code-server 설정 읽기 **금지**, `docker`·운영 폴더 git·강제 push는 **매번 확인**. 메모리(`~/.claude/projects/-home-ubuntu-dev-pet-friendly/memory/`)에 "여기는 운영 서버, `~/dev`에서만 작업" 규칙과 PC의 작업 규칙(자동 merge·push, 최소 테스트)을 넣었다 |
+| 개발용 DB·Redis | `docker-compose.dev-server.yml` (프로젝트 `petspot-dev`, 컨테이너 `petspot-dev-db`·`petspot-dev-redis`). `127.0.0.1:5433`(PostGIS, `petspot_db` 개발용·`petspot_test` 테스트용), `127.0.0.1:6379`. 로컬 PC와 같은 포트·DB 이름이라 설정을 바꾸지 않고 `./gradlew test`(전체 통과 확인), `bootRun`이 된다. 비밀값은 `~/dev/pet-friendly/.env`(운영 `.env`와 별개, 공공데이터 배치 꺼짐). **운영 데이터는 넣지 않는다.** `bootRun`은 8080을 code-server가 쓰므로 `SERVER_PORT=8090 ./gradlew bootRun`. 이 clone의 파일 일부가 권한 600이라 `docker/postgres/init-postgis.sql`을 644로 바꿨다 (컨테이너가 못 읽으면 `petspot_test`가 안 생김) |
 | tmux | 3.4, 설정 `~/.tmux.conf`(마우스·확장 키·알림 전달). `cc` 명령(`~/.local/bin/cc`)이 tmux 세션 `claude`에 Claude Code를 띄우거나 다시 붙는다. 떼기 `Ctrl+b d`. 터미널·브라우저를 닫아도 유지되지만 재부팅(자동 업데이트 04:30)하면 사라진다 |
 
 - **서버 밖으로 포트를 열지 않는다.** 8080은 `127.0.0.1`에만 묶여 있어 SSH 터널이나 Tailscale로만 접속된다. `ubuntu`는 docker 그룹이라 사실상 root이고 운영 `.env`가 같은 서버에 있으므로, 공개 도메인·보안 목록에 8080을 추가하지 않는다.
