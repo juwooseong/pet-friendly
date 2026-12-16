@@ -66,6 +66,23 @@ describe('PlaceReportPage (TSK-FE-043)', () => {
     expect(wrapper.find('[data-testid="report-sent"]').text()).toContain('관리자가 확인한 뒤에');
   });
 
+  it('최대 체중을 숫자로 고치면 그 값만 보낸다 (숫자 입력 칸)', async () => {
+    givenPlace();
+    (apiClient.post as any).mockResolvedValue({ data: { success: true } });
+    const wrapper = mount(PlaceReportPage);
+    await flushPromises();
+
+    await wrapper.find('[data-testid="report-max-weight"]').setValue('15');
+    await buttonByText(wrapper, '제보 보내기').trigger('click');
+    await flushPromises();
+
+    expect(apiClient.post).toHaveBeenCalledWith('/places/place-1/reports', {
+      type: 'POLICY',
+      policy: { maxWeightKg: 15 },
+      description: undefined,
+    });
+  });
+
   it('바뀐 칸이 없으면 보내지 않고 안내한다', async () => {
     givenPlace();
     const wrapper = mount(PlaceReportPage);

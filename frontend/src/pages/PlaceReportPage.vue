@@ -4,10 +4,11 @@ import { useRoute, useRouter } from 'vue-router';
 import apiClient, { extractErrorMessage } from '@/api/apiClient';
 import type { ApiResponse } from '@/types/api';
 import type { PlaceSearchItem } from '@/types/place';
-import type { PlaceReportRequest, PolicyProposal, InfoProposal, ReportType } from '@/types/report';
+import type { PlaceReportRequest, ReportType } from '@/types/report';
 import type { SizeCategory } from '@/types/user';
 import { isServiceCategory } from '@/utils/hospital';
-import { REPORT_TYPE_LABEL, sameSizes } from '@/utils/report';
+import { REPORT_TYPE_LABEL, emptyFormValues, infoFromForm, policyFromForm, type ReportBaseline, type ReportFormValues } from '@/utils/report';
+import ReportValueFields from '@/components/report/ReportValueFields.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -31,32 +32,8 @@ const isServicePlace = computed(() => isServiceCategory(place.value?.category));
 const typeOptions = computed<ReportType[]>(() => (isServicePlace.value ? ['INFO', 'CLOSED'] : ['POLICY', 'INFO', 'CLOSED']));
 const type = ref<ReportType>('POLICY');
 
-/** 가능 / 불가 / 모름(null) 세 가지 */
-type TriState = boolean | null;
-const TRI_OPTIONS: { value: TriState; label: string }[] = [
-  { value: true, label: '가능' },
-  { value: false, label: '불가' },
-  { value: null, label: '모름' },
-];
-const SIZE_OPTIONS: { value: SizeCategory; label: string }[] = [
-  { value: 'SMALL', label: '소형견' },
-  { value: 'MEDIUM', label: '중형견' },
-  { value: 'LARGE', label: '대형견' },
-];
-
-const sizes = ref<SizeCategory[]>([]);
-const maxWeight = ref('');
-const indoor = ref<TriState>(null);
-const outdoor = ref<TriState>(null);
-const leashFree = ref<TriState>(null);
-/** 가능·불가·모름 줄. 템플릿에서 ref를 바로 바꾸도록 ref 자체를 담는다 */
-const triRows = [
-  { key: 'indoor', label: '실내 동반', state: indoor, yes: '가능', no: '불가' },
-  { key: 'outdoor', label: '야외 동반', state: outdoor, yes: '가능', no: '불가' },
-  { key: 'leash', label: '목줄 프리존', state: leashFree, yes: '있음', no: '없음' },
-];
-const phone = ref('');
-const operatingHours = ref('');
+/** 입력 칸 값. 지금 장소 값으로 채운다 */
+const form = ref<ReportFormValues>(emptyFormValues());
 const description = ref('');
 
 const validationMessage = ref('');
@@ -66,11 +43,26 @@ const submitted = ref(false);
 
 /** 지금 장소 값으로 칸을 채운다. 야외·목줄 프리존은 공개된 값이 없어 "모름"에서 시작 */
 const fillCurrentValues = (p: PlaceSearchItem) => {
-  sizes.value = [...((p.allowedSizes ?? []) as SizeCategory[])];
-  maxWeight.value = p.maxWeightLimitKg != null ? String(p.maxWeightLimitKg) : '';
-  indoor.value = p.isIndoorAllowed ?? null;
-  phone.value = p.phone ?? '';
-  operatingHours.value = p.operatingHours ?? '';
+  form.value = {
+    ...emptyFormValues(),
+    sizes: [...((p.allowedSizes ?? []) as SizeCategory[])],
+    maxWeight: p.maxWeightLimitKg != null ? String(p.maxWeightLimitKg) : '',
+    indoor: p.isIndoorAllowed ?? null,
+    phone: p.phone ?? '',
+    operatingHours: p.operatingHours ?? '',
+  };
+};
+
+/** 고친 칸만 보내기 위한 비교 기준 */
+const baseline = (): ReportBaseline => {
+  const p = place.value!;
+  return {
+    allowedSizes: p.allowedSizes,
+    maxWeightKg: p.maxWeightLimitKg != null ? Number(p.maxWeightLimitKg) : null,
+    indoorAllowed: p.isIndoorAllowed ?? null,
+    phone: p.phone,
+    operatingHours: p.operatingHours,
+  };
 };
 
 const fetchPlace = async () => {
@@ -90,52 +82,16 @@ const fetchPlace = async () => {
   }
 };
 
-const toggleSize = (size: SizeCategory) => {
-  sizes.value = sizes.value.includes(size) ? sizes.value.filter((s) => s !== size) : [...sizes.value, size];
-};
-
-/** 지금 값과 달라진 동반 조건만 */
-const changedPolicy = (): PolicyProposal | string => {
-  const p = place.value!;
-  const policy: PolicyProposal = {};
-  if (!sameSizes(p.allowedSizes, sizes.value)) {
-    if (sizes.value.length === 0) return '허용 크기를 하나 이상 골라 주세요. 동반을 받지 않게 됐다면 "폐업·동반 중단"으로 알려 주세요.';
-    policy.allowedSizes = [...sizes.value];
-  }
-  const weightText = maxWeight.value.trim();
-  const current = p.maxWeightLimitKg != null ? Number(p.maxWeightLimitKg) : null;
-  if (weightText !== '') {
-    const weight = Number(weightText);
-    if (!Number.isFinite(weight) || weight < 0.1 || weight > 100) return '최대 체중은 0.1~100kg 사이로 적어 주세요.';
-    if (weight !== current) policy.maxWeightKg = weight;
-  }
-  if (indoor.value !== null && indoor.value !== (p.isIndoorAllowed ?? null)) policy.indoorAllowed = indoor.value;
-  if (outdoor.value !== null) policy.outdoorAllowed = outdoor.value;
-  if (leashFree.value !== null) policy.leashFreeZone = leashFree.value;
-  return policy;
-};
-
-/** 지금 값과 달라진 전화·운영시간만 */
-const changedInfo = (): InfoProposal => {
-  const p = place.value!;
-  const info: InfoProposal = {};
-  if (phone.value.trim() && phone.value.trim() !== (p.phone ?? '').trim()) info.phone = phone.value.trim();
-  if (operatingHours.value.trim() && operatingHours.value.trim() !== (p.operatingHours ?? '').trim()) {
-    info.operatingHours = operatingHours.value.trim();
-  }
-  return info;
-};
-
 const buildRequest = (): PlaceReportRequest | string => {
   const desc = description.value.trim() || undefined;
   if (type.value === 'POLICY') {
-    const policy = changedPolicy();
+    const policy = policyFromForm(form.value, baseline());
     if (typeof policy === 'string') return policy;
     if (Object.keys(policy).length === 0) return '지금 정보와 달라진 칸을 하나 이상 고쳐 주세요.';
     return { type: 'POLICY', policy, description: desc };
   }
   if (type.value === 'INFO') {
-    const info = changedInfo();
+    const info = infoFromForm(form.value, baseline());
     if (Object.keys(info).length === 0) return '지금 정보와 달라진 칸을 하나 이상 고쳐 주세요.';
     return { type: 'INFO', info, description: desc };
   }
@@ -227,82 +183,7 @@ onMounted(fetchPlace);
         </button>
       </div>
 
-      <!-- 동반 조건 -->
-      <div v-if="type === 'POLICY'" class="space-y-4" data-testid="report-policy-form">
-        <fieldset class="space-y-2">
-          <legend class="text-sm font-bold text-stone-700">함께 갈 수 있는 크기</legend>
-          <div class="flex flex-wrap gap-2">
-            <label
-              v-for="option in SIZE_OPTIONS"
-              :key="option.value"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm cursor-pointer"
-              :class="sizes.includes(option.value) ? 'bg-mint-50 border-mint-300 text-mint-700 font-bold' : 'border-stone-200 text-stone-600'"
-            >
-              <input type="checkbox" class="sr-only" :checked="sizes.includes(option.value)" @change="toggleSize(option.value)" />
-              {{ option.label }}
-            </label>
-          </div>
-        </fieldset>
-        <label class="block space-y-1">
-          <span class="text-sm font-bold text-stone-700">최대 체중 (kg)</span>
-          <input
-            v-model="maxWeight"
-            type="number"
-            inputmode="decimal"
-            min="0.1"
-            max="100"
-            step="0.1"
-            placeholder="모르면 비워 두세요"
-            class="w-40 rounded-xl border border-stone-200 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-            data-testid="report-max-weight"
-          />
-        </label>
-        <div
-          v-for="row in triRows"
-          :key="row.key"
-          class="flex flex-wrap items-center gap-2"
-          role="radiogroup"
-          :aria-label="row.label"
-        >
-          <span class="w-24 text-sm font-bold text-stone-700">{{ row.label }}</span>
-          <button
-            v-for="option in TRI_OPTIONS"
-            :key="String(option.value)"
-            type="button"
-            role="radio"
-            :aria-checked="row.state.value === option.value"
-            class="px-3 py-1 rounded-full text-xs font-bold border transition"
-            :class="row.state.value === option.value ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-stone-200 text-stone-600 hover:border-amber-300'"
-            @click="row.state.value = option.value"
-          >
-            {{ option.value === null ? option.label : option.value ? row.yes : row.no }}
-          </button>
-        </div>
-      </div>
-
-      <!-- 전화·운영시간 -->
-      <div v-else-if="type === 'INFO'" class="space-y-4" data-testid="report-info-form">
-        <label class="block space-y-1">
-          <span class="text-sm font-bold text-stone-700">전화번호</span>
-          <input
-            v-model="phone"
-            type="tel"
-            maxlength="30"
-            class="w-full rounded-xl border border-stone-200 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-            data-testid="report-phone"
-          />
-        </label>
-        <label class="block space-y-1">
-          <span class="text-sm font-bold text-stone-700">운영시간</span>
-          <textarea
-            v-model="operatingHours"
-            maxlength="500"
-            rows="3"
-            class="w-full rounded-xl border border-stone-200 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-            data-testid="report-hours"
-          ></textarea>
-        </label>
-      </div>
+      <ReportValueFields v-if="type === 'POLICY' || type === 'INFO'" v-model="form" :kind="type" />
 
       <!-- 폐업·동반 중단 -->
       <p v-else class="text-sm text-stone-600 p-3 rounded-2xl bg-stone-50 border border-stone-100" data-testid="report-closed-note">

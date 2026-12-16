@@ -102,6 +102,13 @@ const routes: Array<RouteRecordRaw> = [
     meta: { layout: 'main', requiresAuth: true },
   },
   {
+    // 관리자 제보 처리 (TSK-FE-044). 관리자가 아니면 홈으로
+    path: '/admin/reports',
+    name: 'AdminReports',
+    component: () => import('@/pages/AdminReportsPage.vue'),
+    meta: { layout: 'main', requiresAuth: true, requiresAdmin: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('@/pages/NotFoundPage.vue'),
@@ -139,6 +146,8 @@ router.beforeEach((to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } });
+  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    next({ name: 'Home' });
   } else {
     next();
   }

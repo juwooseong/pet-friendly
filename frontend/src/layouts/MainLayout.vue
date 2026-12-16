@@ -45,6 +45,8 @@ const tabs = [
           <router-link to="/favorites" class="hover:text-amber-500 transition" active-class="text-amber-500 font-bold">즐겨찾기</router-link>
           <router-link to="/pets" class="hover:text-amber-500 transition" active-class="text-amber-500 font-bold">내 반려동물</router-link>
           <router-link to="/mypage" class="hover:text-amber-500 transition" active-class="text-amber-500 font-bold">마이페이지</router-link>
+          <!-- 관리자에게만 (TSK-FE-044). 휴대폰은 하단 탭이 꽉 차 마이페이지 카드로 들어간다 -->
+          <router-link v-if="authStore.isAdmin" to="/admin/reports" class="hover:text-amber-500 transition" active-class="text-amber-500 font-bold" data-testid="admin-nav">제보 처리</router-link>
         </nav>
 
         <!-- Right User Actions -->
