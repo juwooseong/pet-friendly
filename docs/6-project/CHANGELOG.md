@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **2026-12-16**: **code-server** — OCI 서버에 브라우저용 VS Code(code-server 4.150) 설치. `127.0.0.1:8080`에만 묶어 SSH 터널(`ssh -N oci-code` → `http://localhost:18080`)로만 접속, 작업 폴더는 운영과 분리한 `~/dev/pet-friendly`. [OCI_SERVER.md](../5-operations/OCI_SERVER.md) 3-1.
+
 - **2026-12-15**: **운영 대비** — 예약 공인 IP(129.225.204.237)로 바꾸고 DuckDNS 갱신. 매일 04:00 DB·리뷰 사진 백업(`docker/backup/backup.sh`, 서버 7일 + Object Storage `petspot-backups`), 부트 볼륨 주 1회 백업(3주 보관), GitHub Actions 30분 가동 감시(`uptime.yml`). 셸 스크립트는 LF 고정(`.gitattributes`).
 
 - **2026-12-15**: **운영 서버 첫 배포** — https://petspot.duckdns.org (OCI ARM, DuckDNS 무료 도메인). `docker-compose.prod.yml`(Caddy HTTPS, 밖으로는 80·443만, arm64용 `imresamu/postgis`, Swagger 404)로 서버에서 빌드, 로컬 DB·리뷰 사진을 그대로 옮김. 공공데이터 배치는 운영 서버에서만 돌고 로컬 Docker는 끔.

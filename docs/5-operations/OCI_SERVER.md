@@ -55,7 +55,35 @@ Host oci-arm
   User ubuntu
   IdentityFile ~/.ssh/oci_main_arm_01_ed
   IdentitiesOnly yes
+
+# code-server 터널 (아래 3-1)
+Host oci-code
+  HostName 129.225.204.237
+  User ubuntu
+  IdentityFile ~/.ssh/oci_main_arm_01_ed
+  IdentitiesOnly yes
+  LocalForward 18080 127.0.0.1:8080
+  ExitOnForwardFailure yes
 ```
+
+### 3-1. code-server (브라우저 VS Code, 2026-12-16)
+
+```bash
+ssh -N oci-code      # 터널을 연 채로 두고
+# 브라우저에서 http://localhost:18080  (비밀번호: .secrets/oci/code-server.env)
+```
+
+| 항목 | 값 |
+|---|---|
+| 버전 | code-server 4.150 (Code 1.150), 공식 스크립트로 deb 설치. 업데이트도 같은 스크립트 |
+| 서비스 | `systemctl status code-server@ubuntu` (부팅 시 자동 시작) |
+| 설정 | `~/.config/code-server/config.yaml` (권한 600): `bind-addr: 127.0.0.1:8080`, `auth: password` |
+| 작업 폴더 | `~/dev/pet-friendly` (운영용 `~/pet-friendly`와 따로 clone. **운영 폴더는 편집하지 않는다**) |
+| 확장 | Open VSX 마켓플레이스 (MS 마켓플레이스 전용 확장은 없음) |
+
+- **서버 밖으로 포트를 열지 않는다.** 8080은 `127.0.0.1`에만 묶여 있어 SSH 터널로만 접속된다. `ubuntu`는 docker 그룹이라 사실상 root이고 운영 `.env`가 같은 서버에 있으므로, 공개 도메인·보안 목록에 8080을 추가하지 않는다.
+- 로컬 포트를 18080으로 한 것은 로컬 개발 API가 8080을 쓰기 때문.
+- Java·Node는 설치하지 않았다. 서버에서 빌드·테스트가 필요해지면 그때 설치한다.
 
 ## 4. 기본 설정 (2026-12-15)
 
@@ -82,6 +110,7 @@ Host oci-arm
 | 파일 (`.secrets/oci/`) | 종류 | 용도 |
 |---|---|---|
 | `oci_main_arm_01_ed` / `.pub` | ed25519 | **서버 로그인용**. 서버 `authorized_keys`에 등록됨 |
+| `code-server.env` | 비밀번호 | code-server 로그인 (3-1) |
 | `server.env` | 서버 `.env` 사본 | 운영 DB 비밀번호·JWT 키 등. 서버를 다시 만들 때 |
 | `oci_main_arm_01` / `.pub` | RSA 4096 | **시리얼 콘솔 복구용**. OCI 콘솔 연결은 RSA 키만 받는다. 서버 로그인에는 등록되어 있지 않음 |
 
