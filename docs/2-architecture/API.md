@@ -25,7 +25,7 @@
 ## 장소 `/api/v1/places`
 | 메서드 | 경로 | 로그인 | 설명 |
 |---|---|---|---|
-| GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지. 응답에 `dataSource`(TOURAPI·KCISA·MOIS)·`sourceUpdatedAt`(정보 기준 시각), 공식 사진(`imageUrl`)이 없으면 최신 리뷰 사진 `reviewImageUrl`·`reviewThumbnailUrl`(상세·대시보드·즐겨찾기도 같음). 카테고리 없으면 동물병원(`HOSPITAL`)·미용(`SALON`)은 빼고 쇼핑을 뒤로. `HOSPITAL`·`SALON`을 고르면 크기·체중 조건은 적용하지 않음(`TSK-BE-041`). 평점순이면 같은 평점 안에서 사진(리뷰 사진 포함) 있는 장소 먼저 |
+| GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지. 응답에 `dataSource`(TOURAPI·KCISA·MOIS)·`sourceUpdatedAt`(정보 기준 시각), 공식 사진(`imageUrl`)이 없으면 최신 리뷰 사진 `reviewImageUrl`·`reviewThumbnailUrl`(상세·대시보드·즐겨찾기도 같음). 카테고리 없으면 동물병원(`HOSPITAL`)·미용(`SALON`)은 빼고 쇼핑을 뒤로. `HOSPITAL`·`SALON`을 고르면 크기·체중 조건은 적용하지 않음(`TSK-BE-041`). 평점순이면 같은 평점 안에서 사진(리뷰 사진 포함) 있는 장소 먼저. `sizeCategory`를 주면 공식 크기 정보가 없는(`allowedSizes`=null) 장소 중 그 크기의 같이 다녀왔어요 기록(삭제 안 된 리뷰)이 있는 곳에 `visitorSizeConfirmed: true` — 정렬·`sizeVerifiedOnly`는 공식 정보만 그대로(`TSK-BE-047`) |
 | GET | `/{placeId}` | - | 장소 상세. 처음 열면 TourAPI에서 소개·운영시간·사진을 받아 저장. `visitSummary`: 같이 다녀왔어요 집계(`count`, `sizeCounts` SMALL·MEDIUM·LARGE, `indoorYes`·`indoorNo`, `maxWeightKg`), 삭제한 리뷰는 빠짐. 목록에서는 null (`TSK-BE-044`) |
 | GET | `/{placeId}/reviews` | - | 장소 리뷰 목록 |
 

@@ -1,10 +1,12 @@
 package com.petspot.application.place;
 
 import com.petspot.application.review.ReviewPhotoFallbackService;
+import com.petspot.domain.pet.entity.PetSizeCategory;
 import com.petspot.domain.place.dto.PlaceSearchCondition;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
 import com.petspot.domain.place.dto.PlaceVisitSummaryDto;
 import com.petspot.domain.place.repository.PlaceRepository;
+import com.petspot.domain.place.repository.PlaceRepositoryImpl;
 import com.petspot.domain.review.repository.ReviewRepository;
 import com.petspot.global.dto.PageResponse;
 import com.petspot.global.error.exception.PlaceNotFoundException;
@@ -15,7 +17,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,6 +41,7 @@ public class PlaceQueryService {
     public List<PlaceSearchResponseDto> searchPlaces(PlaceSearchCondition condition) {
         List<PlaceSearchResponseDto> places = placeRepository.searchPlaces(condition);
         fillReviewPhotos(places);
+        markVisitorSizeConfirmed(condition, places);
         return places;
     }
 
@@ -55,6 +60,7 @@ public class PlaceQueryService {
         long startTime = System.currentTimeMillis();
         Page<PlaceSearchResponseDto> pageResult = placeRepository.searchPlaces(condition, pageable);
         fillReviewPhotos(pageResult.getContent());
+        markVisitorSizeConfirmed(condition, pageResult.getContent());
         long elapsedTime = System.currentTimeMillis() - startTime;
 
         log.info("[PLACE SEARCH RESPONSE] Search completed. Page: {}, Size: {}, Total: {}, Execution time: {} ms",
@@ -77,6 +83,40 @@ public class PlaceQueryService {
         fillReviewPhotos(List.of(place));
         place.useVisitSummary(PlaceVisitSummaryDto.fromSizeRows(reviewRepository.summarizeVisitsBySize(placeId)));
         return place;
+    }
+
+    /**
+     * 크기를 골라 검색했을 때, 공식 크기 정보가 없는(allowedSizes=null) 장소 중 그 크기의 같이 다녀왔어요 기록이 있는 곳에
+     * "방문자 확인"을 붙인다 (TSK-BE-047, ADR-018). 공식 정보·정렬·"확인된 곳만 보기"는 건드리지 않는다.
+     * 빈 목록([])은 "허용 크기 없음"이 확인된 공식 정보라 대상이 아니다.
+     */
+    private void markVisitorSizeConfirmed(PlaceSearchCondition condition, List<PlaceSearchResponseDto> places) {
+        PetSizeCategory size = parseSize(condition.getSizeCategory());
+        // 동물병원·미용은 크기 조건을 적용하지 않는다 (TSK-BE-041)
+        boolean serviceCategory = condition.getCategory() != null && PlaceRepositoryImpl.SERVICE_CATEGORIES.contains(condition.getCategory());
+        if (size == null || serviceCategory || places.isEmpty()) {
+            return;
+        }
+        List<UUID> unverified = places.stream()
+                .filter(p -> p.getAllowedSizes() == null)
+                .map(PlaceSearchResponseDto::getId)
+                .toList();
+        if (unverified.isEmpty()) {
+            return;
+        }
+        Set<UUID> visited = new HashSet<>(reviewRepository.findPlaceIdsWithVisitSize(unverified, size));
+        places.stream().filter(p -> visited.contains(p.getId())).forEach(PlaceSearchResponseDto::markVisitorSizeConfirmed);
+    }
+
+    private static PetSizeCategory parseSize(String size) {
+        if (size == null || size.isBlank()) {
+            return null;
+        }
+        try {
+            return PetSizeCategory.valueOf(size.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** 공식 사진이 없는 장소에 최신 리뷰 사진 (TSK-BE-039) */
