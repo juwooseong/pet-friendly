@@ -5,7 +5,10 @@ import com.petspot.global.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.petspot.global.error.ErrorCode;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -56,8 +59,18 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exception -> exception.authenticationEntryPoint(customAuthenticationEntryPoint))
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+                        // 로그인했지만 권한이 없음 (관리자 API를 일반 회원이 부름): 다른 오류와 같은 JSON 모양으로 403
+                        .accessDeniedHandler((request, response, denied) -> {
+                            response.setStatus(HttpStatus.FORBIDDEN.value());
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.setCharacterEncoding("UTF-8");
+                            response.getWriter().write("{\"success\":false,\"data\":null,\"error\":\"" + ErrorCode.ADMIN_ONLY.getMessage() + "\"}");
+                        }))
                 .authorizeHttpRequests(auth -> auth
+                        // 관리자 API는 ROLE_ADMIN만 (TSK-BE-046). 관리자 계정은 DB에서 지정 (RUNBOOK)
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         // 비밀번호 변경은 /api/v1/auth/** 하위 경로이지만 JWT 인증이 필요하므로 permitAll보다 먼저 명시
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/auth/password").authenticated()
                         // 리뷰 사진 보기는 누구나, 올리기는 로그인 필요(anyRequest)

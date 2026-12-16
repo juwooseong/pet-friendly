@@ -22,6 +22,8 @@ public enum ErrorCode {
     PASSWORD_CHANGE_REQUIRED("AUTH_004", HttpStatus.FORBIDDEN, "비밀번호 변경이 필요합니다. 먼저 비밀번호를 변경해주세요."),
     // 비밀번호 재설정 링크가 없거나 만료·사용됨 (TSK-SEC-003)
     INVALID_PASSWORD_RESET_TOKEN("AUTH_005", HttpStatus.BAD_REQUEST, "비밀번호 재설정 링크가 만료되었거나 이미 사용되었습니다. 비밀번호 찾기를 다시 요청해주세요."),
+    // 관리자 API를 일반 회원이 부름 (TSK-BE-046)
+    ADMIN_ONLY("AUTH_006", HttpStatus.FORBIDDEN, "관리자만 쓸 수 있습니다."),
 
     // ===== 회원 (USER) =====
     USER_NOT_FOUND("USER_001", HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
@@ -50,6 +52,8 @@ public enum ErrorCode {
     // ===== 정보 수정 제보 (REPORT, TSK-BE-045) =====
     DUPLICATE_PENDING_REPORT("REPORT_001", HttpStatus.CONFLICT, "이 장소에 보내신 제보를 아직 확인하고 있어요. 처리된 뒤에 다시 보내 주세요."),
     REPORT_DAILY_LIMIT("REPORT_002", HttpStatus.TOO_MANY_REQUESTS, "제보는 하루 10건까지 보낼 수 있어요. 내일 다시 보내 주세요."),
+    REPORT_NOT_FOUND("REPORT_003", HttpStatus.NOT_FOUND, "제보를 찾을 수 없습니다."),
+    REPORT_ALREADY_PROCESSED("REPORT_004", HttpStatus.CONFLICT, "이미 처리한 제보입니다."),
 
     // ===== 산책 지수 (WALK) =====
     // 기상청·에어코리아를 모두 받지 못함 (TSK-BE-042). 홈은 이 응답이면 산책 지수 카드를 숨긴다

@@ -119,6 +119,28 @@ class TourPlaceSyncIntegrationTest {
     }
 
     @Test
+    @DisplayName("관리자가 숨긴 장소(폐업 승인)와 승인한 전화번호는 TourAPI가 다시 노출·수정으로 알려도 유지된다 (TSK-BE-046)")
+    void syncChanges_KeepsAdminHiddenAndLockedPhone() {
+        String id = "sync-" + UUID.randomUUID();
+        Place closed = placeRepository.saveAndFlush(newPlace(id + "-c", id + "-폐업"));
+        closed.hideByAdmin(ZonedDateTime.now(KOREA));
+        Place phoneFixed = placeRepository.saveAndFlush(newPlace(id + "-p", id + "-전화"));
+        phoneFixed.applyAdminInfo(java.util.Map.of(Place.FIELD_PHONE, "031-111-2222"));
+        placeRepository.flush();
+        String modified = ZonedDateTime.now(KOREA).format(MODIFIED);
+
+        givenItems(item(id + "-c", "1", modified), TourApiPlaceItemDto.builder().contentId(id + "-p").contentTypeId("12").title(id + "-p")
+                .address1("테스트 주소").rawLatitude(String.valueOf(LAT)).rawLongitude(String.valueOf(LON))
+                .modifiedTime(modified).showFlag("1").tel("02-999-9999").build());
+        syncService.syncChanges(today, today);
+
+        assertThat(closed.getHiddenAt()).isNotNull();
+        assertThat(placeRepository.searchPlaces(PlaceSearchCondition.builder().keyword(id + "-c").build(), PageRequest.of(0, 10))
+                .getTotalElements()).isZero();
+        assertThat(phoneFixed.getPhone()).isEqualTo("031-111-2222");
+    }
+
+    @Test
     @DisplayName("중간 날짜 조회가 실패하면 진행 날짜를 옮기지 않아 다음 실행이 같은 날짜부터 다시 받는다")
     void syncChanges_FailureKeepsProgress() {
         LocalDate yesterday = today.minusDays(1);

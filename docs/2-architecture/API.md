@@ -80,12 +80,19 @@
 | POST | `/api/v1/places/{placeId}/reports` | 필요 | 제보 → 대기(`PENDING`). `type`: `POLICY`(`policy`: `allowedSizes`·`maxWeightKg`·`indoorAllowed`·`outdoorAllowed`·`leashFreeZone` 중 하나 이상, 빈 허용 크기는 400), `INFO`(`info`: `phone`·`operatingHours` 중 하나 이상), `CLOSED`(값 없음). 종류가 다른 값은 무시. `description` 500자. 동물병원·미용은 `INFO`·`CLOSED`만(400). 같은 장소에 내 대기 제보가 있으면 409 `REPORT_001`, 한국 시간 하루 10건 넘으면 429 `REPORT_002`. `/places/**` 아래지만 로그인 필요 |
 | GET | `/api/v1/users/me/reports` | 필요 | 내 제보 목록 (최신순). `status`: `PENDING`·`APPROVED`·`REJECTED`(`rejectReason`), `proposed`(제보한 값), `placeName` |
 
+## 관리자 제보 처리 `/api/v1/admin/reports` (`TSK-BE-046`, `ROLE_ADMIN`만)
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `?status=PENDING&page=0&size=20` | 상태별 목록(최대 100개씩). 대기는 오래된 것부터, 처리된 것은 최근 처리 순. 항목마다 제보자 닉네임과 장소의 지금 값(`place`: 허용 크기·최대 체중·실내·야외·목줄 프리존·정책 출처·전화·운영시간·숨김·관리자 숨김). 대기 수는 `totalElements` |
+| POST | `/{reportId}/approve` | 승인. 본문 생략 시 제보 값 그대로, `{policy}`·`{info}`를 주면 고친 값으로(제보와 같은 검사). POLICY: 준 칸만 바꾸고 정책 출처 `ADMIN`. INFO: 바꾸고 칸 잠금. CLOSED: 숨기고 관리자 숨김. 응답 `appliedChanges`(칸별 이전·새 값). 이미 처리했으면 409 `REPORT_004` |
+| POST | `/{reportId}/reject` | 거절 `{reason}`(필수, 500자). 장소는 그대로, 사유는 제보자의 내 제보에 보임 |
+
 ## 공통 오류
 | 상태 | 언제 |
 |---|---|
 | 400 | 입력 검사 실패, 잘못된 UUID·JSON, 다른 사이트 사진 주소, JPG·PNG가 아닌 사진, 만료·사용된 재설정 토큰 |
 | 401 | 토큰 없음·만료·무효(비밀번호 변경 전 토큰) |
-| 403 | 다른 사람의 반려동물·리뷰, 임시 비밀번호 변경 전 일반 API |
+| 403 | 다른 사람의 반려동물·리뷰, 임시 비밀번호 변경 전 일반 API, 일반 회원이 관리자 API (`AUTH_006`) |
 | 404 | 없는 장소·반려동물·리뷰 |
 | 409 | 이메일·닉네임 중복, 이미 즐겨찾기, 같은 장소에 리뷰 두 번, 같은 장소에 대기 중인 제보 |
 | 429 | 제보 하루 10건 초과 (`REPORT_002`) |
