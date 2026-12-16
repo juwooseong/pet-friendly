@@ -529,6 +529,103 @@ describe('PlaceDetailPage', () => {
     });
   });
 
+  describe('같이 다녀왔어요 (TSK-FE-042)', () => {
+    const pets = [
+      { id: 'pet-1', name: '초코', breed: '푸들', weightKg: 5, sizeCategory: 'SMALL', representative: false },
+      { id: 'pet-2', name: '콩이', breed: '웰시코기', weightKg: 13, sizeCategory: 'MEDIUM', representative: true },
+    ];
+
+    function mockGetWithPets(myPets: unknown[], detailOverrides: Partial<Record<string, unknown>> = {}, reviews: unknown[] = []) {
+      (apiClient.get as any).mockImplementation((url: string) => {
+        if (url === '/favorites/place-123') return Promise.resolve(mockFavoriteStatusResponse(false));
+        if (url === '/places/place-123/reviews') return Promise.resolve(mockReviewsResponse(reviews as any));
+        if (url === '/pets') return Promise.resolve({ data: { success: true, data: myPets } });
+        return Promise.resolve(mockDetailResponse(detailOverrides));
+      });
+    }
+
+    it('반려동물이 없으면 같이 다녀왔어요 칸을 숨긴다', async () => {
+      loginAuthStore();
+      mockGetWithPets([]);
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find('textarea').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="review-visit-field"]').exists()).toBe(false);
+    });
+
+    it('켜면 대표 반려동물이 골라져 있고, 고른 반려동물·실내 여부를 visit으로 보낸다', async () => {
+      loginAuthStore();
+      mockGetWithPets(pets);
+      (apiClient.post as any).mockResolvedValue({ data: { success: true, data: makeReview() } });
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="review-visit-toggle"]').setValue(true);
+      const petButtons = wrapper.findAll('[aria-label="같이 간 반려동물"] button');
+      expect(petButtons.find((b) => b.text().startsWith('콩이'))!.attributes('aria-checked')).toBe('true');
+      await wrapper.findAll('button').find((b) => b.text() === '함께 들어갔어요')!.trigger('click');
+      await wrapper.findAll('button').filter((b) => b.text() === '★')[4].trigger('click');
+      await wrapper.find('textarea').setValue('같이 갔어요');
+      await wrapper.findAll('button').find((b) => b.text() === '리뷰 등록')!.trigger('click');
+      await flushPromises();
+
+      expect(apiClient.post).toHaveBeenCalledWith('/reviews', {
+        placeId: 'place-123',
+        rating: 5,
+        content: '같이 갔어요',
+        imageUrl: undefined,
+        visit: { petId: 'pet-2', indoor: 'YES' },
+      });
+    });
+
+    it('켜지 않으면 visit 없이 보낸다', async () => {
+      loginAuthStore();
+      mockGetWithPets(pets);
+      (apiClient.post as any).mockResolvedValue({ data: { success: true, data: makeReview() } });
+
+      const wrapper = mountPage();
+      await flushPromises();
+      await wrapper.findAll('button').filter((b) => b.text() === '★')[3].trigger('click');
+      await wrapper.find('textarea').setValue('혼자 갔어요');
+      await wrapper.findAll('button').find((b) => b.text() === '리뷰 등록')!.trigger('click');
+      await flushPromises();
+
+      const body = (apiClient.post as any).mock.calls.find((c: unknown[]) => c[0] === '/reviews')[1];
+      expect(body.visit).toBeUndefined();
+    });
+
+    it('상세에 방문자 기록을 공식 수칙과 따로 보여 주고, 리뷰마다 크기 칩을 붙인다', async () => {
+      mockGetWithPets(
+        [],
+        { visitSummary: { count: 4, sizeCounts: { SMALL: 3, MEDIUM: 1, LARGE: 0 }, indoorYes: 2, indoorNo: 0, maxWeightKg: 14 } },
+        [makeReview({ visit: { petSize: 'SMALL', petWeightKg: 4, indoor: 'YES' } })]
+      );
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      const summary = wrapper.find('[data-testid="visit-summary"]');
+      expect(summary.text()).toContain('방문자 기록 4건');
+      expect(summary.text()).toContain('소형 3·중형 1이 다녀갔어요');
+      expect(summary.text()).toContain('실내 함께 2 · 가장 무거운 친구 14kg');
+      expect(summary.text()).toContain('공식 동반 조건은 아니에요');
+      expect(wrapper.find('[data-testid="review-visit-chips"]').text()).toContain('소형견과 다녀왔어요');
+      expect(wrapper.find('[data-testid="review-visit-chips"]').text()).toContain('실내 함께');
+    });
+
+    it('방문자 기록이 0건이면 영역을 숨긴다', async () => {
+      mockGetWithPets([], { visitSummary: { count: 0, sizeCounts: { SMALL: 0, MEDIUM: 0, LARGE: 0 }, indoorYes: 0, indoorNo: 0, maxWeightKg: null } });
+
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="visit-summary"]').exists()).toBe(false);
+    });
+  });
+
   describe('장소 소개 / 운영 시간', () => {
     it('소개와 운영 시간이 있으면 줄바꿈을 유지한 텍스트로 표시한다', async () => {
       (apiClient.get as any).mockResolvedValue(
