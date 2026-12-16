@@ -75,6 +75,7 @@ services:
       context: ./frontend
       args:
         VITE_KAKAO_MAP_APP_KEY: ${VITE_KAKAO_MAP_APP_KEY:-}
+        VITE_SITE_URL: https://${SITE_DOMAIN}
     image: petspot-web:latest
     container_name: petspot-web
     restart: unless-stopped

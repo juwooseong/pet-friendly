@@ -64,6 +64,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/review-images/**").permitAll()
                         // 산책 지수는 로그인하지 않은 홈에서도 보여 준다 (TSK-BE-042)
                         .requestMatchers(HttpMethod.GET, "/api/v1/walk-index", "/api/v1/walk-forecast").permitAll()
+                        // 검색엔진용 robots.txt·sitemap.xml (nginx가 /robots.txt, /sitemap.xml을 넘겨준다)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/seo/**").permitAll()
                         // 2. "/favicon.ico" 경로를 permitAll에 추가하여 인증 로그 에러 방지
                         .requestMatchers("/api/v1/auth/**", "/api/v1/places/**", "/h2-console/**", "/error", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/favicon.ico").permitAll()
                         .anyRequest().authenticated()
