@@ -13,6 +13,10 @@ public record ChangePasswordResponseDto(
         @Schema(description = "토큰 타입", example = "Bearer")
         String tokenType,
         @Schema(description = "만료까지 남은 시간(초)", example = "3600")
-        long expiresIn
+        long expiresIn,
+        @Schema(description = "새 갱신 토큰 (이전 갱신 토큰은 쓸 수 없다, TSK-BE-048)")
+        String refreshToken,
+        @Schema(description = "갱신 토큰 만료까지 남은 시간(초)", example = "2592000")
+        long refreshExpiresIn
 ) {
 }

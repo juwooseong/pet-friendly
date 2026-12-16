@@ -30,6 +30,12 @@ public class UserLoginResponseDto {
     @Schema(description = "토큰 만료까지 남은 시간(초)", example = "86400")
     private long expiresIn;
 
+    @Schema(description = "갱신 토큰 (TSK-BE-048). 액세스 토큰이 만료되면 POST /api/v1/auth/refresh로 새 토큰을 받는다. 쓸 때마다 새 값으로 바뀐다")
+    private String refreshToken;
+
+    @Schema(description = "갱신 토큰 만료까지 남은 시간(초)", example = "2592000")
+    private long refreshExpiresIn;
+
     @Builder.Default
     @Schema(description = "임시 비밀번호 로그인 여부. true면 PATCH /api/v1/auth/password 호출 전 다른 인증 API는 403", example = "false")
     private boolean requiresPasswordChange = false;

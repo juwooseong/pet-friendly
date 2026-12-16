@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **2026-12-16**: **`TSK-BE-048` 갱신 토큰** (ADR-019) — 로그인·비밀번호 변경 응답에 `refreshToken`(30일, `REFRESH_TOKEN_TTL_DAYS`)·`refreshExpiresIn`, `POST /auth/refresh`(쓸 때마다 새로 발급, 로그인과 같은 응답), `POST /auth/logout`(그 기기 것만 폐기). DB에는 SHA-256 해시만(V21 `refresh_tokens`). 교체된 토큰이 다시 오면 탈취로 보고 그 회원의 갱신 토큰 전체 폐기(로그아웃한 토큰은 401만). 비밀번호 변경·재설정·탈퇴 뒤에는 쓸 수 없음(`token_version`). 오류 `AUTH_007`(401). 웹은 그대로(받아도 쓰지 않음). 실DB 테스트 6개.
+
 - **2026-12-16**: **v2.0.0 계획 — 모바일 앱** (ADR-019) — Expo(React Native)로 `mobile/`에 안드로이드 앱을 먼저 만들고 지금 REST API를 그대로 씀. 갱신 토큰 API(`TSK-BE-048`)부터. 지도는 웹의 앱 전용 지도 페이지를 WebView로, 실행 확인은 휴대폰 Expo Go, 설치 파일은 EAS Build. 기존 v2.0.0 고도화(AI 추천·Redis·검색엔진·모니터링)는 v2.1.0 이후 후보로.
 
 - **2026-12-16**: **운영 로그인 403 수정** — 운영은 Caddy(https) → nginx(http) → API라 API가 같은 주소의 POST도 다른 출처로 보고 "Invalid CORS request"(403)로 막음(로그인·회원가입 등, GET은 Origin이 없어 정상). 프런트 주소 `app.frontend-base-url`을 CORS 허용 출처에 더함. 상세 휴대폰 헤더에서 평점이 넘치던 문제도 수정. 회귀 테스트 `CorsOriginIntegrationTest`.

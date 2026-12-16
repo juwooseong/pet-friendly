@@ -2,6 +2,7 @@ package com.petspot.application.auth;
 
 import com.petspot.api.auth.dto.AvailabilityResponseDto;
 import com.petspot.api.auth.dto.ChangePasswordRequestDto;
+import com.petspot.api.auth.dto.ChangePasswordResponseDto;
 import com.petspot.api.auth.dto.FindIdRequestDto;
 import com.petspot.api.auth.dto.FindIdResponseDto;
 import com.petspot.api.auth.dto.UserLoginRequestDto;
@@ -46,12 +47,16 @@ class AuthServiceTest {
     @Mock
     private JwtTokenProvider jwtTokenProvider;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        given(refreshTokenService.issue(any())).willReturn(new RefreshTokenService.Issued("raw-refresh", 2592000L));
     }
 
     @Test
@@ -194,6 +199,7 @@ class AuthServiceTest {
         given(passwordEncoder.matches("password1234!", "bcrypt_pwd_hash")).willReturn(true);
         given(jwtTokenProvider.generateToken(any(), any(), any(), anyInt())).willReturn("mock.jwt.access.token");
         given(jwtTokenProvider.getExpirationMs()).willReturn(86400000L);
+        given(refreshTokenService.issue(activeUser)).willReturn(new RefreshTokenService.Issued("raw-refresh", 2592000L));
 
         // when
         UserLoginResponseDto response = authService.login(request);
@@ -203,6 +209,9 @@ class AuthServiceTest {
         assertThat(response.getAccessToken()).isEqualTo("mock.jwt.access.token");
         assertThat(response.getTokenType()).isEqualTo("Bearer");
         assertThat(response.getExpiresIn()).isEqualTo(86400L);
+        // 갱신 토큰도 함께 발급 (TSK-BE-048)
+        assertThat(response.getRefreshToken()).isEqualTo("raw-refresh");
+        assertThat(response.getRefreshExpiresIn()).isEqualTo(2592000L);
     }
 
     @Test
@@ -380,13 +389,16 @@ class AuthServiceTest {
 
         given(userRepository.findById(userId)).willReturn(Optional.of(user));
         given(passwordEncoder.encode("NewPassw0rd!")).willReturn("new_bcrypt_hash");
+        given(refreshTokenService.issue(user)).willReturn(new RefreshTokenService.Issued("new-refresh", 2592000L));
 
         // when
-        authService.changePassword(userId, request);
+        ChangePasswordResponseDto response = authService.changePassword(userId, request);
 
         // then
         assertThat(user.getPasswordHash()).isEqualTo("new_bcrypt_hash");
         assertThat(user.isPasswordChangeRequired()).isFalse();
+        // 이전 갱신 토큰은 버전이 달라 못 쓰므로 새 갱신 토큰을 준다 (TSK-BE-048)
+        assertThat(response.refreshToken()).isEqualTo("new-refresh");
     }
 
     @Test
