@@ -90,6 +90,8 @@ export interface PlaceSearchItem {
   petPolicyDetail?: PetPolicyDetail | null;
   /** 실내 출입 가능 여부. true=가능 확인, false=불가 확인, null=정보 없음 */
   isIndoorAllowed?: boolean | null;
+  /** 방문자 확인: 고른 크기의 공식 정보가 없지만 그 크기의 같이 다녀왔어요 기록이 있음. 검색 목록에서만 (TSK-BE-047) */
+  visitorSizeConfirmed?: boolean;
   /** 방문자 기록: 같이 다녀왔어요 집계. 상세 조회에서만 (TSK-BE-044) */
   visitSummary?: PlaceVisitSummary | null;
 }

@@ -252,7 +252,7 @@ describe('SearchPage', () => {
       latitude: 37.5, longitude: 127.0, phone: null, operatingHours: null, imageUrl: null, rating: 0, reviewCount: 0,
       maxWeightLimitKg: null, allowedSizes: ['SMALL', 'MEDIUM', 'LARGE'], distanceKm: null,
     };
-    const unknownPlace = { ...verifiedPlace, id: 'unknown', name: '크기 정보 없는 장소', allowedSizes: null };
+    const unknownPlace = { ...verifiedPlace, id: 'unknown', name: '크기 정보 없는 장소', allowedSizes: null, visitorSizeConfirmed: true };
 
     function loginWithLargePet() {
       const authStore = useAuthStore();
@@ -279,6 +279,9 @@ describe('SearchPage', () => {
       expect(cards[0].textContent).not.toContain('크기 조건 확인 필요');
       expect(cards[1].textContent).toContain('크기 정보 없는 장소');
       expect(cards[1].textContent).toContain('크기 조건 확인 필요');
+      // 방문 기록이 있는 미확인 장소에는 공식 정보와 다른 "방문자 확인" (TSK-BE-047)
+      expect(cards[0].textContent).not.toContain('방문자 확인');
+      expect(cards[1].querySelector('[data-testid="visitor-confirmed-badge"]')!.textContent).toContain('방문자 확인: 대형견 다녀감');
       expect(wrapper.find('[data-testid="size-filter-info"]').text()).toContain('대형견 동반이 확인된 곳만 보기');
     });
 

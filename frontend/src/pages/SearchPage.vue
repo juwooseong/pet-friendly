@@ -308,6 +308,15 @@ onMounted(async () => {
             >
               크기 조건 확인 필요
             </span>
+            <!-- 방문자 확인 (TSK-BE-047): 공식 정보가 아니라 다녀온 분들의 기록이라 상세의 방문자 기록과 같은 점선·앰버색 -->
+            <span
+              v-if="place.visitorSizeConfirmed && sizeCategory"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-dashed border-amber-300"
+              data-testid="visitor-confirmed-badge"
+              title="공식 정보는 아니에요. 같이 다녀왔다는 방문자 기록이 있어요."
+            >
+              방문자 확인: {{ sizeLabel(sizeCategory) }} 다녀감
+            </span>
           </div>
           <div class="mt-2 sm:mt-3 flex items-center justify-between gap-2 text-xs text-amber-600">
             <span>★ {{ formatRating(place.rating, place.reviewCount) }}</span>

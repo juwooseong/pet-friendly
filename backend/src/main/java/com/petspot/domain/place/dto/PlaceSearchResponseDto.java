@@ -90,6 +90,10 @@ public class PlaceSearchResponseDto {
             example = "/api/v1/review-images/0123456789abcdef0123456789abcdef_thumb.jpg")
     private String reviewThumbnailUrl;
 
+    @Schema(description = "방문자 확인: 검색에서 고른 크기(sizeCategory)의 공식 정보가 없는 장소(allowedSizes=null)에 "
+            + "그 크기의 같이 다녀왔어요 기록이 있음. 공식 정보와 섞지 않는 별도 표시라 '확인된 곳만 보기'에는 들지 않는다 (TSK-BE-047)", example = "false")
+    private boolean visitorSizeConfirmed;
+
     @Schema(description = "방문자 기록 (같이 다녀왔어요 집계, 상세 조회에서만. 목록에서는 null, TSK-BE-044)", nullable = true)
     private PlaceVisitSummaryDto visitSummary;
 
@@ -145,6 +149,11 @@ public class PlaceSearchResponseDto {
     public void useReviewPhoto(String imageUrl, String thumbnailUrl) {
         this.reviewImageUrl = imageUrl;
         this.reviewThumbnailUrl = thumbnailUrl;
+    }
+
+    /** 검색 목록의 "방문자 확인" 표시 (TSK-BE-047) */
+    public void markVisitorSizeConfirmed() {
+        this.visitorSizeConfirmed = true;
     }
 
     /** 상세 화면의 방문자 기록 (TSK-BE-044) */
