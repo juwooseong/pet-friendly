@@ -722,6 +722,14 @@ onMounted(async () => {
           <span>카카오맵 길찾기</span>
         </a>
       </div>
+
+      <!-- 정보 수정 제보 (TSK-FE-043). 로그인하지 않았으면 라우터가 로그인 화면으로 보낸 뒤 돌아온다 -->
+      <p class="pt-2 text-xs text-stone-500 flex items-center gap-1.5" data-testid="report-link">
+        <span>정보가 다른가요?</span>
+        <router-link :to="{ name: 'PlaceReport', params: { id: placeId } }" class="font-bold text-amber-600 hover:underline">
+          제보하기
+        </router-link>
+      </p>
     </div>
 
     <!-- 근처 동물병원 가까운 3곳 (TSK-FE-039) -->
