@@ -17,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -30,6 +31,14 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
+
+    /**
+     * 프런트 주소 (운영: https://petspot.duckdns.org). CORS 허용 출처에 더한다.
+     * 운영은 Caddy(https) → nginx(http) → API라 API가 요청을 http로 보므로, 같은 주소의 POST(로그인 등)도
+     * Origin이 달라 보여 CORS 검사를 받는다. 허용 목록에 없으면 403 "Invalid CORS request".
+     */
+    @Value("${app.frontend-base-url:http://localhost:3000}")
+    private String frontendBaseUrl;
 
     /*
     @Bean
@@ -97,11 +106,12 @@ public class SecurityConfig {
 
         // 프론트엔드 개발 서버 주소 허용
         // localtest.me:3000은 Kakao Maps JavaScript SDK 도메인 등록(로컬 개발용)에 맞춰 접속하는 주소
-        configuration.setAllowedOrigins(List.of(
+        configuration.setAllowedOrigins(java.util.stream.Stream.of(
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
-                "http://localtest.me:3000"
-        ));
+                "http://localtest.me:3000",
+                frontendBaseUrl.replaceAll("/+$", "")
+        ).distinct().toList());
         // 모든 HTTP 메서드 허용 (GET, POST, PUT, PATCH, DELETE, OPTIONS 등)
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         // 모든 헤더 허용
