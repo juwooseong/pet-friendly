@@ -89,6 +89,19 @@ const routes: Array<RouteRecordRaw> = [
     meta: { layout: 'main', requiresAuth: true },
   },
   {
+    // 정보 수정 제보 (TSK-FE-043)
+    path: '/place/:id/report',
+    name: 'PlaceReport',
+    component: () => import('@/pages/PlaceReportPage.vue'),
+    meta: { layout: 'main', requiresAuth: true },
+  },
+  {
+    path: '/mypage/reports',
+    name: 'MyReports',
+    component: () => import('@/pages/MyReportsPage.vue'),
+    meta: { layout: 'main', requiresAuth: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('@/pages/NotFoundPage.vue'),

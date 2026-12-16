@@ -45,6 +45,7 @@ const fetchMyPage = async () => {
 const goToFavorites = () => router.push({ name: 'Favorites' });
 const goToPets = () => router.push({ name: 'Pets' });
 const goToMyReviews = () => router.push({ name: 'MyReviews' });
+const goToMyReports = () => router.push({ name: 'MyReports' });
 
 /** 닉네임/프로필 이미지 수정 모달 상태 */
 const isEditOpen = ref(false);
@@ -182,7 +183,7 @@ onMounted(async () => {
         />
       </BaseCard>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <BaseCard hoverable @click="goToFavorites">
           <div class="flex items-center gap-2 font-bold text-stone-800">
             <i class="ri-heart-line text-amber-500"></i>
@@ -196,6 +197,13 @@ onMounted(async () => {
             내 리뷰
           </div>
           <p class="text-xs text-stone-500 mt-1">작성한 리뷰를 확인하세요.</p>
+        </BaseCard>
+        <BaseCard hoverable @click="goToMyReports">
+          <div class="flex items-center gap-2 font-bold text-stone-800">
+            <i class="ri-mail-send-line text-amber-500"></i>
+            내 제보
+          </div>
+          <p class="text-xs text-stone-500 mt-1">보낸 제보가 반영됐는지 확인하세요.</p>
         </BaseCard>
         <BaseCard hoverable @click="goToPets">
           <div class="flex items-center gap-2 font-bold text-stone-800">
