@@ -1,0 +1,41 @@
+# PetSpot 모바일 앱 (Expo)
+
+v2.0.0 계획([ROADMAP](../docs/6-project/ROADMAP.md), [ADR-019](../docs/2-architecture/DECISIONS.md))의 안드로이드 앱. Expo SDK 58, Expo Router, TypeScript. 백엔드 REST API를 그대로 쓴다.
+
+## 실행 (OCI 서버 code-server + 휴대폰 Expo Go)
+
+```bash
+cd mobile
+npm install
+npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름으로 알림
+```
+
+휴대폰(같은 Tailscale에 연결)에서 **Expo Go** → "Enter URL manually" → `exp://main-arm-01.tailac7a37.ts.net:8081`.
+코드를 저장하면 휴대폰 화면이 바로 바뀐다. 처음 번들은 서버에서 30초쯤 걸린다.
+
+- 연결이 안 되면 터널: `npx expo login` 후 `npx expo start --go --tunnel` (Expo 계정 필요).
+- 집 PC 등 같은 네트워크에서는 `npm start`.
+
+## API 주소
+
+| 언제 | 파일 | 주소 |
+|---|---|---|
+| `expo start` (개발) | `.env.development` | 개발 서버 `https://main-arm-01.tailac7a37.ts.net:8443/api/v1` (개발 DB) |
+| 배포 빌드 (EAS, `expo export`) | `.env.production` | 운영 `https://petspot.duckdns.org/api/v1` |
+
+`EXPO_PUBLIC_` 값은 번들에 그대로 박히므로 비밀 값을 넣지 않는다. 내 기기만 다른 주소로 시험하려면 `.env.development.local`(git 제외).
+
+## 검사
+
+```bash
+npm run typecheck   # tsc
+npm run lint        # expo lint
+npm test            # Jest (jest-expo), 테스트는 __tests__/*-test.ts(x)
+```
+
+## 규칙
+
+- 패키지는 `npx expo install <패키지>`로 넣는다 (SDK와 맞는 버전).
+- 개발은 Expo Go로 하므로 **Expo Go에 들어 있는 모듈만** 쓴다 (ADR-019). 맞춤 네이티브 모듈이 필요하면 먼저 정한다.
+- 화면은 `src/app/`(Expo Router), 나머지 코드는 `src/` 아래. 색은 `src/theme/colors.ts`(웹과 같은 값).
+- Expo API는 SDK마다 바뀐다: 코드를 쓰기 전에 그 SDK 문서를 확인한다 (`AGENTS.md`).
