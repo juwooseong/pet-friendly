@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **2026-12-16**: **`TSK-APP-001` 모바일 앱 시작** (ADR-019) — `mobile/`: Expo SDK 58, Expo Router, TypeScript. 아래 탭 4개(홈·탐색·지도·마이, 홈은 서버 연결 확인용 장소 수), API 클라이언트(`data`만 돌려주고 실패는 `ApiError`, 토큰 연결 자리), 웹과 같은 색. API 주소는 `.env.development`(Tailscale 개발 서버)·`.env.production`(운영). Jest 7개, `expo lint`, CI에 모바일 작업 추가. 실행은 `npm run start:tailscale` → 휴대폰 Expo Go (`mobile/README.md`).
+
 - **2026-12-16**: **`TSK-BE-048` 갱신 토큰** (ADR-019) — 로그인·비밀번호 변경 응답에 `refreshToken`(30일, `REFRESH_TOKEN_TTL_DAYS`)·`refreshExpiresIn`, `POST /auth/refresh`(쓸 때마다 새로 발급, 로그인과 같은 응답), `POST /auth/logout`(그 기기 것만 폐기). DB에는 SHA-256 해시만(V21 `refresh_tokens`). 교체된 토큰이 다시 오면 탈취로 보고 그 회원의 갱신 토큰 전체 폐기(로그아웃한 토큰은 401만). 비밀번호 변경·재설정·탈퇴 뒤에는 쓸 수 없음(`token_version`). 오류 `AUTH_007`(401). 웹은 그대로(받아도 쓰지 않음). 실DB 테스트 6개.
 
 - **2026-12-16**: **v2.0.0 계획 — 모바일 앱** (ADR-019) — Expo(React Native)로 `mobile/`에 안드로이드 앱을 먼저 만들고 지금 REST API를 그대로 씀. 갱신 토큰 API(`TSK-BE-048`)부터. 지도는 웹의 앱 전용 지도 페이지를 WebView로, 실행 확인은 휴대폰 Expo Go, 설치 파일은 EAS Build. 기존 v2.0.0 고도화(AI 추천·Redis·검색엔진·모니터링)는 v2.1.0 이후 후보로.
