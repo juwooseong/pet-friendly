@@ -52,6 +52,16 @@ public interface PlaceRepository extends JpaRepository<Place, UUID>, PlaceReposi
     java.util.List<Place> findRecentPlaces(org.springframework.data.domain.Pageable pageable);
 
     /**
+     * 사이트맵에 넣을 장소 (SEO). 홈·"전체" 검색과 같은 기준: 숨긴 장소와 동물병원·미용은 뺀다 (TSK-DATA-012, TSK-BE-041).
+     */
+    @org.springframework.data.jpa.repository.Query("""
+            select new com.petspot.domain.place.dto.PlaceSitemapEntry(p.id, p.updatedAt) from Place p
+            where p.hiddenAt is null and p.category not in ('HOSPITAL', 'SALON')
+            order by p.createdAt, p.id
+            """)
+    java.util.List<com.petspot.domain.place.dto.PlaceSitemapEntry> findSitemapEntries();
+
+    /**
      * TourAPI 반려동물 정책(detailPetTour2)을 아직 조회하지 않은 공공데이터 장소 (TSK-DATA-010).
      * 조회 시각이 없는 장소만 대상이라 배치를 여러 날에 나눠 실행해도 이어서 처리된다.
      *
