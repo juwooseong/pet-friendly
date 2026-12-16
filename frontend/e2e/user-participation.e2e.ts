@@ -118,7 +118,7 @@ test('동반 조건 제보를 관리자가 승인하면 상세에 반영되고 �
   await page.getByTestId('admin-nav').first().click();
   await expect(page).toHaveURL(/\/admin\/reports$/);
   const card = page.getByTestId('admin-report').filter({ hasText: description });
-  await expect(card.getByTestId('admin-report-compare')).toContainText('대형견');
+  await expect(card.getByTestId('admin-report-compare')).toContainText('소형·중형·대형');
   await card.getByRole('button', { name: '그대로 승인' }).click();
   await expect(page.getByTestId('admin-report').filter({ hasText: description })).toHaveCount(0);
 
