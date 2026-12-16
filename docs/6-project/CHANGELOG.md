@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **2026-12-16**: **v2.0.0 계획 — 모바일 앱** (ADR-019) — Expo(React Native)로 `mobile/`에 안드로이드 앱을 먼저 만들고 지금 REST API를 그대로 씀. 갱신 토큰 API(`TSK-BE-048`)부터. 지도는 웹의 앱 전용 지도 페이지를 WebView로, 실행 확인은 휴대폰 Expo Go, 설치 파일은 EAS Build. 기존 v2.0.0 고도화(AI 추천·Redis·검색엔진·모니터링)는 v2.1.0 이후 후보로.
+
 - **2026-12-16**: **운영 로그인 403 수정** — 운영은 Caddy(https) → nginx(http) → API라 API가 같은 주소의 POST도 다른 출처로 보고 "Invalid CORS request"(403)로 막음(로그인·회원가입 등, GET은 Origin이 없어 정상). 프런트 주소 `app.frontend-base-url`을 CORS 허용 출처에 더함. 상세 휴대폰 헤더에서 평점이 넘치던 문제도 수정. 회귀 테스트 `CorsOriginIntegrationTest`.
 
 ## [v1.3.0] — 2026-12-16
