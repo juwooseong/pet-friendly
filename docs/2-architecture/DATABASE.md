@@ -46,6 +46,7 @@
 | V15 | 사진 주소 https 변환, 빈 값 정리, 상세 사진으로 대표 사진 채움 | `TSK-DATA-013` |
 | V16 | 장소 출처 `data_source` (기존 공공데이터 장소는 `TOURAPI`) | `TSK-DATA-016`, ADR-016 |
 | V17 | 쓰지 않는 `place_reviews` 테이블 삭제 | 기술 부채 정리 |
+| V18 | reviews 같이 다녀왔어요 기록 (`visit_pet_size`·`visit_pet_weight_kg`·`visit_indoor`, 셋이 함께 있거나 함께 없음) | `TSK-BE-044`, ADR-018 |
 
 ## 4. 규칙
 

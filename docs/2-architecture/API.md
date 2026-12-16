@@ -26,7 +26,7 @@
 | 메서드 | 경로 | 로그인 | 설명 |
 |---|---|---|---|
 | GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지. 응답에 `dataSource`(TOURAPI·KCISA·MOIS)·`sourceUpdatedAt`(정보 기준 시각), 공식 사진(`imageUrl`)이 없으면 최신 리뷰 사진 `reviewImageUrl`·`reviewThumbnailUrl`(상세·대시보드·즐겨찾기도 같음). 카테고리 없으면 동물병원(`HOSPITAL`)·미용(`SALON`)은 빼고 쇼핑을 뒤로. `HOSPITAL`·`SALON`을 고르면 크기·체중 조건은 적용하지 않음(`TSK-BE-041`). 평점순이면 같은 평점 안에서 사진(리뷰 사진 포함) 있는 장소 먼저 |
-| GET | `/{placeId}` | - | 장소 상세. 처음 열면 TourAPI에서 소개·운영시간·사진을 받아 저장 |
+| GET | `/{placeId}` | - | 장소 상세. 처음 열면 TourAPI에서 소개·운영시간·사진을 받아 저장. `visitSummary`: 같이 다녀왔어요 집계(`count`, `sizeCounts` SMALL·MEDIUM·LARGE, `indoorYes`·`indoorNo`, `maxWeightKg`), 삭제한 리뷰는 빠짐. 목록에서는 null (`TSK-BE-044`) |
 | GET | `/{placeId}/reviews` | - | 장소 리뷰 목록 |
 
 ## 대시보드·회원
@@ -65,8 +65,8 @@
 ## 리뷰
 | 메서드 | 경로 | 로그인 | 설명 |
 |---|---|---|---|
-| POST | `/api/v1/reviews` | 필요 | 작성 (장소당 1개, 장소 평점 갱신) |
-| PUT | `/api/v1/reviews/{reviewId}` | 필요 | 수정 (`imageUrl` 빈 문자열이면 사진 삭제) |
+| POST | `/api/v1/reviews` | 필요 | 작성 (장소당 1개, 장소 평점 갱신). 선택 `visit: {petId, indoor}` — 내 반려동물의 지금 크기·체중을 저장, `indoor`(YES·NO·UNKNOWN) 생략은 UNKNOWN. 남의 반려동물이면 404 `PET_001`. 리뷰 응답에 `visit: {petSize, petWeightKg, indoor}` |
+| PUT | `/api/v1/reviews/{reviewId}` | 필요 | 수정 (`imageUrl` 빈 문자열이면 사진 삭제). `visit`을 주면 새로 저장, 생략하면 그대로, `removeVisit: true`면 지움(둘을 함께 주면 400) |
 | DELETE | `/api/v1/reviews/{reviewId}` | 필요 | 삭제 (소프트 삭제) |
 | GET | `/api/v1/users/me/reviews` | 필요 | 내 리뷰 목록 |
 | POST | `/api/v1/review-images` | 필요 | 리뷰 사진 올리기 (multipart `file`, JPG·PNG 10MB 이하) → `imageUrl`, `thumbnailUrl` |

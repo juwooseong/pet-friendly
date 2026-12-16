@@ -54,6 +54,7 @@ erDiagram
 | rating | 1~5 |
 | content | 본문 |
 | imageUrl | 이 서버에 올린 사진 1장만 허용. 썸네일 주소는 파일 이름 규칙으로 계산 |
+| visit | "같이 다녀왔어요" 기록 (선택, `TSK-BE-044`): 함께 간 반려동물의 크기·체중(기록한 때의 값)과 실내 함께 들어감(YES·NO·UNKNOWN). 내 반려동물만 고를 수 있다. 장소의 정책 칸은 바꾸지 않고 상세에서 "방문자 기록"으로 따로 모은다(ADR-018) |
 | deleted | 소프트 삭제 |
 
 ### PasswordResetToken

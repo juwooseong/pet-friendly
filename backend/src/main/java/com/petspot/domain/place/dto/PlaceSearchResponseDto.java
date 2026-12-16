@@ -90,6 +90,9 @@ public class PlaceSearchResponseDto {
             example = "/api/v1/review-images/0123456789abcdef0123456789abcdef_thumb.jpg")
     private String reviewThumbnailUrl;
 
+    @Schema(description = "방문자 기록 (같이 다녀왔어요 집계, 상세 조회에서만. 목록에서는 null, TSK-BE-044)", nullable = true)
+    private PlaceVisitSummaryDto visitSummary;
+
     /** 설명(description) 없이 생성 - 기존 호출부 호환용 */
     public PlaceSearchResponseDto(UUID id, String publicDataId, String name, String category,
                                   String categoryName, String address, Double latitude,
@@ -142,5 +145,10 @@ public class PlaceSearchResponseDto {
     public void useReviewPhoto(String imageUrl, String thumbnailUrl) {
         this.reviewImageUrl = imageUrl;
         this.reviewThumbnailUrl = thumbnailUrl;
+    }
+
+    /** 상세 화면의 방문자 기록 (TSK-BE-044) */
+    public void useVisitSummary(PlaceVisitSummaryDto visitSummary) {
+        this.visitSummary = visitSummary;
     }
 }
