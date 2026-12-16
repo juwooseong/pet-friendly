@@ -24,6 +24,8 @@ public enum ErrorCode {
     INVALID_PASSWORD_RESET_TOKEN("AUTH_005", HttpStatus.BAD_REQUEST, "비밀번호 재설정 링크가 만료되었거나 이미 사용되었습니다. 비밀번호 찾기를 다시 요청해주세요."),
     // 관리자 API를 일반 회원이 부름 (TSK-BE-046)
     ADMIN_ONLY("AUTH_006", HttpStatus.FORBIDDEN, "관리자만 쓸 수 있습니다."),
+    // 갱신 토큰이 없거나 만료·폐기, 비밀번호 변경·탈퇴로 쓸 수 없음 (TSK-BE-048)
+    INVALID_REFRESH_TOKEN("AUTH_007", HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해주세요."),
 
     // ===== 회원 (USER) =====
     USER_NOT_FOUND("USER_001", HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),

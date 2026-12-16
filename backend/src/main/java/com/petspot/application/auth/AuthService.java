@@ -37,6 +37,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final RefreshTokenService refreshTokenService;
 
     /**
      * 회원가입 비즈니스 로직 수행
@@ -104,9 +105,9 @@ public class AuthService {
      * 로그인 인증 처리 및 JWT 토큰 발급
      *
      * @param request 로그인 요청 DTO (email, password)
-     * @return JWT Access Token 응답 DTO
+     * @return JWT Access Token·갱신 토큰 응답 DTO
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public UserLoginResponseDto login(UserLoginRequestDto request) {
         log.info("[AUTH LOGIN] Login attempt for email: {}", request.getEmail());
 
@@ -129,16 +130,37 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
 
-        // 4. JWT Access Token 발급
-        String accessToken = issueAccessToken(user);
+        // 4. JWT Access Token + 갱신 토큰 발급 (TSK-BE-048)
+        UserLoginResponseDto response = tokenResponse(user, refreshTokenService.issue(user));
 
         log.info("[AUTH LOGIN SUCCESS] JWT Token generated for userId: {}", user.getId());
 
         // 5. Response DTO 반환 (임시 비밀번호 로그인인 경우 강제 비밀번호 변경 필요 여부 및 사용자 정보 포함)
+        return response;
+    }
+
+    /**
+     * 갱신 토큰으로 새 액세스 토큰과 새 갱신 토큰을 발급한다 (TSK-BE-048). 쓴 갱신 토큰은 폐기된다.
+     * 응답 모양은 로그인과 같다.
+     */
+    public UserLoginResponseDto refresh(String refreshToken) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
+        log.info("[AUTH REFRESH SUCCESS] Tokens rotated for userId: {}", rotation.user().getId());
+        return tokenResponse(rotation.user(), rotation.refreshToken());
+    }
+
+    /** 로그아웃: 이 기기의 갱신 토큰을 폐기한다. 액세스 토큰은 만료될 때까지 남으므로 클라이언트가 지운다 */
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private UserLoginResponseDto tokenResponse(User user, RefreshTokenService.Issued refresh) {
         return UserLoginResponseDto.builder()
-                .accessToken(accessToken)
+                .accessToken(issueAccessToken(user))
                 .tokenType("Bearer")
                 .expiresIn(jwtTokenProvider.getExpirationMs() / 1000)
+                .refreshToken(refresh.token())
+                .refreshExpiresIn(refresh.expiresInSeconds())
                 .requiresPasswordChange(user.isPasswordChangeRequired())
                 .user(UserLoginResponseDto.UserSummaryDto.from(user))
                 .build();
@@ -193,7 +215,11 @@ public class AuthService {
 
         log.info("[AUTH CHANGE PASSWORD SUCCESS] Password changed for userId: {}", userId);
 
-        return new ChangePasswordResponseDto(issueAccessToken(user), "Bearer", jwtTokenProvider.getExpirationMs() / 1000);
+        String accessToken = issueAccessToken(user);
+        // 토큰 버전이 올라 이전 갱신 토큰은 쓸 수 없으므로, 이 기기에는 새 갱신 토큰도 준다 (TSK-BE-048)
+        RefreshTokenService.Issued refresh = refreshTokenService.issue(user);
+        return new ChangePasswordResponseDto(accessToken, "Bearer", jwtTokenProvider.getExpirationMs() / 1000,
+                refresh.token(), refresh.expiresInSeconds());
     }
 
     private String issueAccessToken(User user) {

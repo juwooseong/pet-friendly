@@ -8,6 +8,7 @@ import com.petspot.domain.user.repository.PasswordResetTokenRepository;
 import com.petspot.domain.user.repository.UserRepository;
 import com.petspot.global.error.exception.InvalidPasswordResetTokenException;
 import com.petspot.infrastructure.email.EmailSender;
+import com.petspot.global.util.SecureTokens;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,14 +17,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.ZonedDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 
 /**
@@ -47,7 +42,6 @@ public class PasswordResetService {
     private final EmailSender emailSender;
     private final TransactionTemplate transactionTemplate;
     private final String frontendBaseUrl;
-    private final SecureRandom secureRandom = new SecureRandom();
 
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
@@ -122,18 +116,11 @@ public class PasswordResetService {
     }
 
     private String newRawToken() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        secureRandom.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return SecureTokens.newToken(TOKEN_BYTES);
     }
 
     static String sha256(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
+        return SecureTokens.sha256(value);
     }
 
     private record ResetMail(String email, String link) {

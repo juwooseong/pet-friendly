@@ -4,6 +4,7 @@ import com.petspot.api.auth.dto.AvailabilityResponseDto;
 import com.petspot.api.auth.dto.ChangePasswordRequestDto;
 import com.petspot.api.auth.dto.ChangePasswordResponseDto;
 import com.petspot.api.auth.dto.FindIdRequestDto;
+import com.petspot.api.auth.dto.RefreshTokenRequestDto;
 import com.petspot.api.auth.dto.FindIdResponseDto;
 import com.petspot.api.auth.dto.FindPasswordRequestDto;
 import com.petspot.api.auth.dto.ResetPasswordRequestDto;
@@ -123,6 +124,39 @@ public class AuthController {
         UserLoginResponseDto result = authService.login(request);
 
         return ResponseEntity.ok(ApiResponse.success(result));
+    }
+
+    @Operation(
+            summary = "토큰 갱신",
+            description = "로그인·갱신 응답의 갱신 토큰으로 새 액세스 토큰과 새 갱신 토큰을 받습니다(응답은 로그인과 같음). "
+                    + "쓴 갱신 토큰은 폐기되므로 응답의 새 갱신 토큰을 저장하세요. 같은 갱신 토큰을 두 번 쓰면 탈취로 보고 "
+                    + "이 계정의 갱신 토큰을 모두 폐기하니, 갱신 요청은 한 번에 하나씩 보내세요. "
+                    + "만료·폐기되었거나 비밀번호를 바꾼 뒤면 401(AUTH_007) — 다시 로그인합니다."
+    )
+    @PostMapping("/refresh")
+    @ApiErrorCodes({ErrorCode.INVALID_REFRESH_TOKEN})
+    public ResponseEntity<ApiResponse<UserLoginResponseDto>> refresh(
+            @Valid @RequestBody RefreshTokenRequestDto request) {
+
+        log.info("POST /api/v1/auth/refresh called");
+
+        return ResponseEntity.ok(ApiResponse.success(authService.refresh(request.refreshToken())));
+    }
+
+    @Operation(
+            summary = "로그아웃",
+            description = "이 기기의 갱신 토큰을 폐기합니다. 없거나 이미 폐기된 토큰이어도 성공으로 응답합니다. "
+                    + "액세스 토큰은 서버에 저장하지 않으므로 클라이언트가 지웁니다."
+    )
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @Valid @RequestBody RefreshTokenRequestDto request) {
+
+        log.info("POST /api/v1/auth/logout called");
+
+        authService.logout(request.refreshToken());
+
+        return ResponseEntity.ok(ApiResponse.success(null));
     }
 
     @Operation(
