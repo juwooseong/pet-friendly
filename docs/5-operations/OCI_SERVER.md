@@ -89,6 +89,7 @@ Host oci-code
 | 설정 | `~/.config/code-server/config.yaml` (권한 600): `bind-addr: 127.0.0.1:8080`, `auth: password` |
 | 작업 폴더 | `~/dev/pet-friendly` (운영용 `~/pet-friendly`와 따로 clone. **운영 폴더는 편집하지 않는다**) |
 | 확장 | Open VSX 마켓플레이스 (MS 마켓플레이스 전용 확장은 없음) |
+| 공통 설정 | `~/.local/share/code-server/User/settings.json` (서버에 있어 모든 기기 공통): Restricted Mode 끔(`security.workspace.trust.enabled: false`, 신뢰 여부가 브라우저마다 따로라 새 기기마다 확장이 꺼짐), 내장 Copilot 채팅 숨김, Claude Code는 사이드바. 화면 배치·열린 파일은 브라우저마다 따로 저장된다 |
 | git | 사용자 정보는 로컬 PC와 같음 (`git config --global`). `~/dev/pet-friendly`의 origin은 SSH(`git@github.com:juwooseong/pet-friendly.git`)라 push 가능. 운영 `~/pet-friendly`는 HTTPS 그대로라 pull만 된다 |
 | GitHub 키 | `~/.ssh/github_main_arm_01` (ed25519, 서버에서 생성, 서버 밖으로 복사하지 않음). 저장소 **Deploy key(쓰기 허용)** 로 등록해 이 저장소에만 쓸 수 있다. 서버를 잃으면 GitHub에서 이 키를 지운다 |
 | Claude Code | CLI `~/.local/bin/claude` (공식 설치 스크립트, 자동 업데이트) + code-server 확장 `anthropic.claude-code` (Open VSX). 사용자의 claude.ai 계정으로 로그인 |
