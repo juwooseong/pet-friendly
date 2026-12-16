@@ -89,6 +89,8 @@ Host oci-code
 | 설정 | `~/.config/code-server/config.yaml` (권한 600): `bind-addr: 127.0.0.1:8080`, `auth: password` |
 | 작업 폴더 | `~/dev/pet-friendly` (운영용 `~/pet-friendly`와 따로 clone. **운영 폴더는 편집하지 않는다**) |
 | 확장 | Open VSX 마켓플레이스 (MS 마켓플레이스 전용 확장은 없음) |
+| git | 사용자 정보는 로컬 PC와 같음 (`git config --global`). `~/dev/pet-friendly`의 origin은 SSH(`git@github.com:juwooseong/pet-friendly.git`)라 push 가능. 운영 `~/pet-friendly`는 HTTPS 그대로라 pull만 된다 |
+| GitHub 키 | `~/.ssh/github_main_arm_01` (ed25519, 서버에서 생성, 서버 밖으로 복사하지 않음). 저장소 **Deploy key(쓰기 허용)** 로 등록해 이 저장소에만 쓸 수 있다. 서버를 잃으면 GitHub에서 이 키를 지운다 |
 
 - **서버 밖으로 포트를 열지 않는다.** 8080은 `127.0.0.1`에만 묶여 있어 SSH 터널이나 Tailscale로만 접속된다. `ubuntu`는 docker 그룹이라 사실상 root이고 운영 `.env`가 같은 서버에 있으므로, 공개 도메인·보안 목록에 8080을 추가하지 않는다.
 - 로컬 포트를 18080으로 한 것은 로컬 개발 API가 8080을 쓰기 때문.
