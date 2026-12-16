@@ -11,6 +11,7 @@ import { useFavoriteStore } from '@/stores/favoriteStore';
 import type { Review, ReviewImageUpload, VisitIndoor } from '@/types/review';
 import { usePetStore } from '@/stores/petStore';
 import { reviewVisitChips, visitDetailParts, visitSizeText } from '@/utils/visit';
+import { sharePlace } from '@/utils/kakaoShare';
 import { reviewImageProblem, shrinkReviewImage } from '@/utils/reviewImage';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
@@ -202,6 +203,27 @@ const isFavorited = computed(() => authStore.isAuthenticated && favoriteStore.is
 const favoriteActionLoading = ref(false);
 const favoriteErrorMessage = ref('');
 
+/** 카카오톡 공유 (TSK-FE-045). 카카오 공유를 못 쓰면 기기 공유 창이나 링크 복사로 대신하고 결과를 짧게 알린다 */
+const shareNotice = ref('');
+const sharing = ref(false);
+let shareNoticeTimer: ReturnType<typeof setTimeout> | undefined;
+const shareThisPlace = async () => {
+  if (!place.value || sharing.value) return;
+  sharing.value = true;
+  try {
+    const result = await sharePlace(place.value);
+    const message =
+      result === 'copied' ? '링크를 복사했어요. 원하는 곳에 붙여 넣어 주세요.'
+      : result === 'failed' ? '공유하지 못했어요. 주소창의 링크를 복사해 주세요.'
+      : '';
+    shareNotice.value = message;
+    clearTimeout(shareNoticeTimer);
+    if (message) shareNoticeTimer = setTimeout(() => (shareNotice.value = ''), 4000);
+  } finally {
+    sharing.value = false;
+  }
+};
+
 const sizeLabel = (size: string): string => {
   if (size === 'SMALL') return '소형견';
   if (size === 'MEDIUM') return '중형견';
@@ -314,7 +336,10 @@ const onReviewImageChange = (event: Event) => {
   newImageFile.value = file;
   newImagePreview.value = URL.createObjectURL(file);
 };
-onBeforeUnmount(clearNewImage);
+onBeforeUnmount(() => {
+  clearNewImage();
+  clearTimeout(shareNoticeTimer);
+});
 
 /**
  * 같이 다녀왔어요 (TSK-FE-042): 반려동물을 등록한 회원만 보인다. 켜면 대표 반려동물이 먼저 골라져 있고,
@@ -526,6 +551,18 @@ onMounted(async () => {
           <p class="text-stone-500 text-sm mt-1">{{ place.address }}</p>
         </div>
         <div class="flex flex-row-reverse items-center justify-between gap-2 shrink-0 sm:flex-col sm:items-end sm:justify-start">
+          <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="share-button"
+            aria-label="카카오톡으로 공유"
+            @click="shareThisPlace"
+            :disabled="sharing"
+            class="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-sm font-bold border whitespace-nowrap transition bg-yellow-50 border-yellow-200 text-stone-700 hover:bg-yellow-100 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i class="ri-kakao-talk-fill text-stone-800" aria-hidden="true"></i>
+            <span>공유</span>
+          </button>
           <button
             type="button"
             data-testid="favorite-button"
@@ -548,6 +585,7 @@ onMounted(async () => {
             ></i>
             <span>{{ isFavorited ? '즐겨찾기됨' : '즐겨찾기' }}</span>
           </button>
+          </div>
           <div class="text-amber-500 font-extrabold text-xl sm:text-2xl sm:text-right flex items-baseline gap-2 sm:block">
             <div class="whitespace-nowrap">★ {{ formatRating(place.rating, place.reviewCount) }}</div>
             <div class="text-stone-400 text-xs font-normal sm:mt-0.5 whitespace-nowrap">리뷰 {{ place.reviewCount }}개</div>
@@ -556,6 +594,9 @@ onMounted(async () => {
       </div>
 
       <ErrorMessage v-if="favoriteErrorMessage" :message="favoriteErrorMessage" />
+      <p v-if="shareNotice" class="text-sm font-semibold text-stone-600 p-3 rounded-2xl bg-stone-50 border border-stone-100" role="status" data-testid="share-notice">
+        {{ shareNotice }}
+      </p>
 
       <!-- 동물병원·미용: 동반 조건 대신 진료(영업) 시간·쉬는 날·전화 (TSK-FE-039, TSK-DATA-019) -->
       <div v-if="isServicePlace" class="pt-4 border-t border-stone-100 space-y-2" data-testid="hospital-info">
