@@ -550,8 +550,9 @@ onMounted(async () => {
           <h1 class="text-2xl sm:text-3xl font-extrabold text-stone-800 mt-2">{{ place.name }}</h1>
           <p class="text-stone-500 text-sm mt-1">{{ place.address }}</p>
         </div>
-        <div class="flex flex-row-reverse items-center justify-between gap-2 shrink-0 sm:flex-col sm:items-end sm:justify-start">
-          <div class="flex items-center gap-2">
+        <!-- 휴대폰: 평점 왼쪽·버튼 오른쪽, 한 줄에 안 들어가면 버튼이 다음 줄 오른쪽으로 (평점 없음 + 공유가 넘친 문제) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0 sm:flex-col sm:flex-nowrap sm:items-end sm:justify-start">
+          <div class="flex items-center gap-2 order-2 ml-auto sm:order-1 sm:ml-0">
           <button
             type="button"
             data-testid="share-button"
@@ -586,7 +587,7 @@ onMounted(async () => {
             <span>{{ isFavorited ? '즐겨찾기됨' : '즐겨찾기' }}</span>
           </button>
           </div>
-          <div class="text-amber-500 font-extrabold text-xl sm:text-2xl sm:text-right flex items-baseline gap-2 sm:block">
+          <div class="order-1 sm:order-2 text-amber-500 font-extrabold text-xl sm:text-2xl sm:text-right flex items-baseline gap-2 sm:block">
             <div class="whitespace-nowrap">★ {{ formatRating(place.rating, place.reviewCount) }}</div>
             <div class="text-stone-400 text-xs font-normal sm:mt-0.5 whitespace-nowrap">리뷰 {{ place.reviewCount }}개</div>
           </div>
