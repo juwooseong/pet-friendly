@@ -8,7 +8,9 @@ import { useAuthStore } from '@/stores/authStore';
 import type { ApiResponse, PageResponse } from '@/types/api';
 import type { PlaceGalleryImage, PlaceSearchItem } from '@/types/place';
 import { useFavoriteStore } from '@/stores/favoriteStore';
-import type { Review, ReviewImageUpload } from '@/types/review';
+import type { Review, ReviewImageUpload, VisitIndoor } from '@/types/review';
+import { usePetStore } from '@/stores/petStore';
+import { reviewVisitChips, visitDetailParts, visitSizeText } from '@/utils/visit';
 import { reviewImageProblem, shrinkReviewImage } from '@/utils/reviewImage';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
@@ -314,6 +316,37 @@ const onReviewImageChange = (event: Event) => {
 };
 onBeforeUnmount(clearNewImage);
 
+/**
+ * 같이 다녀왔어요 (TSK-FE-042): 반려동물을 등록한 회원만 보인다. 켜면 대표 반려동물이 먼저 골라져 있고,
+ * 실내는 "모름"이 기본이다. 크기·체중은 서버가 반려동물의 지금 값으로 저장한다.
+ */
+const petStore = usePetStore();
+const visitEnabled = ref(false);
+const visitPetId = ref('');
+const visitIndoor = ref<VisitIndoor>('UNKNOWN');
+const VISIT_INDOOR_OPTIONS: { value: VisitIndoor; label: string }[] = [
+  { value: 'YES', label: '함께 들어갔어요' },
+  { value: 'NO', label: '못 들어갔어요' },
+  { value: 'UNKNOWN', label: '모름' },
+];
+const resetVisit = () => {
+  visitEnabled.value = false;
+  visitPetId.value = petStore.representativePet?.id ?? '';
+  visitIndoor.value = 'UNKNOWN';
+};
+const fetchMyPets = async () => {
+  if (!authStore.isAuthenticated) return;
+  try {
+    await petStore.ensurePets();
+    resetVisit();
+  } catch (err) {
+    console.error('Failed to fetch pets:', err);
+  }
+};
+
+/** 상세 동반 수칙 아래 "방문자 기록" (공식 정보와 따로, 기록이 있을 때만) */
+const visitSummary = computed(() => (place.value?.visitSummary?.count ? place.value.visitSummary : null));
+
 /** 리뷰 목록 사진 크게 보기 - 목록에는 썸네일만, 누르면 원본 */
 const reviewPhoto = ref<Review | null>(null);
 
@@ -368,7 +401,9 @@ const submitReview = async () => {
       rating: newRating.value,
       content: newContent.value.trim(),
       imageUrl,
+      visit: visitEnabled.value && visitPetId.value ? { petId: visitPetId.value, indoor: visitIndoor.value } : undefined,
     });
+    resetVisit();
     newRating.value = 0;
     newContent.value = '';
     clearNewImage();
@@ -383,7 +418,7 @@ const submitReview = async () => {
 
 onMounted(async () => {
   await fetchPlaceDetail();
-  await Promise.all([fetchFavoriteStatus(), fetchReviews(), fetchNearbyHospitals()]);
+  await Promise.all([fetchFavoriteStatus(), fetchReviews(), fetchNearbyHospitals(), fetchMyPets()]);
 });
 </script>
 
@@ -595,6 +630,22 @@ onMounted(async () => {
           <CharacterIllust pose="nabi-face" size="icon" class="shrink-0" />
           <span>{{ policySpeech }}</span>
         </p>
+        <!-- 방문자 기록 (TSK-FE-042, ADR-018): 공식 동반 조건과 다른 색·점선으로 구분한다 -->
+        <div
+          v-if="visitSummary"
+          class="mt-2 p-3 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 space-y-1"
+          data-testid="visit-summary"
+        >
+          <p class="text-xs font-bold text-amber-700 flex items-center gap-1.5">
+            <i class="ri-footprint-line" aria-hidden="true"></i>
+            <span>방문자 기록 {{ visitSummary.count }}건</span>
+          </p>
+          <p class="text-sm font-semibold text-stone-700">{{ visitSizeText(visitSummary) }}</p>
+          <p v-if="visitDetailParts(visitSummary).length > 0" class="text-xs text-stone-600">
+            {{ visitDetailParts(visitSummary).join(' · ') }}
+          </p>
+          <p class="text-[11px] text-stone-400">다녀온 분들이 남긴 기록이에요. 공식 동반 조건은 아니에요.</p>
+        </div>
       </div>
 
       <div v-if="place.description" class="pt-4 border-t border-stone-100 space-y-2" data-testid="place-description">
@@ -779,6 +830,48 @@ onMounted(async () => {
             사진 1장 추가 (선택)
           </label>
         </div>
+        <!-- 같이 다녀왔어요 (반려동물이 없으면 숨김) -->
+        <div v-if="petStore.pets.length > 0" class="space-y-2" data-testid="review-visit-field">
+          <label class="inline-flex items-center gap-2 text-sm font-semibold text-stone-700 cursor-pointer">
+            <input v-model="visitEnabled" type="checkbox" class="w-4 h-4 accent-amber-500" data-testid="review-visit-toggle" />
+            <i class="ri-footprint-line text-amber-600" aria-hidden="true"></i>
+            같이 다녀왔어요
+          </label>
+          <div v-if="visitEnabled" class="pl-6 space-y-2">
+            <div v-if="petStore.pets.length > 1" class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="같이 간 반려동물">
+              <button
+                v-for="pet in petStore.pets"
+                :key="pet.id"
+                type="button"
+                role="radio"
+                :aria-checked="visitPetId === pet.id"
+                class="px-3 py-1 rounded-full text-xs font-bold border transition"
+                :class="visitPetId === pet.id ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-stone-200 text-stone-600 hover:border-amber-300'"
+                @click="visitPetId = pet.id"
+              >
+                {{ pet.name }} · {{ sizeLabel(pet.sizeCategory) }}
+              </button>
+            </div>
+            <p v-else class="text-xs text-stone-600">
+              {{ petStore.pets[0].name }} · {{ sizeLabel(petStore.pets[0].sizeCategory) }} {{ petStore.pets[0].weightKg }}kg
+            </p>
+            <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="실내 출입">
+              <span class="text-xs text-stone-500 mr-1">실내에</span>
+              <button
+                v-for="option in VISIT_INDOOR_OPTIONS"
+                :key="option.value"
+                type="button"
+                role="radio"
+                :aria-checked="visitIndoor === option.value"
+                class="px-3 py-1 rounded-full text-xs font-bold border transition"
+                :class="visitIndoor === option.value ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-stone-200 text-stone-600 hover:border-amber-300'"
+                @click="visitIndoor = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+        </div>
         <ErrorMessage v-if="reviewFormValidationMessage" :message="reviewFormValidationMessage" />
         <ErrorMessage v-if="reviewSubmitErrorMessage" :message="reviewSubmitErrorMessage" />
         <button
@@ -822,6 +915,15 @@ onMounted(async () => {
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-stone-700 text-sm">{{ review.userNickname }}</span>
               <span class="text-amber-500 text-sm font-bold whitespace-nowrap">{{ '★'.repeat(review.rating) }}</span>
+            </div>
+            <div v-if="review.visit" class="flex flex-wrap gap-1" data-testid="review-visit-chips">
+              <span
+                v-for="chip in reviewVisitChips(review.visit)"
+                :key="chip"
+                class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-dashed border-amber-300"
+              >
+                {{ chip }}
+              </span>
             </div>
             <p class="text-stone-600 text-sm whitespace-pre-wrap">{{ review.content }}</p>
             <p class="text-stone-400 text-xs">{{ formatReviewDate(review.createdAt) }}</p>

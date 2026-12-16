@@ -90,6 +90,17 @@ export interface PlaceSearchItem {
   petPolicyDetail?: PetPolicyDetail | null;
   /** 실내 출입 가능 여부. true=가능 확인, false=불가 확인, null=정보 없음 */
   isIndoorAllowed?: boolean | null;
+  /** 방문자 기록: 같이 다녀왔어요 집계. 상세 조회에서만 (TSK-BE-044) */
+  visitSummary?: PlaceVisitSummary | null;
+}
+
+/** 장소 상세의 방문자 기록 (공식 동반 조건과 따로 보여 준다, ADR-018) */
+export interface PlaceVisitSummary {
+  count: number;
+  sizeCounts: Record<SizeCategory, number>;
+  indoorYes: number;
+  indoorNo: number;
+  maxWeightKg: number | null;
 }
 
 /** 장소 검색 요청 쿼리 파라미터 (`PlaceSearchCondition` + Pageable) */
