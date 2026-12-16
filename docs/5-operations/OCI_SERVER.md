@@ -68,10 +68,19 @@ Host oci-code
 
 ### 3-1. code-server (브라우저 VS Code, 2026-12-16)
 
-```bash
-ssh -N oci-code      # 터널을 연 채로 두고
-# 브라우저에서 http://localhost:18080  (비밀번호: .secrets/oci/code-server.env)
-```
+비밀번호: `.secrets/oci/code-server.env`. 두 가지로 접속한다.
+
+| 방법 | 접속 | 필요한 것 |
+|---|---|---|
+| **Tailscale** (어디서나, 휴대폰 포함) | https://main-arm-01.tailac7a37.ts.net | 기기에 Tailscale 앱 + 같은 계정 로그인 |
+| SSH 터널 | `ssh -N oci-code`를 켜 둔 채 http://localhost:18080 | SSH 키 |
+
+**Tailscale** (tailnet `tailac7a37.ts.net`, 계정은 사용자 Gmail):
+- 서버 노드 `main-arm-01`, Tailscale IP `100.108.53.29`. `tailscaled` 서비스로 부팅 시 자동 연결.
+- `tailscale serve --bg --https=443 http://127.0.0.1:8080`으로 code-server를 **tailnet 안에서만** HTTPS로 연다 (인증서 자동). 확인: `tailscale serve status`, 끄기: `sudo tailscale serve --https=443 off`.
+- 관리 콘솔에서 MagicDNS·HTTPS Certificates·Serve를 켰다. **Funnel(인터넷 공개)은 쓰지 않는다.**
+- 공인 443(Caddy, 운영 사이트)과 겹치지 않는다: tailnet으로 들어온 443만 Tailscale이 가로챈다. 다만 서버 안에서 자기 tailnet 주소로 curl하면 Caddy로 가서 실패한다 (시험은 다른 기기에서).
+- 노드 키는 180일마다 만료된다. 끊기면 관리 콘솔 Machines에서 `main-arm-01`의 **Disable key expiry**를 켜 두거나 `sudo tailscale up`으로 다시 로그인.
 
 | 항목 | 값 |
 |---|---|
@@ -81,7 +90,7 @@ ssh -N oci-code      # 터널을 연 채로 두고
 | 작업 폴더 | `~/dev/pet-friendly` (운영용 `~/pet-friendly`와 따로 clone. **운영 폴더는 편집하지 않는다**) |
 | 확장 | Open VSX 마켓플레이스 (MS 마켓플레이스 전용 확장은 없음) |
 
-- **서버 밖으로 포트를 열지 않는다.** 8080은 `127.0.0.1`에만 묶여 있어 SSH 터널로만 접속된다. `ubuntu`는 docker 그룹이라 사실상 root이고 운영 `.env`가 같은 서버에 있으므로, 공개 도메인·보안 목록에 8080을 추가하지 않는다.
+- **서버 밖으로 포트를 열지 않는다.** 8080은 `127.0.0.1`에만 묶여 있어 SSH 터널이나 Tailscale로만 접속된다. `ubuntu`는 docker 그룹이라 사실상 root이고 운영 `.env`가 같은 서버에 있으므로, 공개 도메인·보안 목록에 8080을 추가하지 않는다.
 - 로컬 포트를 18080으로 한 것은 로컬 개발 API가 8080을 쓰기 때문.
 - Java·Node는 설치하지 않았다. 서버에서 빌드·테스트가 필요해지면 그때 설치한다.
 
