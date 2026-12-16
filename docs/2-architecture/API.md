@@ -72,6 +72,14 @@
 | POST | `/api/v1/review-images` | 필요 | 리뷰 사진 올리기 (multipart `file`, JPG·PNG 10MB 이하) → `imageUrl`, `thumbnailUrl` |
 | GET | `/api/v1/review-images/{fileName}` | - | 리뷰 사진 보기 (1년 캐시) |
 
+## 정보 수정 제보 (`TSK-BE-045`, ADR-018)
+관리자가 승인하기 전에는 장소 정보가 바뀌지 않는다.
+
+| 메서드 | 경로 | 인증 | 설명 |
+|---|---|---|---|
+| POST | `/api/v1/places/{placeId}/reports` | 필요 | 제보 → 대기(`PENDING`). `type`: `POLICY`(`policy`: `allowedSizes`·`maxWeightKg`·`indoorAllowed`·`outdoorAllowed`·`leashFreeZone` 중 하나 이상, 빈 허용 크기는 400), `INFO`(`info`: `phone`·`operatingHours` 중 하나 이상), `CLOSED`(값 없음). 종류가 다른 값은 무시. `description` 500자. 동물병원·미용은 `INFO`·`CLOSED`만(400). 같은 장소에 내 대기 제보가 있으면 409 `REPORT_001`, 한국 시간 하루 10건 넘으면 429 `REPORT_002`. `/places/**` 아래지만 로그인 필요 |
+| GET | `/api/v1/users/me/reports` | 필요 | 내 제보 목록 (최신순). `status`: `PENDING`·`APPROVED`·`REJECTED`(`rejectReason`), `proposed`(제보한 값), `placeName` |
+
 ## 공통 오류
 | 상태 | 언제 |
 |---|---|
@@ -79,7 +87,8 @@
 | 401 | 토큰 없음·만료·무효(비밀번호 변경 전 토큰) |
 | 403 | 다른 사람의 반려동물·리뷰, 임시 비밀번호 변경 전 일반 API |
 | 404 | 없는 장소·반려동물·리뷰 |
-| 409 | 이메일·닉네임 중복, 이미 즐겨찾기, 같은 장소에 리뷰 두 번 |
+| 409 | 이메일·닉네임 중복, 이미 즐겨찾기, 같은 장소에 리뷰 두 번, 같은 장소에 대기 중인 제보 |
+| 429 | 제보 하루 10건 초과 (`REPORT_002`) |
 | 413 | 사진 10MB 초과 |
 | 502 | TourAPI 등 외부 API 오류 |
 | 503 | 산책 지수: 기상청·에어코리아를 모두 받지 못함 (`WALK_001`) |

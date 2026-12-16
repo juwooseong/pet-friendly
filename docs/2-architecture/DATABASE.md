@@ -20,6 +20,7 @@
 | `places` | 장소 (공공데이터). `data_source`로 출처 구분: `TOURAPI`·`KCISA`(문화정보원, ID `kcisa:` 접두어)·`MOIS`(행정안전부 인허가 동물병원, ID `mois:` + 관리번호)·NULL(직접 등록) | `idx_places_location` (GIST, 위치 검색), `idx_places_category`, `idx_places_data_source`, `idx_places_pet_policy_pending` (정책 미조회 장소, 부분 인덱스) |
 | `favorites` | 즐겨찾기 | `idx_favorite_user`, `idx_favorite_place` |
 | `reviews` | 리뷰 (소프트 삭제) | `idx_review_place`, `idx_review_user` |
+| `place_reports` | 정보 수정 제보 (대기·승인·거절, 제보 값 jsonb) | `uk_place_reports_pending_user_place` (대기 중 한 사람·장소 1건, 부분 유니크), `(user_id, created_at)`, `(status, created_at)` |
 | `password_reset_tokens` | 비밀번호 재설정 토큰 (해시) | `(user_id, created_at)` |
 | `public_data_sync_state` | 공공데이터 증분 동기화 진행 날짜 | - |
 
@@ -47,6 +48,7 @@
 | V16 | 장소 출처 `data_source` (기존 공공데이터 장소는 `TOURAPI`) | `TSK-DATA-016`, ADR-016 |
 | V17 | 쓰지 않는 `place_reviews` 테이블 삭제 | 기술 부채 정리 |
 | V18 | reviews 같이 다녀왔어요 기록 (`visit_pet_size`·`visit_pet_weight_kg`·`visit_indoor`, 셋이 함께 있거나 함께 없음) | `TSK-BE-044`, ADR-018 |
+| V19 | `place_reports` 정보 수정 제보 | `TSK-BE-045`, ADR-018 |
 
 ## 4. 규칙
 

@@ -14,6 +14,8 @@ erDiagram
     USER ||--o{ PASSWORD_RESET_TOKEN : "요청한다"
     PLACE ||--o{ FAVORITE : ""
     PLACE ||--o{ REVIEW : ""
+    USER ||--o{ PLACE_REPORT : "제보한다"
+    PLACE ||--o{ PLACE_REPORT : ""
 ```
 
 ## 2. 엔티티
@@ -56,6 +58,16 @@ erDiagram
 | imageUrl | 이 서버에 올린 사진 1장만 허용. 썸네일 주소는 파일 이름 규칙으로 계산 |
 | visit | "같이 다녀왔어요" 기록 (선택, `TSK-BE-044`): 함께 간 반려동물의 크기·체중(기록한 때의 값)과 실내 함께 들어감(YES·NO·UNKNOWN). 내 반려동물만 고를 수 있다. 장소의 정책 칸은 바꾸지 않고 상세에서 "방문자 기록"으로 따로 모은다(ADR-018) |
 | deleted | 소프트 삭제 |
+
+### PlaceReport (정보 수정 제보, `TSK-BE-045`)
+| 필드 | 설명 |
+|---|---|
+| type | `POLICY`(동반 조건)·`INFO`(전화·운영시간)·`CLOSED`(폐업·동반 중단) |
+| proposed | 제보한 값 (jsonb, 바꾸자는 칸만) |
+| description | 설명 500자 |
+| status | `PENDING` → 관리자가 `APPROVED`(장소에 반영) 또는 `REJECTED`(사유). 처리자·처리 시각 |
+
+규칙: 승인 전에는 장소를 바꾸지 않는다. 같은 장소에 한 사람의 대기 제보는 1건(부분 유니크 인덱스), 한국 시간 하루 10건. 동물병원·미용은 동반 조건 제보를 받지 않는다.
 
 ### PasswordResetToken
 재설정 링크 토큰. 해시만 저장, 30분, 1회용. 같은 계정 15분 3회 제한.
