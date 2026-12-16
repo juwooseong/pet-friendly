@@ -16,7 +16,8 @@ export default defineConfig({
     // 연결 거부될 수 있어 IPv4 루프백도 명시적으로 포함시킨다.
     host: '127.0.0.1',
     // Kakao 개발자 콘솔 Web 플랫폼 도메인(http://localtest.me:3000)으로 접속해 SDK를 검증할 수 있도록 허용.
-    allowedHosts: ['localtest.me'],
+    // OCI 서버 개발 서버를 Tailscale serve(tailnet 전용 HTTPS, *.ts.net)로 열 때도 허용.
+    allowedHosts: ['localtest.me', '.ts.net'],
     proxy: {
       '/api': {
         // E2E(TSK-QA-002)는 별도 포트의 백엔드로 보내기 위해 환경변수로 바꿀 수 있다.
