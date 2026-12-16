@@ -92,7 +92,8 @@ Host oci-code
 
 - **서버 밖으로 포트를 열지 않는다.** 8080은 `127.0.0.1`에만 묶여 있어 SSH 터널이나 Tailscale로만 접속된다. `ubuntu`는 docker 그룹이라 사실상 root이고 운영 `.env`가 같은 서버에 있으므로, 공개 도메인·보안 목록에 8080을 추가하지 않는다.
 - 로컬 포트를 18080으로 한 것은 로컬 개발 API가 8080을 쓰기 때문.
-- Java·Node는 설치하지 않았다. 서버에서 빌드·테스트가 필요해지면 그때 설치한다.
+- 개발 도구 (2026-12-16): OpenJDK 17 (`openjdk-17-jdk-headless`, Ubuntu 저장소), Node.js 24 + npm (NodeSource 저장소 `setup_24.x`). CI·Dockerfile과 같은 버전. `~/dev/pet-friendly`에서 `./gradlew compileJava`·`npm ci && npm run build` 통과 확인. 자동 보안 업데이트로 같이 갱신된다.
+- 서버에서 백엔드 테스트를 돌릴 때는 운영 DB(`petspot-db`)를 쓰지 않는다. 운영 컨테이너는 포트를 공개하지 않으므로 테스트용 DB가 따로 필요하다.
 
 ## 4. 기본 설정 (2026-12-15)
 
