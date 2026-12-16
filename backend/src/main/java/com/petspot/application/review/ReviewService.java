@@ -3,14 +3,19 @@ package com.petspot.application.review;
 import com.petspot.api.review.dto.ReviewCreateRequestDto;
 import com.petspot.api.review.dto.ReviewResponseDto;
 import com.petspot.api.review.dto.ReviewUpdateRequestDto;
+import com.petspot.api.review.dto.ReviewVisitRequestDto;
+import com.petspot.domain.pet.entity.Pet;
+import com.petspot.domain.pet.repository.PetRepository;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
 import com.petspot.domain.review.entity.Review;
+import com.petspot.domain.review.entity.ReviewVisit;
 import com.petspot.domain.review.repository.ReviewRepository;
 import com.petspot.domain.user.entity.User;
 import com.petspot.domain.user.entity.UserStatus;
 import com.petspot.domain.user.repository.UserRepository;
 import com.petspot.global.error.exception.DuplicateReviewException;
+import com.petspot.global.error.exception.PetNotFoundException;
 import com.petspot.global.error.exception.PlaceNotFoundException;
 import com.petspot.global.error.exception.ReviewAccessDeniedException;
 import com.petspot.global.error.exception.ReviewNotFoundException;
@@ -36,6 +41,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final PlaceRepository placeRepository;
     private final UserRepository userRepository;
+    private final PetRepository petRepository;
 
     /**
      * 신규 리뷰 작성 및 Place 평균 평점/리뷰 수 동기화
@@ -62,6 +68,9 @@ public class ReviewService {
 
         validateImageUrl(request.getImageUrl());
         Review review = Review.create(user, place, request.getRating(), request.getContent(), blankToNull(request.getImageUrl()));
+        if (request.getVisit() != null) {
+            review.recordVisit(toVisit(userId, request.getVisit()));
+        }
         Review savedReview = reviewRepository.save(review);
 
         // Place 집계 정보 동기화
@@ -81,7 +90,16 @@ public class ReviewService {
         Review review = findActiveReviewAndValidateOwner(userId, reviewId);
 
         validateImageUrl(request.getImageUrl());
+        boolean removeVisit = Boolean.TRUE.equals(request.getRemoveVisit());
+        if (removeVisit && request.getVisit() != null) {
+            throw new IllegalArgumentException("같이 다녀왔어요 기록은 바꾸거나 지우거나 하나만 할 수 있습니다.");
+        }
         review.updateReview(request.getRating(), request.getContent(), request.getImageUrl());
+        if (removeVisit) {
+            review.recordVisit(null);
+        } else if (request.getVisit() != null) {
+            review.recordVisit(toVisit(userId, request.getVisit()));
+        }
 
         // Place 집계 정보 동기화
         updatePlaceRatingAndReviewCount(review.getPlace().getId());
@@ -162,6 +180,16 @@ public class ReviewService {
         if (!ReviewImageService.isAllowedImageUrl(imageUrl)) {
             throw new IllegalArgumentException("리뷰 사진 주소가 올바르지 않습니다. 사진을 다시 올려 주세요.");
         }
+    }
+
+    /**
+     * 내 반려동물의 지금 크기·체중으로 방문 기록을 만든다. 남의 반려동물이면 없는 것으로 본다 (TSK-BE-044)
+     */
+    private ReviewVisit toVisit(UUID userId, ReviewVisitRequestDto request) {
+        Pet pet = petRepository.findById(request.getPetId())
+                .filter(p -> p.getOwner().getId().equals(userId))
+                .orElseThrow(() -> new PetNotFoundException());
+        return ReviewVisit.of(pet, request.getIndoor());
     }
 
     private static String blankToNull(String value) {

@@ -45,6 +45,10 @@ public class Review {
     @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
+    /** "같이 다녀왔어요" 기록 (선택, TSK-BE-044). 기록이 없으면 null */
+    @Embedded
+    private ReviewVisit visit;
+
     @Column(name = "deleted", nullable = false)
     private boolean deleted;
 
@@ -100,6 +104,13 @@ public class Review {
         if (imageUrl != null) {
             this.imageUrl = imageUrl.isBlank() ? null : imageUrl;
         }
+    }
+
+    /**
+     * "같이 다녀왔어요" 기록을 남기거나 바꾼다. null이면 기록을 지운다 (TSK-BE-044)
+     */
+    public void recordVisit(ReviewVisit visit) {
+        this.visit = visit;
     }
 
     /**

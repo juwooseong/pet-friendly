@@ -61,6 +61,18 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     List<Object[]> findImageUrlsByPlaceIdsLatestFirst(@Param("placeIds") java.util.Collection<UUID> placeIds);
 
     /**
+     * 장소의 "같이 다녀왔어요" 기록을 크기별로 묶은 [크기, 기록 수, 실내 예 수, 실내 아니오 수, 최대 체중].
+     * 삭제되지 않은 리뷰만 (TSK-BE-044)
+     */
+    @Query("SELECT r.visit.petSize, COUNT(r), "
+            + "SUM(CASE WHEN r.visit.indoor = com.petspot.domain.review.entity.VisitIndoor.YES THEN 1 ELSE 0 END), "
+            + "SUM(CASE WHEN r.visit.indoor = com.petspot.domain.review.entity.VisitIndoor.NO THEN 1 ELSE 0 END), "
+            + "MAX(r.visit.petWeightKg) "
+            + "FROM Review r WHERE r.place.id = :placeId AND r.deleted = false AND r.visit.petSize IS NOT NULL "
+            + "GROUP BY r.visit.petSize")
+    List<Object[]> summarizeVisitsBySize(@Param("placeId") UUID placeId);
+
+    /**
      * 삭제되지 않은 리뷰의 사진 주소 (사진 파일 정리용, TSK-BE-040)
      */
     List<ImageUrlOnly> findByDeletedFalseAndImageUrlIsNotNull();

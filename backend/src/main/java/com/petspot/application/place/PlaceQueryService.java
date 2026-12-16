@@ -3,7 +3,9 @@ package com.petspot.application.place;
 import com.petspot.application.review.ReviewPhotoFallbackService;
 import com.petspot.domain.place.dto.PlaceSearchCondition;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
+import com.petspot.domain.place.dto.PlaceVisitSummaryDto;
 import com.petspot.domain.place.repository.PlaceRepository;
+import com.petspot.domain.review.repository.ReviewRepository;
 import com.petspot.global.dto.PageResponse;
 import com.petspot.global.error.exception.PlaceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class PlaceQueryService {
 
     private final PlaceRepository placeRepository;
     private final ReviewPhotoFallbackService reviewPhotoFallbackService;
+    private final ReviewRepository reviewRepository;
 
     /**
      * 반경 거리 및 복합 조건을 만족하는 장소 목록 검색 (기존 리스트 지원)
@@ -72,6 +75,7 @@ public class PlaceQueryService {
         PlaceSearchResponseDto place = placeRepository.findPlaceDetail(placeId)
                 .orElseThrow(() -> new PlaceNotFoundException());
         fillReviewPhotos(List.of(place));
+        place.useVisitSummary(PlaceVisitSummaryDto.fromSizeRows(reviewRepository.summarizeVisitsBySize(placeId)));
         return place;
     }
 

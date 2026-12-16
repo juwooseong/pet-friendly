@@ -2,6 +2,7 @@ package com.petspot.api.review.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -41,4 +42,8 @@ public class ReviewCreateRequestDto {
     @Size(max = 1000, message = "이미지 URL은 최대 1000자까지 입력 가능합니다.")
     @Schema(description = "리뷰 사진 주소 (선택). POST /api/v1/review-images로 올려 받은 imageUrl만 가능", example = "/api/v1/review-images/3f2a1c4e8b7d4e219a6f1c2b3d4e5f60.jpg")
     private String imageUrl;
+
+    @Valid
+    @Schema(description = "같이 다녀왔어요 기록 (선택, TSK-BE-044)", nullable = true)
+    private ReviewVisitRequestDto visit;
 }

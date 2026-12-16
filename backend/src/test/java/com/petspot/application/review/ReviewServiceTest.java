@@ -3,13 +3,20 @@ package com.petspot.application.review;
 import com.petspot.api.review.dto.ReviewCreateRequestDto;
 import com.petspot.api.review.dto.ReviewResponseDto;
 import com.petspot.api.review.dto.ReviewUpdateRequestDto;
+import com.petspot.api.review.dto.ReviewVisitRequestDto;
+import com.petspot.domain.pet.entity.Pet;
+import com.petspot.domain.pet.entity.PetGender;
+import com.petspot.domain.pet.repository.PetRepository;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
 import com.petspot.domain.review.entity.Review;
+import com.petspot.domain.review.entity.ReviewVisit;
+import com.petspot.domain.review.entity.VisitIndoor;
 import com.petspot.domain.review.repository.ReviewRepository;
 import com.petspot.domain.user.entity.User;
 import com.petspot.domain.user.repository.UserRepository;
 import com.petspot.global.error.exception.DuplicateReviewException;
+import com.petspot.global.error.exception.PetNotFoundException;
 import com.petspot.global.error.exception.ReviewAccessDeniedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +46,9 @@ class ReviewServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private PetRepository petRepository;
 
     @InjectMocks
     private ReviewService reviewService;
@@ -206,5 +216,68 @@ class ReviewServiceTest {
         assertThatThrownBy(() -> reviewService.updateReview(userId, reviewId, ReviewUpdateRequestDto.builder().rating(5).content("수정시도").build()))
                 .isInstanceOf(ReviewAccessDeniedException.class)
                 .hasMessage("해당 리뷰를 수정 또는 삭제할 권한이 없습니다.");
+    }
+
+    @Test
+    @DisplayName("같이 다녀왔어요: 내 반려동물의 지금 크기·체중과 실내 여부를 리뷰에 남기고, 실내를 안 고르면 모름 (TSK-BE-044)")
+    void createReview_WithVisit_SavesPetSnapshot() {
+        UUID userId = mockUser.getId();
+        Pet pet = Pet.create(mockUser, "초코", "보더콜리", PetGender.MALE, null, new BigDecimal("15.5"), true, true, null);
+        given(userRepository.findById(userId)).willReturn(Optional.of(mockUser));
+        given(placeRepository.findById(mockPlace.getId())).willReturn(Optional.of(mockPlace));
+        given(petRepository.findById(pet.getId())).willReturn(Optional.of(pet));
+        given(reviewRepository.save(any(Review.class))).willAnswer(invocation -> invocation.getArgument(0));
+
+        ReviewResponseDto response = reviewService.createReview(userId, ReviewCreateRequestDto.builder()
+                .placeId(mockPlace.getId()).rating(5).content("같이 갔어요")
+                .visit(ReviewVisitRequestDto.builder().petId(pet.getId()).build())
+                .build());
+
+        assertThat(response.getVisit().petSize()).isEqualTo("MEDIUM");
+        assertThat(response.getVisit().petWeightKg()).isEqualByComparingTo("15.5");
+        assertThat(response.getVisit().indoor()).isEqualTo("UNKNOWN");
+    }
+
+    @Test
+    @DisplayName("같이 다녀왔어요: 남의 반려동물이면 반려동물을 찾을 수 없음 (TSK-BE-044)")
+    void createReview_WithOthersPet_ThrowsPetNotFound() {
+        UUID userId = mockUser.getId();
+        Pet othersPet = Pet.create(otherUser, "나비", "코숏", PetGender.FEMALE, null, new BigDecimal("4.0"), false, true, null);
+        given(userRepository.findById(userId)).willReturn(Optional.of(mockUser));
+        given(placeRepository.findById(mockPlace.getId())).willReturn(Optional.of(mockPlace));
+        given(petRepository.findById(othersPet.getId())).willReturn(Optional.of(othersPet));
+
+        assertThatThrownBy(() -> reviewService.createReview(userId, ReviewCreateRequestDto.builder()
+                .placeId(mockPlace.getId()).rating(5).content("같이 갔어요")
+                .visit(ReviewVisitRequestDto.builder().petId(othersPet.getId()).indoor(VisitIndoor.YES).build())
+                .build()))
+                .isInstanceOf(PetNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("리뷰 수정: visit을 생략하면 기록 유지, removeVisit이면 지움, 둘을 함께 주면 거절 (TSK-BE-044)")
+    void updateReview_VisitKeepRemoveAndConflict() {
+        UUID userId = mockUser.getId();
+        Pet pet = Pet.create(mockUser, "초코", "푸들", PetGender.MALE, null, new BigDecimal("5.0"), true, true, null);
+        Review review = Review.create(mockUser, mockPlace, 4, "좋아요", null);
+        review.recordVisit(ReviewVisit.of(pet, VisitIndoor.YES));
+        given(reviewRepository.findById(review.getId())).willReturn(Optional.of(review));
+        given(placeRepository.findById(mockPlace.getId())).willReturn(Optional.of(mockPlace));
+        given(reviewRepository.averageRatingByPlaceId(mockPlace.getId())).willReturn(5.0);
+        given(reviewRepository.countByPlaceId(mockPlace.getId())).willReturn(1L);
+
+        ReviewResponseDto kept = reviewService.updateReview(userId, review.getId(),
+                ReviewUpdateRequestDto.builder().rating(5).content("또 좋아요").build());
+        assertThat(kept.getVisit().indoor()).isEqualTo("YES");
+
+        assertThatThrownBy(() -> reviewService.updateReview(userId, review.getId(), ReviewUpdateRequestDto.builder()
+                .rating(5).content("또 좋아요").removeVisit(true)
+                .visit(ReviewVisitRequestDto.builder().petId(pet.getId()).build()).build()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(review.getVisit()).isNotNull();
+
+        ReviewResponseDto removed = reviewService.updateReview(userId, review.getId(),
+                ReviewUpdateRequestDto.builder().rating(5).content("또 좋아요").removeVisit(true).build());
+        assertThat(removed.getVisit()).isNull();
     }
 }

@@ -26,6 +26,9 @@ class PlaceQueryServiceTest {
     @Mock
     private com.petspot.application.review.ReviewPhotoFallbackService reviewPhotoFallbackService;
 
+    @Mock
+    private com.petspot.domain.review.repository.ReviewRepository reviewRepository;
+
     @InjectMocks
     private PlaceQueryService placeQueryService;
 
@@ -118,6 +121,7 @@ class PlaceQueryServiceTest {
         // then
         assertThat(result.getId()).isEqualTo(placeId);
         assertThat(result.getName()).isEqualTo("홍대 애견카페");
+        assertThat(result.getVisitSummary().count()).isZero(); // 방문 기록이 없어도 빈 집계 (TSK-BE-044)
         verify(placeRepository).findPlaceDetail(placeId);
     }
 

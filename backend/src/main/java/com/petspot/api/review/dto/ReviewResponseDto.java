@@ -41,6 +41,8 @@ public class ReviewResponseDto {
     private String imageUrl;
     @Schema(description = "리뷰 목록용 정사각형 썸네일 주소 (사진 없으면 null)", example = "/api/v1/review-images/3f2a1c4e8b7d4e219a6f1c2b3d4e5f60_thumb.jpg", nullable = true)
     private String thumbnailUrl;
+    @Schema(description = "같이 다녀왔어요 기록 (없으면 null, TSK-BE-044)", nullable = true)
+    private ReviewVisitResponseDto visit;
     @Schema(description = "작성 일시", example = "2026-11-19T14:30:00+09:00")
     private ZonedDateTime createdAt;
 
@@ -56,6 +58,7 @@ public class ReviewResponseDto {
                 .content(review.getContent())
                 .imageUrl(review.getImageUrl())
                 .thumbnailUrl(ReviewImageService.thumbnailUrlOf(review.getImageUrl()))
+                .visit(ReviewVisitResponseDto.from(review.getVisit()))
                 .createdAt(review.getCreatedAt())
                 .build();
     }
