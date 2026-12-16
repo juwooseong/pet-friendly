@@ -80,7 +80,7 @@ Host oci-code
 - `tailscale serve --bg --https=443 http://127.0.0.1:8080`으로 code-server를 **tailnet 안에서만** HTTPS로 연다 (인증서 자동). 확인: `tailscale serve status`, 끄기: `sudo tailscale serve --https=443 off`.
 - 관리 콘솔에서 MagicDNS·HTTPS Certificates·Serve를 켰다. **Funnel(인터넷 공개)은 쓰지 않는다.**
 - 공인 443(Caddy, 운영 사이트)과 겹치지 않는다: tailnet으로 들어온 443만 Tailscale이 가로챈다. 다만 서버 안에서 자기 tailnet 주소로 curl하면 Caddy로 가서 실패한다 (시험은 다른 기기에서).
-- 노드 키는 180일마다 만료된다. 끊기면 관리 콘솔 Machines에서 `main-arm-01`의 **Disable key expiry**를 켜 두거나 `sudo tailscale up`으로 다시 로그인.
+- 서버 노드는 **키 만료를 껐다** (2026-12-16, 관리 콘솔 Machines → Disable key expiry). 다른 기기는 180일마다 다시 로그인한다.
 
 | 항목 | 값 |
 |---|---|
