@@ -29,6 +29,8 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isAuthenticated: (state) => !!state.token,
     userNickname: (state) => state.currentUser?.nickname || '사용자',
+    /** 관리자 메뉴·화면 표시용. 실제 권한 검사는 서버가 한다 (TSK-FE-044) */
+    isAdmin: (state) => !!state.token && state.currentUser?.role === 'ADMIN',
   },
   actions: {
     setAuth(token: string, user?: User, requiresPasswordChange = false) {

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import MainLayout from './MainLayout.vue';
+import { useAuthStore } from '@/stores/authStore';
 
 let currentPath = '/';
 
@@ -29,5 +30,21 @@ describe('MainLayout 하단 탭 (TSK-FE-023)', () => {
     const active = tabs.filter((t) => t.attributes('aria-current') === 'page');
     expect(active).toHaveLength(1);
     expect(active[0].text()).toContain('마이');
+  });
+});
+
+describe('MainLayout 관리자 메뉴 (TSK-FE-044)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it('관리자에게만 "제보 처리" 메뉴가 보인다', () => {
+    const mountLayout = () => mount(MainLayout, { global: { stubs: { RouterLink: RouterLinkStub } } });
+    useAuthStore().setAuth('token', { id: '1', email: 'a@a.com', nickname: 'n', role: 'USER' });
+    expect(mountLayout().find('[data-testid="admin-nav"]').exists()).toBe(false);
+
+    useAuthStore().setAuth('token', { id: '1', email: 'a@a.com', nickname: 'n', role: 'ADMIN' });
+    expect(mountLayout().find('[data-testid="admin-nav"]').exists()).toBe(true);
   });
 });

@@ -46,6 +46,7 @@ const goToFavorites = () => router.push({ name: 'Favorites' });
 const goToPets = () => router.push({ name: 'Pets' });
 const goToMyReviews = () => router.push({ name: 'MyReviews' });
 const goToMyReports = () => router.push({ name: 'MyReports' });
+const goToAdminReports = () => router.push({ name: 'AdminReports' });
 
 /** 닉네임/프로필 이미지 수정 모달 상태 */
 const isEditOpen = ref(false);
@@ -204,6 +205,13 @@ onMounted(async () => {
             내 제보
           </div>
           <p class="text-xs text-stone-500 mt-1">보낸 제보가 반영됐는지 확인하세요.</p>
+        </BaseCard>
+        <BaseCard v-if="authStore.isAdmin" hoverable data-testid="admin-reports-card" @click="goToAdminReports">
+          <div class="flex items-center gap-2 font-bold text-stone-800">
+            <i class="ri-shield-user-line text-amber-500"></i>
+            제보 처리 (관리자)
+          </div>
+          <p class="text-xs text-stone-500 mt-1">들어온 제보를 확인하고 반영하세요.</p>
         </BaseCard>
         <BaseCard hoverable @click="goToPets">
           <div class="flex items-center gap-2 font-bold text-stone-800">

@@ -41,3 +41,38 @@ export interface PlaceReport {
   createdAt: string;
   processedAt: string | null;
 }
+
+/** 관리자 목록 한 건의 장소 지금 값 (백엔드 `AdminReportResponseDto.CurrentPlace`) */
+export interface AdminReportPlace {
+  id: string;
+  name: string;
+  category: string;
+  categoryName: string | null;
+  address: string | null;
+  allowedSizes: SizeCategory[] | null;
+  maxWeightKg: number | null;
+  indoorAllowed: boolean | null;
+  outdoorAllowed: boolean | null;
+  leashFreeZone: boolean | null;
+  petPolicySource: string | null;
+  phone: string | null;
+  operatingHours: string | null;
+  hidden: boolean;
+  adminHidden: boolean;
+}
+
+/** `GET /admin/reports` 한 건 (TSK-BE-046) */
+export interface AdminReport {
+  id: string;
+  type: ReportType;
+  proposed: PolicyProposal & InfoProposal;
+  description: string | null;
+  status: ReportStatus;
+  rejectReason: string | null;
+  appliedChanges: Record<string, { before: unknown; after: unknown }> | null;
+  createdAt: string;
+  processedAt: string | null;
+  reporterId: string;
+  reporterNickname: string;
+  place: AdminReportPlace;
+}
