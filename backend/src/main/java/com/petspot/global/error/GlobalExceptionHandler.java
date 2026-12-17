@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 전역 예외 처리기 (Global Exception Handler)
@@ -94,6 +96,23 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException ex) {
         log.warn("[CLIENT ERROR] HttpMessageNotReadableException: {}", ex.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("요청 본문의 형식이 올바르지 않습니다."));
+    }
+
+    /**
+     * 없는 주소 (예: {@code GET /api/v1/places} — 검색은 {@code /search}).
+     * 이전에는 최상위 {@code Exception} 처리기로 떨어져 500을 반환했다 - 404로 응답한다.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNoResource(NoResourceFoundException ex) {
+        log.warn("[CLIENT ERROR] NoResourceFoundException: {} /{}", ex.getHttpMethod(), ex.getResourcePath());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("요청한 주소를 찾을 수 없습니다."));
+    }
+
+    /** 주소는 있지만 지원하지 않는 HTTP 메서드 (예: {@code DELETE /api/v1/places/search}) - 500이 아닌 405로 응답한다. */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        log.warn("[CLIENT ERROR] HttpRequestMethodNotSupportedException: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ApiResponse.error("지원하지 않는 요청 방식입니다."));
     }
 
     /** 업로드 파일이 spring.servlet.multipart 한도를 넘은 경우 (리뷰 사진) */
