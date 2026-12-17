@@ -33,6 +33,12 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 - 임시 비밀번호 로그인이면 루트 레이아웃(`src/app/_layout.tsx`)이 `/change-password`만 열어 둔다.
 - 아이디·비밀번호 찾기는 웹(`WEB_BASE_URL`, API 주소에서 `/api/v1`을 뗀 것)을 기기 브라우저로 연다.
 
+## 장소 목록 (TSK-APP-003)
+
+- 검색은 `src/places/usePlaceSearch.ts`(조건이 바뀌면 처음부터, 끝에 닿으면 다음 쪽). 표시 규칙(평점·24시·크기 배지·사진 순서)은 `src/places/format.ts` — 웹 `frontend/src/utils`와 같게 둔다.
+- 내 위치는 `src/places/location.ts`: 권한 거절·위치 못 받음이면 서울 시청 좌표로 찾고 화면에 이유를 안내한다.
+- 리뷰 사진은 서버가 상대 주소(`/api/v1/review-images/…`)로 주므로 `WEB_BASE_URL`을 붙인다.
+
 ## 검사
 
 ```bash

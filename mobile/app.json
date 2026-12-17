@@ -32,7 +32,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "내 주변의 반려동물 동반 장소를 찾을 때 위치를 사용해요."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
