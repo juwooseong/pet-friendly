@@ -93,6 +93,7 @@ function ReviewForm({ placeId, placeName, original }: { placeId: string; placeNa
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [photoError, setPhotoError] = useState('');
 
   // 대표 반려동물을 미리 골라 둔다 (반려동물 목록이 늦게 와도). 저장된 기록이 있으면 고르기 전까지 그대로 둔다
   const chosenPetId = draft.petId ?? (original?.visit ? null : (defaultPet?.id ?? null));
@@ -100,11 +101,13 @@ function ReviewForm({ placeId, placeName, original }: { placeId: string; placeNa
 
   const pickPhoto = async () => {
     setPicking(true);
+    setPhotoError('');
     try {
       const picked = await pickReviewImage();
       if (picked) update({ photo: { kind: 'new', ...picked } });
-    } catch {
-      setError('사진을 고르지 못했어요. 다시 시도해 주세요.');
+    } catch (err) {
+      console.warn('[review] 사진 고르기 실패', err);
+      setPhotoError(`사진을 고르지 못했어요. (${(err as Error)?.message ?? err})`);
     } finally {
       setPicking(false);
     }
@@ -115,10 +118,22 @@ function ReviewForm({ placeId, placeName, original }: { placeId: string; placeNa
     const issue = draftProblem(current);
     setProblem(issue);
     setError('');
+    setPhotoError('');
     if (issue || saving) return;
     setSaving(true);
+    let uploaded: string | undefined;
+    if (current.photo.kind === 'new') {
+      try {
+        uploaded = (await uploadReviewImage(current.photo.uri)).imageUrl;
+      } catch (err) {
+        // 사진을 못 올렸으면 리뷰도 보내지 않는다 (사진 없이 저장되지 않게)
+        console.warn('[review] 사진 올리기 실패', err);
+        setPhotoError(reviewErrorMessage(err, `사진을 올리지 못했어요. (${(err as Error)?.message ?? err})`));
+        setSaving(false);
+        return;
+      }
+    }
     try {
-      const uploaded = current.photo.kind === 'new' ? (await uploadReviewImage(current.photo.uri)).imageUrl : undefined;
       if (original) await api.put(`/reviews/${original.id}`, updateRequest(original, current, uploaded));
       else await api.post('/reviews', createRequest(placeId, current, uploaded));
       notifyReviewsChanged();
@@ -210,6 +225,11 @@ function ReviewForm({ placeId, placeName, original }: { placeId: string; placeNa
               <Text style={styles.photoPickText}>{photoUri ? '다른 사진' : '사진 고르기'}</Text>
             </Pressable>
           </View>
+          {photoError ? (
+            <Text style={styles.problem} accessibilityLiveRegion="polite">
+              {photoError}
+            </Text>
+          ) : null}
           <Text style={styles.hint}>올릴 때 작게 줄이고, 찍은 위치 같은 정보는 지워요.</Text>
         </View>
 
