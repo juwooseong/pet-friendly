@@ -9,11 +9,11 @@ on:
 
 jobs:
   check:
-    name: petspot.duckdns.org
+    name: petspot.kr
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Home page
-        run: curl -fsS -m 20 --retry 2 --retry-delay 15 -o /dev/null https://petspot.duckdns.org/
+        run: curl -fsS -m 20 --retry 2 --retry-delay 15 -o /dev/null https://petspot.kr/
       - name: Search API
-        run: curl -fsS -m 20 --retry 2 --retry-delay 15 "https://petspot.duckdns.org/api/v1/places/search?size=1" | grep -q '"success":true'
+        run: curl -fsS -m 20 --retry 2 --retry-delay 15 "https://petspot.kr/api/v1/places/search?size=1" | grep -q '"success":true'
