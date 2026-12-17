@@ -241,6 +241,8 @@ const fetchPlaceDetail = async () => {
     const response = await apiClient.get<ApiResponse<PlaceSearchItem>>(`/places/${placeId}`);
     if (response.data && response.data.success) {
       place.value = response.data.data;
+      // 브라우저 탭·자바스크립트를 실행하는 검색 로봇용. 첫 HTML의 제목은 서버가 넣는다 (SeoService.placeHead)
+      document.title = `${place.value.name} - ${place.value.categoryName} | PetSpot 펫스팟`;
     }
   } catch (err: any) {
     if (err?.response?.status === 404) {

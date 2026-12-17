@@ -1,13 +1,21 @@
 package com.petspot.application.seo;
 
 import com.petspot.domain.place.dto.PlaceSitemapEntry;
+import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
+import com.petspot.domain.place.repository.PlaceRepositoryImpl;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * 검색엔진용 robots.txt와 sitemap.xml을 만든다.
@@ -31,6 +39,15 @@ public class SeoService {
     static final int SITEMAP_URL_LIMIT = 50_000;
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+    /** index.html 기본 제목·설명과 같다. 장소를 찾지 못하면 이것을 쓴다 */
+    static final String DEFAULT_TITLE = "PetSpot 펫스팟 - 헛걸음 없는 반려동물 여행";
+    static final String DEFAULT_DESCRIPTION = "우리 아이 크기로 함께 갈 수 있는 반려동물 동반 장소를 찾아보세요. 한국관광공사 공공데이터 기반 전국 동반 장소와 동반 조건.";
+
+    /** 검색 결과에 잘리지 않을 만큼 (네이버·구글 모두 대략 이 길이까지 보여 준다) */
+    static final int DESCRIPTION_MAX = 155;
+
+    private static final Map<String, String> SIZE_LABELS = Map.of("SMALL", "소형견", "MEDIUM", "중형견", "LARGE", "대형견");
 
     private final PlaceRepository placeRepository;
     private final String baseUrl;
@@ -61,6 +78,116 @@ public class SeoService {
                         place.updatedAt() == null ? null : place.updatedAt().withZoneSameInstant(SEOUL).toLocalDate().toString()));
 
         return sb.append("</urlset>\n").toString();
+    }
+
+    /**
+     * 장소 상세 화면(/place/{id})의 &lt;head&gt; 조각: 제목·설명·대표 주소·공유 미리보기 제목.
+     * 프런트 nginx가 SSI로 index.html에 끼워 넣어, 자바스크립트를 실행하지 않는 검색 로봇(네이버 등)도 장소마다 다른 제목을 본다.
+     * 없는 장소는 기본 제목에 noindex, 숨긴 장소는 장소 제목에 noindex.
+     */
+    public String placeHead(String placeId) {
+        Optional<Place> found = parseUuid(placeId).flatMap(placeRepository::findById);
+        if (found.isEmpty()) {
+            return head(DEFAULT_TITLE, DEFAULT_DESCRIPTION, null, true);
+        }
+        Place place = found.get();
+        boolean hidden = place.getHiddenAt() != null || place.getAdminHiddenAt() != null;
+        return head(placeTitle(place), placeDescription(place), baseUrl + "/place/" + place.getId(), hidden);
+    }
+
+    static String placeTitle(Place place) {
+        String region = region(place.getAddress());
+        String kind = PlaceRepositoryImpl.SERVICE_CATEGORIES.contains(place.getCategory())
+                ? place.getCategoryName()
+                : "반려동물 동반 " + place.getCategoryName();
+        return place.getName() + " - " + (region.isEmpty() ? "" : region + " ") + kind + " | PetSpot 펫스팟";
+    }
+
+    static String placeDescription(Place place) {
+        List<String> parts = new ArrayList<>();
+        if (!PlaceRepositoryImpl.SERVICE_CATEGORIES.contains(place.getCategory())) {
+            parts.add(petCondition(place));
+        }
+        if (place.getAddress() != null && !place.getAddress().isBlank()) {
+            parts.add(place.getAddress().trim());
+        }
+        String text = String.join(". ", parts) + ".";
+        String about = plainText(place.getDescription());
+        if (!about.isEmpty()) {
+            text += " " + about;
+        }
+        return truncate(text, DESCRIPTION_MAX);
+    }
+
+    /** 동반 조건 한 줄. 화면과 같이 미확인(null)과 "허용 크기 없음"([])을 구분한다 */
+    private static String petCondition(Place place) {
+        List<String> sizes = place.getAllowedSizes();
+        String condition;
+        if (sizes == null) {
+            condition = "반려동물 동반 조건 확인 중";
+        } else if (sizes.isEmpty()) {
+            condition = "반려견 동반 불가";
+        } else {
+            condition = sizes.stream().map(size -> SIZE_LABELS.getOrDefault(size, size))
+                    .collect(Collectors.joining("·")) + " 동반 가능";
+            BigDecimal maxKg = place.getMaxWeightLimitKg();
+            if (maxKg != null) {
+                condition += "(" + maxKg.stripTrailingZeros().toPlainString() + "kg 이하)";
+            }
+        }
+        if (Boolean.TRUE.equals(place.getIsIndoorAllowed())) {
+            condition += ", 실내 동반 가능";
+        }
+        return condition;
+    }
+
+    private String head(String title, String description, String canonicalUrl, boolean noindex) {
+        StringBuilder sb = new StringBuilder()
+                .append("<title>").append(escapeXml(title)).append("</title>\n")
+                .append("    <meta name=\"description\" content=\"").append(escapeXml(description)).append("\" />\n")
+                .append("    <meta property=\"og:title\" content=\"").append(escapeXml(title)).append("\" />\n")
+                .append("    <meta property=\"og:description\" content=\"").append(escapeXml(description)).append("\" />\n");
+        String url = canonicalUrl != null ? canonicalUrl : baseUrl + "/";
+        sb.append("    <meta property=\"og:url\" content=\"").append(escapeXml(url)).append("\" />\n");
+        if (canonicalUrl != null) {
+            sb.append("    <link rel=\"canonical\" href=\"").append(escapeXml(canonicalUrl)).append("\" />\n");
+        }
+        if (noindex) {
+            sb.append("    <meta name=\"robots\" content=\"noindex\" />\n");
+        }
+        return sb.toString();
+    }
+
+    /** 주소 앞 두 마디 (예: "부산광역시 해운대구 ..." → "부산광역시 해운대구") */
+    private static String region(String address) {
+        if (address == null || address.isBlank()) {
+            return "";
+        }
+        String[] words = address.trim().split("\\s+");
+        return words.length >= 2 ? words[0] + " " + words[1] : words[0];
+    }
+
+    /** 공공데이터 소개 글의 태그(&lt;br&gt; 등)·엔티티를 지우고 공백을 한 칸으로 */
+    private static String plainText(String html) {
+        if (html == null) {
+            return "";
+        }
+        return html.replaceAll("<[^>]*>", " ")
+                .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", "\"").replaceAll("&#?\\w+;", " ")
+                .replaceAll("\\s+", " ").trim();
+    }
+
+    private static String truncate(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max - 1).trim() + "…";
+    }
+
+    private static Optional<UUID> parseUuid(String value) {
+        try {
+            return Optional.of(UUID.fromString(value));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return Optional.empty();
+        }
     }
 
     private void appendUrl(StringBuilder sb, String path, String lastmod) {

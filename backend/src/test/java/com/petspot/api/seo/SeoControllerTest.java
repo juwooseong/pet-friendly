@@ -55,4 +55,15 @@ class SeoControllerTest {
                 .andExpect(content().contentType("application/xml;charset=UTF-8"))
                 .andExpect(content().string("<urlset/>"));
     }
+
+    @Test
+    @DisplayName("로그인 없이 장소 head 조각을 text/html로 받는다")
+    void placeHead() throws Exception {
+        given(seoService.placeHead("abc")).willReturn("<title>t</title>\n");
+
+        mockMvc.perform(get("/api/v1/seo/place-head/abc"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/html;charset=UTF-8"))
+                .andExpect(content().string("<title>t</title>\n"));
+    }
 }
