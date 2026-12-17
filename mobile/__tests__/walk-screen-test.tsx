@@ -84,4 +84,20 @@ describe('산책 예보', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByTestId('walk-card')).toBeNull();
   });
+
+  test('홈 카드: 날짜를 고르면 그날 예보로, 자세히 보기는 산책 화면', async () => {
+    fetchMock.mockResolvedValue(
+      ok(walkForecast([walkDay(), walkDay({ date: '2026-12-18', grade: 'BAD', gradeLabel: '나쁨', minTemperature: -9, maxTemperature: -3, bestTime: null })]))
+    );
+    await render(<WalkCard />);
+
+    expect(await screen.findByTestId('walk-card')).toBeTruthy();
+    expect(screen.getByText(/좋은 시간/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: '내일 나쁨' }));
+    expect(screen.getByRole('tab', { name: '내일 나쁨' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByText(/좋은 시간/)).toBeNull();
+
+    await fireEvent.press(screen.getByText('시간별 예보 자세히 보기'));
+    expect(router.push).toHaveBeenCalledWith('/walk');
+  });
 });
