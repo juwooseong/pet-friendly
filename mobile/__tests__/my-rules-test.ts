@@ -1,3 +1,4 @@
+import { appVersionLabel } from '@/config';
 import { petFormErrors, petRequest, sizeFromWeight } from '@/my/petRules';
 import { buildReportRequest, formFromPlace, proposalLines } from '@/my/reportRules';
 import { placeDetail } from '../test-utils/places';
@@ -59,5 +60,13 @@ describe('반려동물 규칙', () => {
       neutered: true,
       photoUrl: '/p.jpg',
     });
+  });
+});
+
+describe('appVersionLabel', () => {
+  it('설치 파일은 버전과 빌드 번호, Expo Go는 개발로', () => {
+    expect(appVersionLabel('1.0.0', '3', false)).toBe('버전 1.0.0 (3)');
+    expect(appVersionLabel('1.0.0', '2.300', true)).toBe('버전 1.0.0 (개발)');
+    expect(appVersionLabel('1.0.0', null, false)).toBe('버전 1.0.0');
   });
 });
