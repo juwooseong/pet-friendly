@@ -109,7 +109,7 @@ git pull && docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 - 도메인은 `petspot.kr`(호스팅케이알, 2026-12-17 등록, DNS A `@`·`www` → 서버 예약 공인 IP `129.225.204.237`). `www.petspot.kr`은 `petspot.kr`로 보낸다. 서버 `.env`: `SITE_DOMAIN=petspot.kr`.
-- 옛 도메인 DuckDNS `petspot.duckdns.org`(토큰 `.secrets/duckdns/`, git 제외)도 같은 사이트를 계속 내보낸다: `SITE_EXTRA_DOMAINS=petspot.duckdns.org`, `CORS_EXTRA_ORIGINS=https://petspot.duckdns.org`. 앱 1.0.0(빌드 3)이 이 주소로 API를 부르므로, 그 앱을 새 빌드로 모두 바꾼 뒤에 뺀다.
+- 옛 도메인 DuckDNS `petspot.duckdns.org`(토큰 `.secrets/duckdns/`, git 제외)도 같은 사이트를 계속 내보낸다: `SITE_EXTRA_DOMAINS=petspot.duckdns.org`, `CORS_EXTRA_ORIGINS=https://petspot.duckdns.org`. 앱 1.0.0(빌드 3)이 이 주소로 API를 부르므로, 그 앱을 새 빌드로 모두 바꾼 뒤에 뺀다. 옛 도메인 응답에는 `X-Robots-Tag: noindex`를 붙여 검색에서 뺀다.
 - 백업·가동 감시는 [RUNBOOK.md](RUNBOOK.md) 5·6장. 가동 감시는 `.github/workflows/uptime.yml`(매시 7분·37분, 실패하면 GitHub 메일. 정각·30분은 GitHub 예약 실행이 밀려 피함).
 - **공공데이터 배치는 한 곳에서만 켠다.** 운영 서버에서 켜면 로컬 `.env`에서 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false` (같은 서비스키의 하루 호출 한도를 나눠 쓰게 됨).
 - 카카오 개발자 콘솔 Web 플랫폼(JavaScript SDK 도메인)에 `https://petspot.kr`과 `https://petspot.duckdns.org`(2026-12-15 등록)가 있어야 그 주소에서 지도가 뜬다. 앱 지도 탭도 `https://petspot.kr/embed/map`을 연다.
