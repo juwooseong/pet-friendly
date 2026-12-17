@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError, api } from '@/api/client';
 import { PlaceCard } from '@/components/PlaceCard';
+import { WalkCard } from '@/components/WalkCard';
 import { colors } from '@/theme/colors';
 import type { PageResponse } from '@/types/api';
 import type { PlaceCategory, PlaceSummary } from '@/types/place';
@@ -47,7 +48,7 @@ function openSearch(category: PlaceCategory | null) {
 }
 
 /**
- * 홈 (TSK-APP-003): 첫 화면 문구, 유형 바로가기, 추천 동반 장소(웹 홈과 같은 6곳).
+ * 홈 (TSK-APP-003): 첫 화면 문구, 유형 바로가기, 산책 예보 카드(TSK-APP-008, 못 받으면 숨김), 추천 동반 장소(웹 홈과 같은 6곳).
  * 산책 예보 카드는 TSK-APP-008, 캐릭터 그림은 TSK-DES-003.
  */
 export default function HomeScreen() {
@@ -116,6 +117,8 @@ export default function HomeScreen() {
           </Pressable>
         ))}
       </View>
+
+      <WalkCard />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>추천 동반 장소</Text>
