@@ -1,13 +1,16 @@
 package com.petspot.application.seo;
 
 import com.petspot.domain.place.dto.PlaceSitemapEntry;
+import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,5 +51,57 @@ class SeoServiceTest {
                 .contains("<url><loc>https://petspot.example/place/" + neverUpdated + "</loc></url>")
                 .endsWith("</urlset>\n");
         assertThat(xml.split("<url>", -1)).hasSize(SeoService.STATIC_PATHS.size() + 2 + 1);
+    }
+
+    @Test
+    @DisplayName("장소 head: 장소 이름·지역·업종 제목, 동반 조건·주소·소개(태그 제거) 설명, 대표 주소. 따옴표·꺾쇠는 이스케이프")
+    void placeHead() {
+        UUID id = UUID.randomUUID();
+        given(placeRepository.findById(id)).willReturn(Optional.of(Place.builder()
+                .id(id).name("콩이네 \"카페\"").category("CAFE").categoryName("카페")
+                .address("부산광역시 해운대구 우동 1").allowedSizes(List.of("SMALL", "MEDIUM"))
+                .maxWeightLimitKg(new BigDecimal("15.0")).isIndoorAllowed(true)
+                .description("<p>바다가 보이는&nbsp;카페<br>입니다 &lt;3</p>").build()));
+
+        String head = seoService.placeHead(id.toString());
+
+        assertThat(head)
+                .contains("<title>콩이네 &quot;카페&quot; - 부산광역시 해운대구 반려동물 동반 카페 | PetSpot 펫스팟</title>")
+                .contains("<meta name=\"description\" content=\"소형견·중형견 동반 가능(15kg 이하), 실내 동반 가능. 부산광역시 해운대구 우동 1. 바다가 보이는 카페 입니다 &lt;3\" />")
+                .contains("<link rel=\"canonical\" href=\"https://petspot.example/place/" + id + "\" />")
+                .contains("<meta property=\"og:url\" content=\"https://petspot.example/place/" + id + "\" />")
+                .doesNotContain("noindex");
+    }
+
+    @Test
+    @DisplayName("장소 head: 동물병원은 동반 조건 없이, 조건 미확인 장소는 '확인 중', 긴 설명은 잘라 낸다")
+    void placeHeadConditions() {
+        Place hospital = Place.builder().name("해피 동물병원").category("HOSPITAL").categoryName("동물병원")
+                .address("서울특별시 마포구 1").allowedSizes(List.of("SMALL")).build();
+        Place unknown = Place.builder().name("공원").category("PARK").categoryName("공원")
+                .address("서울특별시 종로구 1").description("가".repeat(300)).build();
+
+        assertThat(SeoService.placeTitle(hospital)).isEqualTo("해피 동물병원 - 서울특별시 마포구 동물병원 | PetSpot 펫스팟");
+        assertThat(SeoService.placeDescription(hospital)).isEqualTo("서울특별시 마포구 1.");
+        assertThat(SeoService.placeDescription(unknown))
+                .startsWith("반려동물 동반 조건 확인 중. 서울특별시 종로구 1. 가")
+                .endsWith("…")
+                .hasSize(SeoService.DESCRIPTION_MAX);
+    }
+
+    @Test
+    @DisplayName("장소 head: 숨긴 장소는 noindex, 없는 장소·잘못된 id는 기본 제목 + noindex (대표 주소 없음)")
+    void placeHeadHiddenOrMissing() {
+        UUID hiddenId = UUID.randomUUID();
+        Place hidden = Place.builder().id(hiddenId).name("문 닫은 곳").category("CAFE").categoryName("카페").address("서울 중구").build();
+        hidden.hideFromPublicData(ZonedDateTime.now());
+        given(placeRepository.findById(hiddenId)).willReturn(Optional.of(hidden));
+
+        assertThat(seoService.placeHead(hiddenId.toString())).contains("<title>문 닫은 곳", "noindex");
+        for (String missing : List.of(UUID.randomUUID().toString(), "not-a-uuid")) {
+            assertThat(seoService.placeHead(missing))
+                    .contains("<title>" + SeoService.DEFAULT_TITLE + "</title>", "<meta name=\"robots\" content=\"noindex\" />")
+                    .doesNotContain("canonical");
+        }
     }
 }

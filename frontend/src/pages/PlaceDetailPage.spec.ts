@@ -148,6 +148,7 @@ describe('PlaceDetailPage', () => {
     expect(wrapper.text()).toContain('리뷰 10개');
     expect(wrapper.text()).toContain('소형견');
     expect(wrapper.text()).toContain('중형견');
+    expect(document.title).toBe('홍대 애견카페 - 카페 | PetSpot 펫스팟');
   });
 
   it('로딩 중에는 로딩 스피너를 표시한다', async () => {

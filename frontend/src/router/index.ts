@@ -161,4 +161,12 @@ router.beforeEach((to, from, next) => {
   }
 });
 
+/** index.html 기본 제목. 장소 상세처럼 제목을 바꾸는 화면에서 나오면 되돌린다 */
+export const DEFAULT_TITLE = 'PetSpot 펫스팟 - 헛걸음 없는 반려동물 여행';
+
+router.afterEach((to, from) => {
+  // 첫 화면은 서버가 넣은 제목(장소 상세는 SSI)을 그대로 둔다
+  if (from.name) document.title = DEFAULT_TITLE;
+});
+
 export default router;
