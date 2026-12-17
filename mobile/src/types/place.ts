@@ -31,11 +31,21 @@ export interface PlaceSummary {
   dataSource: string | null;
 }
 
+export type PetGender = 'MALE' | 'FEMALE';
+
+/** GET /pets (백엔드 PetResponseDto). 크기는 서버가 체중으로 정한다 (10kg 이하 소형, 20kg 이하 중형) */
 export interface Pet {
   id: string;
   name: string;
+  breed: string;
+  gender: PetGender;
+  /** YYYY-MM-DD, 없으면 null */
+  birthDate: string | null;
+  weightKg: number;
   sizeCategory: SizeCategory;
+  neutered: boolean;
   representative: boolean;
+  photoUrl: string | null;
 }
 
 export interface PetPolicyDetail {

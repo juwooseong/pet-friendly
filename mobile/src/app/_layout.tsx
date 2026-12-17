@@ -42,6 +42,11 @@ export default function RootLayout() {
         <Stack.Screen name="place/[id]/report" options={{ title: '정보 수정 제보' }} />
         <Stack.Screen name="place/[id]/review" options={{ title: '리뷰 쓰기' }} />
         <Stack.Screen name="my-reviews" options={{ title: '내 리뷰' }} />
+        <Stack.Screen name="pets" options={{ title: '반려동물' }} />
+        <Stack.Screen name="pet-form" options={{ title: '반려동물 등록' }} />
+        <Stack.Screen name="favorites" options={{ title: '즐겨찾기' }} />
+        <Stack.Screen name="my-reports" options={{ title: '내 제보' }} />
+        <Stack.Screen name="account" options={{ title: '회원 정보' }} />
         <Stack.Screen name="login" options={{ title: '로그인', presentation: 'modal' }} />
         <Stack.Screen name="signup" options={{ title: '회원가입', presentation: 'modal' }} />
         <Stack.Screen

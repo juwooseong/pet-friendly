@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/api/client';
 import { useSession } from '@/auth/useSession';
+import { Choice } from '@/components/Choice';
 import { ErrorBox, PrimaryButton } from '@/components/form';
 import { absoluteImageUrl, sizeLabel } from '@/places/format';
 import { representativeOf, useMyPets } from '@/places/useRepresentativePet';
@@ -319,19 +320,6 @@ function VisitField({
   );
 }
 
-function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={[styles.choice, selected && styles.choiceOn]}
-    >
-      <Text style={[styles.choiceText, selected && styles.choiceTextOn]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.cream50 },
@@ -383,16 +371,5 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, lineHeight: 18, color: colors.stone500 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.stone200,
-    backgroundColor: colors.white,
-  },
-  choiceOn: { backgroundColor: colors.amber500, borderColor: colors.amber500 },
-  choiceText: { fontSize: 13, fontWeight: '700', color: colors.stone600 },
-  choiceTextOn: { color: colors.white },
   problem: { fontSize: 13, color: colors.rose500 },
 });
