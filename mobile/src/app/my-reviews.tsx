@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StateMessage } from '@/components/Character';
 import { PrimaryButton } from '@/components/form';
 import { ReviewItem } from '@/components/ReviewItem';
 import { useDeleteReview, useMyReviews } from '@/reviews/useReviews';
@@ -32,13 +33,11 @@ export default function MyReviewsScreen() {
           keyExtractor={(review) => review.id}
           ListHeaderComponent={remove.error ? <Text style={styles.error}>{remove.error}</Text> : undefined}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>아직 쓴 리뷰가 없어요</Text>
-              <Text style={styles.emptyText}>다녀온 곳의 상세 화면에서 리뷰를 남겨 보세요.</Text>
+            <StateMessage pose="nabi-review" title="아직 쓴 리뷰가 없어요" text="다녀온 곳의 상세 화면에서 리뷰를 남겨 보세요.">
               <Pressable onPress={() => router.navigate('/search')} accessibilityRole="link" hitSlop={8}>
                 <Text style={styles.link}>장소 찾아보기</Text>
               </Pressable>
-            </View>
+            </StateMessage>
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
@@ -69,8 +68,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'stretch', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: colors.cream50 },
   error: { fontSize: 13, color: colors.rose500, textAlign: 'center' },
   card: { backgroundColor: colors.white, borderRadius: 18, paddingHorizontal: 14, marginTop: -StyleSheet.hairlineWidth },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.stone700 },
-  emptyText: { fontSize: 13, color: colors.stone500 },
   link: { fontSize: 14, fontWeight: '800', color: colors.amber600, paddingVertical: 6 },
 });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { logout } from '@/auth/authService';
 import { useSession } from '@/auth/useSession';
+import { Character } from '@/components/Character';
 import { PrimaryButton } from '@/components/form';
 import { useMySummary } from '@/my/useMy';
 import { sizeLabel } from '@/places/format';
@@ -23,6 +24,7 @@ export default function MyScreen() {
   if (!session) {
     return (
       <View style={styles.center}>
+        <Character pose="duo-together" height={170} style={styles.art} />
         <Text style={styles.title}>로그인하고 더 편하게</Text>
         <Text style={styles.body}>가고 싶은 곳을 저장하고, 다녀온 곳에 후기를 남겨 보세요.</Text>
         <View style={styles.actions}>
@@ -124,6 +126,7 @@ function MenuItem({ icon, label, note, href, last }: { icon: IconName; label: st
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', padding: 24, gap: 10, backgroundColor: colors.cream50 },
+  art: { alignSelf: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.stone800, textAlign: 'center' },
   body: { fontSize: 14, lineHeight: 20, color: colors.stone500, textAlign: 'center' },
   actions: { marginTop: 16, gap: 8 },

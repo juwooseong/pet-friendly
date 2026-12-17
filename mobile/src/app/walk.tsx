@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StateMessage } from '@/components/Character';
 import { PrimaryButton } from '@/components/form';
 import { DayTabs, GradeBadge, HourBars, PlaceShortcuts, PrepList, WalkBubble } from '@/components/walk';
 import { colors } from '@/theme/colors';
@@ -28,8 +29,12 @@ export default function WalkScreen() {
   } else if (state.status === 'error') {
     body = (
       <View style={styles.center}>
-        <Text style={styles.errorTitle}>지금은 산책 예보를 불러올 수 없어요.</Text>
-        <Text style={styles.muted}>기상청 예보를 받지 못했어요. 잠시 뒤 다시 시도해 주세요.</Text>
+        <StateMessage
+          pose="kongi-lost"
+          title="지금은 산책 예보를 불러올 수 없어요."
+          text="기상청 예보를 받지 못했어요. 잠시 뒤 다시 시도해 주세요."
+          tone="error"
+        />
         <PrimaryButton title="다시 시도" onPress={retry} />
       </View>
     );
@@ -109,8 +114,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream50 },
   content: { padding: 16, gap: 14 },
   center: { flex: 1, alignItems: 'stretch', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: colors.cream50 },
-  errorTitle: { fontSize: 16, fontWeight: '800', color: colors.stone700, textAlign: 'center' },
-  muted: { fontSize: 13, color: colors.stone500, textAlign: 'center' },
   areaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   area: { flex: 1, fontSize: 12, color: colors.stone500 },
   locate: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },

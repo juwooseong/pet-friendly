@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StateMessage } from '@/components/Character';
 import { errorMessage } from '@/data/useApiData';
 import { PrimaryButton } from '@/components/form';
 import { genderLabel } from '@/my/petRules';
@@ -70,11 +70,11 @@ export default function PetsScreen() {
             </View>
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="paw" size={32} color={colors.amber500} />
-              <Text style={styles.emptyTitle}>아직 등록한 반려동물이 없어요</Text>
-              <Text style={styles.emptyText}>등록하면 우리 아이 크기에 맞는 곳을 먼저 찾아 드려요.</Text>
-            </View>
+            <StateMessage
+              pose="kongi-curious"
+              title="아직 등록한 반려동물이 없어요"
+              text="등록하면 우리 아이 크기에 맞는 곳을 먼저 찾아 드려요."
+            />
           }
           renderItem={({ item }) => (
             <View style={styles.card} testID={`pet-${item.id}`}>
@@ -145,9 +145,6 @@ const styles = StyleSheet.create({
   header: { gap: 8, marginBottom: 4 },
   hint: { fontSize: 12, lineHeight: 18, color: colors.stone500 },
   error: { fontSize: 13, color: colors.rose500, textAlign: 'center' },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 40 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.stone700 },
-  emptyText: { fontSize: 13, color: colors.stone500, textAlign: 'center' },
   card: { backgroundColor: colors.white, borderRadius: 18, padding: 16, gap: 4 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontSize: 17, fontWeight: '800', color: colors.stone800 },

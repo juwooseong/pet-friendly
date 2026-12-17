@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError, api } from '@/api/client';
+import { Character } from '@/components/Character';
 import { PlaceCard } from '@/components/PlaceCard';
 import { WalkCard } from '@/components/WalkCard';
 import { colors } from '@/theme/colors';
@@ -83,6 +84,7 @@ export default function HomeScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.amber500]} />}
     >
       <View style={styles.hero}>
+        <Character pose="duo-together" height={150} style={styles.heroArt} />
         <Text style={styles.heroBadge}>🐾 콩이와 나비가 먼저 다녀왔어요</Text>
         <Text style={styles.heroTitle}>헛걸음 없는{'\n'}반려동물 여행</Text>
         <Text style={styles.heroBody}>
@@ -154,6 +156,7 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 10,
   },
+  heroArt: { alignSelf: 'center' },
   heroBadge: {
     alignSelf: 'flex-start',
     fontSize: 12,

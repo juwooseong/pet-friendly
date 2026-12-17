@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Character, StateMessage } from '@/components/Character';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { PlaceCard } from '@/components/PlaceCard';
 import { ReviewItem } from '@/components/ReviewItem';
@@ -149,15 +150,15 @@ export default function PlaceDetailScreen() {
         </View>
       ) : state?.status === 'not-found' ? (
         <View style={styles.center}>
-          <Text style={styles.stateTitle}>장소 정보를 찾을 수 없어요</Text>
-          <Text style={styles.stateText}>삭제되었거나 잘못된 주소일 수 있어요.</Text>
+          <StateMessage pose="kongi-lost" title="장소 정보를 찾을 수 없어요" text="삭제되었거나 잘못된 주소일 수 있어요." />
         </View>
       ) : state?.status === 'error' ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{state.message}</Text>
-          <Pressable onPress={retry} accessibilityRole="button" style={styles.retry}>
-            <Text style={styles.retryText}>다시 시도</Text>
-          </Pressable>
+          <StateMessage pose="kongi-lost" title={state.message} tone="error">
+            <Pressable onPress={retry} accessibilityRole="button" style={styles.retry}>
+              <Text style={styles.retryText}>다시 시도</Text>
+            </Pressable>
+          </StateMessage>
         </View>
       ) : place ? (
         <PlaceDetailContent place={place} refreshing={refreshing} onRefresh={refresh} />
@@ -438,7 +439,10 @@ function PlaceReviews({ placeId, placeName }: { placeId: string; placeName: stri
           </Pressable>
         </View>
       ) : reviews.length === 0 ? (
-        <Text style={styles.muted}>아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요!</Text>
+        <View style={styles.noReviews}>
+          <Character pose="nabi-review" height={64} />
+          <Text style={[styles.muted, styles.flex1]}>아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요!</Text>
+        </View>
       ) : (
         <View>
           {reviews.map((review) => (
@@ -460,9 +464,6 @@ function PlaceReviews({ placeId, placeName }: { placeId: string; placeName: stri
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream50 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, backgroundColor: colors.cream50 },
-  stateTitle: { fontSize: 17, fontWeight: '800', color: colors.stone700 },
-  stateText: { fontSize: 13, color: colors.stone500 },
-  errorText: { fontSize: 14, color: colors.rose500, textAlign: 'center' },
   retry: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.amber500 },
   retryText: { color: colors.white, fontWeight: '700' },
   source: { fontSize: 11, color: colors.stone400, paddingHorizontal: 16, paddingTop: 6 },
@@ -538,4 +539,6 @@ const styles = StyleSheet.create({
   reportLink: { fontSize: 13, fontWeight: '800', color: colors.amber600, paddingVertical: 6 },
   hospitals: { gap: 10 },
   reviewError: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  noReviews: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex1: { flex: 1 },
 });
