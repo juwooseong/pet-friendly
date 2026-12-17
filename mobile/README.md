@@ -22,7 +22,7 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 | 언제 | 파일 | 주소 |
 |---|---|---|
 | `expo start` (개발) | `.env.development` | 개발 서버 `https://main-arm-01.tailac7a37.ts.net:8443/api/v1` (개발 DB) |
-| 배포 빌드 (EAS, `expo export`) | `.env.production` | 운영 `https://petspot.duckdns.org/api/v1` |
+| 배포 빌드 (EAS, `expo export`) | `.env.production` | 운영 `https://petspot.kr/api/v1` |
 
 `EXPO_PUBLIC_` 값은 번들에 그대로 박히므로 비밀 값을 넣지 않는다. 내 기기만 다른 주소로 시험하려면 `.env.development.local`(git 제외).
 

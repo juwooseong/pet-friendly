@@ -21,6 +21,8 @@ spring:
 app:
   # 비밀번호 재설정 메일 링크에 넣을 사이트 주소 (TSK-SEC-003)
   frontend-base-url: ${FRONTEND_BASE_URL:http://localtest.me}
+  # 함께 허용할 CORS 출처, 쉼표로 구분 (옛 도메인)
+  cors-extra-origins: ${CORS_EXTRA_ORIGINS:}
 
 jwt:
   secret: ${JWT_SECRET}

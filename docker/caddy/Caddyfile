@@ -1,6 +1,8 @@
 # 운영 서버 HTTPS 프록시 (docker-compose.prod.yml의 petspot-proxy)
 # 인증서는 Let's Encrypt에서 자동 발급·갱신되고 caddy_data 볼륨에 남는다.
-{$SITE_DOMAIN} {
+# SITE_EXTRA_DOMAINS: 같은 사이트를 함께 내보낼 옛 도메인 (예: petspot.duckdns.org — 이미 설치된 앱이 이 주소로 API를 부른다).
+# 비우면 SITE_DOMAIN만. 브라우저로 쓰는 도메인은 백엔드 CORS_EXTRA_ORIGINS에도 넣어야 로그인(POST)이 된다.
+{$SITE_DOMAIN} {$SITE_EXTRA_DOMAINS} {
 	encode zstd gzip
 
 	# Swagger·API 문서는 운영에서 공개하지 않는다
@@ -8,4 +10,9 @@
 	respond @apidocs 404
 
 	reverse_proxy petspot-web:80
+}
+
+# www.<도메인>은 대표 주소로 보낸다
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
 }

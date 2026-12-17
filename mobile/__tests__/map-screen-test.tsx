@@ -70,7 +70,7 @@ describe('<MapScreen /> 지도 탭', () => {
     await render(<MapScreen />);
 
     await waitFor(() => expect(mockWebProps.source).toBeDefined());
-    expect(mockWebProps.source.uri).toBe('https://petspot.duckdns.org/embed/map?lat=35.100000&lng=129.040000&level=5');
+    expect(mockWebProps.source.uri).toBe('https://petspot.kr/embed/map?lat=35.100000&lng=129.040000&level=5');
 
     await fromPage({ type: 'ready', ...region });
     const lastSetPlaces = () => commands().filter((c) => c.type === 'setPlaces').at(-1);
@@ -131,7 +131,7 @@ describe('<MapScreen /> 지도 탭', () => {
     await fromPage({ type: 'error', message: 'SDK 실패' });
 
     expect(screen.getByText(/지도를 불러오지 못했어요/)).toBeTruthy();
-    expect(mockWebProps.onShouldStartLoadWithRequest({ url: 'https://petspot.duckdns.org/embed/map?lat=1' })).toBe(true);
+    expect(mockWebProps.onShouldStartLoadWithRequest({ url: 'https://petspot.kr/embed/map?lat=1' })).toBe(true);
     expect(mockWebProps.onShouldStartLoadWithRequest({ url: 'https://map.kakao.com/' })).toBe(false);
 
     await fireEvent.press(screen.getByText('다시 시도'));
