@@ -1,6 +1,6 @@
 # 실행·배포 (DEPLOYMENT)
 
-> 2026-12-15부터 **운영은 OCI 서버**(https://petspot.duckdns.org, 8장)에서 한다. 1~7장의 로컬 PC Docker Compose는 개발·확인용이며 공공데이터 배치는 끈다. 자동 배포(CD)는 v2.0 후보.
+> 2026-12-15부터 **운영은 OCI 서버**(https://petspot.kr, 8장)에서 한다. 1~7장의 로컬 PC Docker Compose는 개발·확인용이며 공공데이터 배치는 끈다. 자동 배포(CD)는 v2.0 후보.
 
 ---
 
@@ -94,7 +94,7 @@ git push origin v1.0.0
 |---|---|
 | 웹 80, API 8081, DB 5433, Redis 6379를 호스트에 공개 | **Caddy(`petspot-proxy`)의 80·443만** 공개. 나머지는 내부 네트워크 |
 | `postgis/postgis:17-3.5` (amd64만 있음) | `imresamu/postgis:17-3.5` (arm64 포함, 같은 구성) |
-| http://localtest.me | https://petspot.duckdns.org (Caddy가 Let's Encrypt 인증서 자동 발급·갱신, 80 → 443) |
+| http://localtest.me | https://petspot.kr (Caddy가 Let's Encrypt 인증서 자동 발급·갱신, 80 → 443) |
 | Swagger 공개 | Swagger·`/v3/api-docs`는 Caddy에서 404 |
 | `JAVA_TOOL_OPTIONS` 기본 `-Xmx512m` | 기본 `-Xmx1g` |
 
@@ -109,10 +109,10 @@ git pull && docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 - 도메인은 `petspot.kr`(호스팅케이알, 2026-12-17 등록, DNS A `@`·`www` → 서버 예약 공인 IP `129.225.204.237`). `www.petspot.kr`은 `petspot.kr`로 보낸다. 서버 `.env`: `SITE_DOMAIN=petspot.kr`.
-- 옛 도메인 DuckDNS `petspot.duckdns.org`(토큰 `.secrets/duckdns/`, git 제외)도 같은 사이트를 계속 내보낸다: `SITE_EXTRA_DOMAINS=petspot.duckdns.org`, `CORS_EXTRA_ORIGINS=https://petspot.duckdns.org`. 앱 1.0.0(빌드 3)이 이 주소로 API를 부르므로, 그 앱을 새 빌드로 모두 바꾼 뒤에 뺀다. 옛 도메인 응답에는 `X-Robots-Tag: noindex`를 붙여 검색에서 뺀다.
+- 옛 도메인 DuckDNS `petspot.duckdns.org`(2026-12-15 ~ 12-17)는 내렸다. 도메인을 다시 옮길 때는 서버 `.env`의 `SITE_EXTRA_DOMAINS`(옛 도메인, 검색 제외)·`CORS_EXTRA_ORIGINS`로 옛 주소를 잠시 함께 내보낸다.
 - 백업·가동 감시는 [RUNBOOK.md](RUNBOOK.md) 5·6장. 가동 감시는 `.github/workflows/uptime.yml`(매시 7분·37분, 실패하면 GitHub 메일. 정각·30분은 GitHub 예약 실행이 밀려 피함).
 - **공공데이터 배치는 한 곳에서만 켠다.** 운영 서버에서 켜면 로컬 `.env`에서 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false` (같은 서비스키의 하루 호출 한도를 나눠 쓰게 됨).
-- 카카오 개발자 콘솔 Web 플랫폼(JavaScript SDK 도메인)에 `https://petspot.kr`과 `https://petspot.duckdns.org`(2026-12-15 등록)가 있어야 그 주소에서 지도가 뜬다. 앱 지도 탭도 `https://petspot.kr/embed/map`을 연다.
+- 카카오 개발자 콘솔 Web 플랫폼(JavaScript SDK 도메인)에 `https://petspot.kr`이 있어야 지도가 뜬다. 앱 지도 탭도 `https://petspot.kr/embed/map`을 연다.
 - 서버 `.env`는 운영용 DB 비밀번호·JWT 키를 새로 만든 것이다. 사본은 로컬 `.secrets/oci/server.env`(git 제외).
 
 **첫 배포 (2026-12-15)**

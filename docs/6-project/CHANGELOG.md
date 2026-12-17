@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **2026-12-17**: **옛 도메인 `petspot.duckdns.org` 내림** — 앱 빌드 4(petspot.kr)로 바꾼 뒤 서버 `.env`의 `SITE_EXTRA_DOMAINS`·`CORS_EXTRA_ORIGINS`를 비움. 앱 1.0.0(빌드 3)은 더 이상 서버에 연결되지 않는다. 옛 도메인을 함께 내보내는 설정은 다음 도메인 이전용으로 남김.
 - **2026-12-17**: **장소 상세 검색용 제목·설명** — 자바스크립트를 실행하지 않는 검색 로봇(네이버 등)도 장소마다 다른 제목을 보게, 프런트 nginx가 `/place/{id}`의 index.html에 SSI로 백엔드 조각 `GET /api/v1/seo/place-head/{id}`를 끼운다: 제목 "이름 - 시·구 반려동물 동반 업종 | PetSpot 펫스팟"(병원·미용은 "동반" 없이), 설명(동반 크기·최대 체중·실내 + 주소 + 소개 글, 155자), canonical·og:url·og:title·og:description. 숨긴 장소는 noindex, 없는 장소는 기본 제목 + noindex, 백엔드 오류면 index.html 기본값. 화면에서는 장소를 받으면 탭 제목을 바꾸고 다른 화면으로 가면 기본 제목으로. 백엔드 테스트 4개·프런트 확인 1개 추가.
 - **2026-12-17**: **옛 도메인 검색 제외** — `petspot.duckdns.org`(Caddy `SITE_EXTRA_DOMAINS`)는 응답에 `X-Robots-Tag: noindex, nofollow`를 붙여 검색엔진이 petspot.kr과 같은 내용을 두 벌로 수집하지 않게 함(robots.txt는 그대로 — 막으면 이 헤더를 못 읽음). 앱·API는 그대로 동작.
 - **2026-12-17**: **운영 도메인 `petspot.kr`** — 호스팅케이알에서 등록, DNS A `@`·`www` → `129.225.204.237`. Caddy가 `SITE_DOMAIN`(petspot.kr)과 `SITE_EXTRA_DOMAINS`(옛 petspot.duckdns.org)를 함께 내보내고 `www`는 대표 주소로 308. 백엔드 CORS에 `app.cors-extra-origins`(`CORS_EXTRA_ORIGINS`, 쉼표 구분) 추가. 앱 API·지도 주소를 `https://petspot.kr`로(`eas.json`, `.env.production`, `config.ts` 기본값) — 이미 설치된 1.0.0(빌드 3)은 duckdns로 계속 동작. CORS 테스트 1개 추가. 같은 날 운영 `.env` 변경·재배포(Let's Encrypt 인증서 발급, 두 도메인 검색·로그인 POST 확인), 카카오 콘솔에 `https://petspot.kr` 등록, 가동 감시(`uptime.yml`)를 petspot.kr로.
