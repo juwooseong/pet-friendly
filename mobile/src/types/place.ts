@@ -37,3 +37,47 @@ export interface Pet {
   sizeCategory: SizeCategory;
   representative: boolean;
 }
+
+export interface PetPolicyDetail {
+  accompanyScope?: 'ALL_AREAS' | 'PARTIAL_AREAS';
+  maxPetCount?: number;
+  leashRequired?: boolean;
+  carrierRequired?: boolean;
+  vaccinationRequired?: boolean;
+  muzzleRequiredForDangerousDogs?: boolean;
+  allowedPetsText?: string;
+  requirementsText?: string;
+  etcText?: string;
+  facilities?: string;
+  furnishedItems?: string;
+  purchasableItems?: string;
+  rentalItems?: string;
+}
+
+/** 같이 다녀왔어요 집계 (TSK-BE-044, ADR-018). 공식 동반 조건이 아니다 */
+export interface PlaceVisitSummary {
+  count: number;
+  sizeCounts: Record<SizeCategory, number>;
+  indoorYes: number;
+  indoorNo: number;
+  maxWeightKg: number | null;
+}
+
+export interface PlaceGalleryImage {
+  url: string;
+  thumbnailUrl: string;
+  copyrightType?: string;
+}
+
+/** GET /places/{id} (목록 칸 + 상세에서만 채워지는 값) */
+export interface PlaceDetail extends PlaceSummary {
+  description: string | null;
+  /** 키: homepage, parking, infoCenter, babyCarriage, useFee */
+  detailInfo: Record<string, string> | null;
+  galleryImages: PlaceGalleryImage[] | null;
+  petPolicyDetail: PetPolicyDetail | null;
+  /** true=가능 확인, false=불가 확인, null=정보 없음 */
+  isIndoorAllowed: boolean | null;
+  sourceUpdatedAt: string | null;
+  visitSummary: PlaceVisitSummary | null;
+}
