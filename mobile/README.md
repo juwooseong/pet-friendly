@@ -13,6 +13,7 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 휴대폰(같은 Tailscale에 연결)에서 **Expo Go** → "Enter URL manually" → `exp://main-arm-01.tailac7a37.ts.net:8081`.
 코드를 저장하면 휴대폰 화면이 바로 바뀐다. 처음 번들은 서버에서 30초쯤 걸린다.
 
+- 새 화면 폴더(예: `src/app/place/[id]/`)를 만든 뒤 휴대폰에 "Unable to resolve module"이 뜨면 Metro가 새 폴더를 못 본 것이다 — 개발 서버를 껐다 켠다.
 - 연결이 안 되면 터널: `npx expo login` 후 `npx expo start --go --tunnel` (Expo 계정 필요).
 - 집 PC 등 같은 네트워크에서는 `npm start`.
 

@@ -1,4 +1,4 @@
-import type { PlaceSummary } from '@/types/place';
+import type { PlaceDetail, PlaceSummary } from '@/types/place';
 
 /** 테스트용 장소 (필요한 칸만 바꿔 쓴다) */
 export const place = (overrides: Partial<PlaceSummary> = {}): PlaceSummary => ({
@@ -24,5 +24,18 @@ export const place = (overrides: Partial<PlaceSummary> = {}): PlaceSummary => ({
   distanceKm: null,
   visitorSizeConfirmed: false,
   dataSource: 'TOURAPI',
+  ...overrides,
+});
+
+/** 테스트용 상세 장소 */
+export const placeDetail = (overrides: Partial<PlaceDetail> = {}): PlaceDetail => ({
+  ...place(),
+  description: null,
+  detailInfo: null,
+  galleryImages: null,
+  petPolicyDetail: null,
+  isIndoorAllowed: null,
+  sourceUpdatedAt: null,
+  visitSummary: null,
   ...overrides,
 });
