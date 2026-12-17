@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '@/api/client';
 import { useSession } from '@/auth/useSession';
+import { useReviewsVersion } from '@/reviews/reviewEvents';
 import type { PageResponse } from '@/types/api';
 import type { PlaceDetail, PlaceSummary } from '@/types/place';
 
@@ -24,8 +25,9 @@ async function fetchDetail(id: string): Promise<DetailState> {
   }
 }
 
-/** 장소 상세 (TSK-APP-004). 당겨서 새로고침하면 다시 받는다 */
+/** 장소 상세 (TSK-APP-004). 당겨서 새로고침하면, 리뷰를 쓰거나 지우면(평점·리뷰 수) 다시 받는다 */
 export function usePlaceDetail(id: string) {
+  const reviewsVersion = useReviewsVersion();
   const [state, setState] = useState<DetailState | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -37,7 +39,7 @@ export function usePlaceDetail(id: string) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reviewsVersion]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);

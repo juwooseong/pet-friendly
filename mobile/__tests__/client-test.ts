@@ -31,6 +31,16 @@ describe('api client', () => {
     expect(error.message).toBe('로그인이 만료되었습니다.');
   });
 
+  test('사진 올리기는 FormData 그대로, Content-Type은 fetch가 정하게 둔다', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { success: true, data: { imageUrl: '/a.jpg' }, error: null }));
+    const form = new FormData();
+    await expect(api.upload('/review-images', form)).resolves.toEqual({ imageUrl: '/a.jpg' });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(form);
+    expect(init.headers['Content-Type']).toBeUndefined();
+  });
+
   test('서버에 닿지 못하면 상태 0과 연결 안내', async () => {
     fetchMock.mockRejectedValue(new TypeError('Network request failed'));
     const error = (await api.get('/places/search').catch((e: ApiError) => e)) as ApiError;

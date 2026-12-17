@@ -7,7 +7,7 @@ import { PrimaryButton } from '@/components/form';
 import { colors } from '@/theme/colors';
 
 /**
- * 마이 (TSK-APP-002: 로그인·로그아웃). 반려동물·즐겨찾기·내 리뷰·내 제보는 TSK-APP-006·007에서.
+ * 마이 (TSK-APP-002: 로그인·로그아웃, TSK-APP-006: 내 리뷰). 반려동물·즐겨찾기·내 제보는 TSK-APP-007에서.
  */
 export default function MyScreen() {
   const session = useSession();
@@ -49,7 +49,15 @@ export default function MyScreen() {
         <Text style={styles.nickname}>{session.user.nickname}님</Text>
         <Text style={styles.email}>{session.user.email}</Text>
       </View>
-      <Text style={styles.note}>반려동물·즐겨찾기·내 리뷰는 곧 이 화면에 생겨요.</Text>
+      <Pressable
+        onPress={() => router.push('/my-reviews')}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.menu, pressed && styles.logoutPressed]}
+      >
+        <Text style={styles.menuText}>내 리뷰</Text>
+        <Text style={styles.menuArrow}>›</Text>
+      </Pressable>
+      <Text style={styles.note}>반려동물·즐겨찾기는 곧 이 화면에 생겨요.</Text>
       <Pressable
         onPress={confirmLogout}
         disabled={loggingOut}
@@ -73,6 +81,17 @@ const styles = StyleSheet.create({
   nickname: { fontSize: 20, fontWeight: '800', color: colors.stone800 },
   email: { fontSize: 13, color: colors.stone500 },
   note: { fontSize: 13, color: colors.stone500 },
+  menu: {
+    minHeight: 52,
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.white,
+  },
+  menuText: { fontSize: 15, fontWeight: '700', color: colors.stone700 },
+  menuArrow: { fontSize: 22, color: colors.stone400 },
   logout: {
     minHeight: 48,
     borderRadius: 16,

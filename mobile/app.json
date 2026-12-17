@@ -38,6 +38,14 @@
         {
           "locationWhenInUsePermission": "내 주변의 반려동물 동반 장소를 찾을 때 위치를 사용해요."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "리뷰에 붙일 사진을 고를 때 사진첩을 사용해요.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

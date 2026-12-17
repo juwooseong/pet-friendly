@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Linking, Share } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert, Linking, Share } from 'react-native';
 import PlaceDetailScreen from '@/app/place/[id]/index';
 import { placeDetail } from '../test-utils/places';
+import { review } from '../test-utils/reviews';
 
 let mockSession: { user: { id: string }; requiresPasswordChange: boolean } | null = null;
 
@@ -130,6 +131,48 @@ describe('<PlaceDetailScreen />', () => {
       message: '[PetSpot] 멍멍 카페\n서울 마포구\nhttps://petspot.example/place/p1',
       title: '멍멍 카페',
     });
+  });
+
+  test('리뷰 목록: 내 리뷰는 수정·삭제, 지우면 목록과 평점을 다시 받는다', async () => {
+    mockSession = { user: { id: 'u1' }, requiresPasswordChange: false };
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    let deleted = false;
+    routes((path, init) => {
+      if (path === '/places/p1') return ok(placeDetail({ id: 'p1', name: '멍멍 카페' }));
+      if (path === '/places/p1/reviews') {
+        const others = review({ id: 'r1', userNickname: '나비맘', visit: { petSize: 'SMALL', petWeightKg: 3, indoor: 'YES' } });
+        return ok(deleted ? [others] : [review({ id: 'r2', userId: 'u1', userNickname: '나' }), others]);
+      }
+      if (path === '/reviews/r2' && init.method === 'DELETE') {
+        deleted = true;
+        return ok(null);
+      }
+      if (path === '/favorites/p1') return ok({ favorited: false });
+      return emptyPage;
+    });
+    await render(<PlaceDetailScreen />);
+
+    expect(await screen.findByText('내 리뷰 수정')).toBeTruthy();
+    expect(screen.getByText('소형견과 다녀왔어요')).toBeTruthy();
+    expect(screen.getAllByLabelText('리뷰 삭제')).toHaveLength(1);
+
+    await fireEvent.press(screen.getByLabelText('리뷰 수정'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/place/[id]/review',
+      params: { id: 'p1', name: '멍멍 카페', reviewId: 'r2' },
+    });
+
+    const placeCalls = () => fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/places/p1')).length;
+    const before = placeCalls();
+    await fireEvent.press(screen.getByLabelText('리뷰 삭제'));
+    const buttons = alertSpy.mock.calls[0][2]!;
+    await act(async () => {
+      await buttons.find((b) => b.style === 'destructive')!.onPress!();
+    });
+
+    await waitFor(() => expect(screen.getByText('리뷰 쓰기')).toBeTruthy());
+    expect(screen.queryByLabelText('리뷰 삭제')).toBeNull();
+    expect(placeCalls()).toBeGreaterThan(before);
   });
 
   test('없는 장소면 안내', async () => {

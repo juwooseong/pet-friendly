@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { PlaceCard } from '@/components/PlaceCard';
+import { ReviewItem } from '@/components/ReviewItem';
 import {
   extraInfoItems,
   galleryOf,
@@ -36,6 +37,9 @@ import {
 } from '@/places/detail';
 import { formatRating, isOpen24Hours, sizeLabel } from '@/places/format';
 import { NEARBY_HOSPITAL_RADIUS_KM, useFavorite, useNearbyHospitals, usePlaceDetail } from '@/places/usePlaceDetail';
+import { findMyReview } from '@/reviews/rules';
+import { useDeleteReview, usePlaceReviews } from '@/reviews/useReviews';
+import { useSession } from '@/auth/useSession';
 import { colors } from '@/theme/colors';
 import type { PlaceDetail } from '@/types/place';
 
@@ -129,7 +133,7 @@ const openUrl = (url: string) => {
 /**
  * 장소 상세 (TSK-APP-004, 웹 PlaceDetailPage와 같은 내용·순서):
  * 사진 → 이름·평점·공유·즐겨찾기 → 동반 수칙(방문자 기록) 또는 병원·미용 영업 정보 → 소개·운영 시간·편의시설·부가 정보
- * → 전화·카카오맵 길찾기 → 제보하기 → 근처 동물병원. 리뷰는 TSK-APP-006.
+ * → 전화·카카오맵 길찾기 → 제보하기 → 근처 동물병원 → 리뷰(TSK-APP-006).
  */
 export default function PlaceDetailScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -383,8 +387,73 @@ function PlaceDetailContent({
             </View>
           </Section>
         ) : null}
+
+        <PlaceReviews placeId={place.id} placeName={place.name} />
       </View>
     </ScrollView>
+  );
+}
+
+/** 리뷰: 쓰기(한 장소에 하나 — 썼으면 수정), 목록, 내 리뷰는 수정·삭제 */
+function PlaceReviews({ placeId, placeName }: { placeId: string; placeName: string }) {
+  const session = useSession();
+  const userId = session && !session.requiresPasswordChange ? session.user.id : null;
+  const { reviews, error, loading, retry } = usePlaceReviews(placeId);
+  const remove = useDeleteReview();
+  const mine = findMyReview(reviews, userId);
+
+  const write = () => {
+    if (!userId) {
+      router.push('/login');
+      return;
+    }
+    router.push({
+      pathname: '/place/[id]/review',
+      params: mine ? { id: placeId, name: placeName, reviewId: mine.id } : { id: placeId, name: placeName },
+    });
+  };
+
+  return (
+    <Section icon="chatbubble-ellipses-outline" title={`리뷰 ${reviews.length > 0 ? reviews.length : ''}`.trim()} testID="reviews">
+      {loading ? null : (
+        <ActionButton
+          icon={mine ? 'create-outline' : 'pencil'}
+          label={!userId ? '로그인하고 리뷰 쓰기' : mine ? '내 리뷰 수정' : '리뷰 쓰기'}
+          tone={mine ? 'plain' : 'primary'}
+          onPress={write}
+          testID="write-review"
+        />
+      )}
+      {!mine && !loading ? (
+        <Text style={styles.muted}>크기 제한, 실내 출입 같은 동반 조건도 함께 적어 주시면 다음 친구들에게 큰 도움이 돼요.</Text>
+      ) : null}
+      {remove.error ? <Text style={styles.inlineError}>{remove.error}</Text> : null}
+      {loading ? (
+        <ActivityIndicator color={colors.amber500} />
+      ) : error ? (
+        <View style={styles.reviewError}>
+          <Text style={styles.inlineError}>{error}</Text>
+          <Pressable onPress={retry} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.reportLink}>다시 시도</Text>
+          </Pressable>
+        </View>
+      ) : reviews.length === 0 ? (
+        <Text style={styles.muted}>아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요!</Text>
+      ) : (
+        <View>
+          {reviews.map((review) => (
+            <ReviewItem
+              key={review.id}
+              review={review}
+              title={review.userNickname}
+              busy={remove.deletingId === review.id}
+              onEdit={review.id === mine?.id ? write : undefined}
+              onDelete={review.id === mine?.id ? () => remove.confirmDelete(review) : undefined}
+            />
+          ))}
+        </View>
+      )}
+    </Section>
   );
 }
 
@@ -468,4 +537,5 @@ const styles = StyleSheet.create({
   reportText: { fontSize: 13, color: colors.stone500 },
   reportLink: { fontSize: 13, fontWeight: '800', color: colors.amber600, paddingVertical: 6 },
   hospitals: { gap: 10 },
+  reviewError: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
