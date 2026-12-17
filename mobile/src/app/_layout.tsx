@@ -1,12 +1,49 @@
-import { Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { initAuth } from '@/auth/authService';
+import { useSession, useSessionLoaded } from '@/auth/useSession';
+import { colors } from '@/theme/colors';
+
+// 저장된 로그인을 읽을 때까지 스플래시를 둔다 (로그아웃 화면이 잠깐 보이지 않게)
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  const loaded = useSessionLoaded();
+  const session = useSession();
+  const segments = useSegments();
+  const mustChangePassword = !!session?.requiresPasswordChange;
+  const onChangePasswordScreen = segments[0] === 'change-password';
+
+  useEffect(() => {
+    initAuth().finally(() => SplashScreen.hide());
+  }, []);
+
+  // 임시 비밀번호 로그인: 비밀번호를 바꾸기 전에는 변경 화면만 (서버도 다른 API를 403으로 막는다)
+  useEffect(() => {
+    if (!loaded) return;
+    if (mustChangePassword && !onChangePasswordScreen) router.replace('/change-password');
+    else if (!mustChangePassword && onChangePasswordScreen) router.replace('/');
+  }, [loaded, mustChangePassword, onChangePasswordScreen]);
+
   return (
     <>
       <StatusBar style="dark" />
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerTitleStyle: { fontWeight: '800', color: colors.stone800 },
+          headerTintColor: colors.stone800,
+          contentStyle: { backgroundColor: colors.cream50 },
+        }}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ title: '로그인', presentation: 'modal' }} />
+        <Stack.Screen name="signup" options={{ title: '회원가입', presentation: 'modal' }} />
+        <Stack.Screen
+          name="change-password"
+          options={{ title: '비밀번호 변경', headerBackVisible: false, gestureEnabled: false }}
+        />
       </Stack>
     </>
   );

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- **2026-12-17**: **`TSK-APP-002` 앱 로그인·회원가입·로그아웃** — 토큰은 기기 보안 저장소(`expo-secure-store`)에. 액세스 토큰이 만료(401)되면 갱신 토큰으로 새로 받아 한 번 다시 보냄(동시에 여러 요청이 401이어도 갱신은 한 번, 갱신 토큰은 쓸 때마다 바뀌므로). 서버가 갱신을 거절하면 로그아웃, 서버에 닿지 못하면 로그인 유지. 임시 비밀번호 로그인(또는 403 + `X-Password-Change-Required`)이면 비밀번호 변경 화면만 열림. 회원가입은 이메일·닉네임 실시간 중복 확인(웹과 같음) 뒤 바로 로그인. 아이디·비밀번호 찾기는 웹 화면을 기기 브라우저로. 마이 탭: 로그인 안내 / 닉네임·로그아웃. Jest 12개 추가(갱신·동시 갱신·오프라인·강제 변경, 로그인 화면).
+
+- **2026-12-17**: **없는 주소 500 → 404** — 없는 주소(`GET /api/v1/places` 등)와 지원하지 않는 메서드가 "서버 내부 오류"(500, ERROR 로그)로 응답하던 문제. `NoResourceFoundException` → 404, `HttpRequestMethodNotSupportedException` → 405. 운영 배포(2026-12-17, V21 함께 적용).
+
 - **2026-12-16**: **`TSK-APP-001` 모바일 앱 시작** (ADR-019) — `mobile/`: Expo SDK 58, Expo Router, TypeScript. 아래 탭 4개(홈·탐색·지도·마이, 홈은 서버 연결 확인용 장소 수), API 클라이언트(`data`만 돌려주고 실패는 `ApiError`, 토큰 연결 자리), 웹과 같은 색. API 주소는 `.env.development`(Tailscale 개발 서버)·`.env.production`(운영). Jest 7개, `expo lint`, CI에 모바일 작업 추가. 실행은 `npm run start:tailscale` → 휴대폰 Expo Go (`mobile/README.md`).
 
 - **2026-12-16**: **`TSK-BE-048` 갱신 토큰** (ADR-019) — 로그인·비밀번호 변경 응답에 `refreshToken`(30일, `REFRESH_TOKEN_TTL_DAYS`)·`refreshExpiresIn`, `POST /auth/refresh`(쓸 때마다 새로 발급, 로그인과 같은 응답), `POST /auth/logout`(그 기기 것만 폐기). DB에는 SHA-256 해시만(V21 `refresh_tokens`). 교체된 토큰이 다시 오면 탈취로 보고 그 회원의 갱신 토큰 전체 폐기(로그아웃한 토큰은 401만). 비밀번호 변경·재설정·탈퇴 뒤에는 쓸 수 없음(`token_version`). 오류 `AUTH_007`(401). 웹은 그대로(받아도 쓰지 않음). 실DB 테스트 6개.
