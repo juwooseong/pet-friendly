@@ -25,6 +25,14 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 
 `EXPO_PUBLIC_` 값은 번들에 그대로 박히므로 비밀 값을 넣지 않는다. 내 기기만 다른 주소로 시험하려면 `.env.development.local`(git 제외).
 
+## 로그인 (TSK-APP-002)
+
+- 토큰은 `expo-secure-store`(Android Keystore)에 둔다: `src/auth/session.ts`. 화면은 `useSession()`으로 구독한다.
+- `api` 호출은 토큰을 자동으로 붙이고, 401이면 `POST /auth/refresh`로 한 번 새로 받아 다시 보낸다(`src/auth/authService.ts` `refreshSession`, 동시 갱신은 하나로 묶음). 갱신이 거절되면 로그아웃, 네트워크 오류면 로그인 유지.
+- 로그인·갱신·로그아웃 요청 자체는 `anonymous: true`(토큰을 붙이지 않고 갱신하지 않음).
+- 임시 비밀번호 로그인이면 루트 레이아웃(`src/app/_layout.tsx`)이 `/change-password`만 열어 둔다.
+- 아이디·비밀번호 찾기는 웹(`WEB_BASE_URL`, API 주소에서 `/api/v1`을 뗀 것)을 기기 브라우저로 연다.
+
 ## 검사
 
 ```bash

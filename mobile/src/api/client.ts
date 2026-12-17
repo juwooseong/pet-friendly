@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/types/api';
 
 /**
  * PetSpot API 호출 (TSK-APP-001). 응답의 `data`만 돌려주고, 실패하면 ApiError를 던진다.
- * 로그인 토큰·자동 갱신은 TSK-APP-002에서 setTokenProvider로 붙인다.
+ * 로그인(TSK-APP-002): 토큰을 보내 401이 오면 갱신 토큰으로 한 번 새로 받아 다시 보낸다(setAuthHandlers).
  */
 export class ApiError extends Error {
   /** HTTP 상태. 네트워크 오류(서버에 닿지 못함)는 0 */
@@ -31,6 +31,24 @@ export function setTokenProvider(provider: TokenProvider) {
   tokenProvider = provider;
 }
 
+export interface AuthHandlers {
+  /** 액세스 토큰이 만료(401)되었을 때: 새 토큰을 받았으면 true. 못 받으면 로그아웃 처리하고 false */
+  refresh: () => Promise<boolean>;
+  /** 임시 비밀번호 로그인 상태에서 다른 API를 부른 경우 (403 + X-Password-Change-Required) */
+  onPasswordChangeRequired: () => void;
+}
+
+let authHandlers: AuthHandlers = {
+  refresh: async () => false,
+  onPasswordChangeRequired: () => {},
+};
+
+export function setAuthHandlers(handlers: AuthHandlers) {
+  authHandlers = handlers;
+}
+
+export const PASSWORD_CHANGE_REQUIRED_HEADER = 'X-Password-Change-Required';
+
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 export interface RequestOptions {
@@ -38,6 +56,8 @@ export interface RequestOptions {
   query?: Query;
   body?: unknown;
   signal?: AbortSignal;
+  /** 토큰을 붙이지 않고 401에도 갱신하지 않는다 (로그인·갱신·로그아웃 자체) */
+  anonymous?: boolean;
 }
 
 export function buildUrl(path: string, query?: Query): string {
@@ -49,15 +69,12 @@ export function buildUrl(path: string, query?: Query): string {
   return params.length > 0 ? `${url}?${params.join('&')}` : url;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  const token = await tokenProvider();
   if (token) headers.Authorization = `Bearer ${token}`;
-
-  let response: Response;
   try {
-    response = await fetch(buildUrl(path, options.query), {
+    return await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -66,6 +83,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   } catch (err) {
     if ((err as Error)?.name === 'AbortError') throw err;
     throw new ApiError(0, NETWORK_MESSAGE);
+  }
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const token = options.anonymous ? null : await tokenProvider();
+  let response = await send(path, options, token);
+
+  // 액세스 토큰 만료: 갱신 토큰으로 새로 받아 한 번만 다시 보낸다
+  if (response.status === 401 && token) {
+    if (await authHandlers.refresh()) {
+      response = await send(path, options, await tokenProvider());
+    }
+  }
+  if (response.status === 403 && response.headers?.get(PASSWORD_CHANGE_REQUIRED_HEADER) === 'true') {
+    authHandlers.onPasswordChangeRequired();
   }
 
   let payload: ApiResponse<T> | null = null;
