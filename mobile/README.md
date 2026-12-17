@@ -40,6 +40,12 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 - 내 위치는 `src/places/location.ts`: 권한 거절·위치 못 받음이면 서울 시청 좌표로 찾고 화면에 이유를 안내한다.
 - 리뷰 사진은 서버가 상대 주소(`/api/v1/review-images/…`)로 주므로 `WEB_BASE_URL`을 붙인다.
 
+## 지도 탭 (TSK-APP-005)
+
+- 운영 웹 `/embed/map`(카카오 지도)을 WebView로 연다. 카카오 지도는 콘솔에 등록된 운영 도메인에서만 뜨므로 개발 중에도 운영 주소다(`MAP_PAGE_URL`, `EXPO_PUBLIC_MAP_PAGE_URL`로 바꿀 수 있음). 지도 페이지는 API를 부르지 않고, 장소는 앱이 찾아 보낸다(개발 중이면 개발 DB 장소).
+- 메시지 규칙은 `src/map/embedBridge.ts` — 웹 `frontend/src/utils/embedBridge.ts`와 함께 바꾼다.
+- `react-native-webview`는 `src/map/MapWebView.ts`를 거쳐 쓴다 (라이브러리 타입 문제).
+
 ## 검사
 
 ```bash
