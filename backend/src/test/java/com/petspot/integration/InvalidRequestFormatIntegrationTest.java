@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -51,5 +52,22 @@ class InvalidRequestFormatIntegrationTest {
                 .andExpect(jsonPath("$.success", is(false)))
                 .andExpect(jsonPath("$.error", is("요청 본문의 형식이 올바르지 않습니다.")))
                 .andExpect(jsonPath("$.error", not(containsString("JSON parse error"))));
+    }
+
+    @Test
+    @DisplayName("없는 주소로 호출하면 500이 아닌 404를 반환한다")
+    void unmappedPath_Returns404() throws Exception {
+        mockMvc.perform(get("/api/v1/places"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.error", is("요청한 주소를 찾을 수 없습니다.")));
+    }
+
+    @Test
+    @DisplayName("지원하지 않는 HTTP 메서드로 호출하면 500이 아닌 405를 반환한다")
+    void unsupportedMethod_Returns405() throws Exception {
+        mockMvc.perform(delete("/api/v1/places/search"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.success", is(false)));
     }
 }
