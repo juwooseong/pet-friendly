@@ -40,7 +40,7 @@ public class SecurityConfig {
     @Value("${app.frontend-base-url:http://localhost:3000}")
     private String frontendBaseUrl;
 
-    /** 함께 허용할 출처, 쉼표로 구분 (운영: 옛 도메인 https://petspot.duckdns.org). 비우면 없음. */
+    /** 함께 허용할 출처, 쉼표로 구분 (도메인을 옮기는 동안 옛 도메인). 비우면 없음. */
     @Value("${app.cors-extra-origins:}")
     private List<String> corsExtraOrigins;
 

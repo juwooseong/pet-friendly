@@ -1,6 +1,6 @@
 # OCI 서버 (OCI_SERVER)
 
-> 2026-12-15 기준. 클라우드 배포(`TSK-INF-006`)에 쓸 Oracle Cloud(OCI) Always Free 서버. 2026-12-15부터 PetSpot 운영 서버 (https://petspot.duckdns.org, 배포는 [DEPLOYMENT.md](DEPLOYMENT.md) 8장) (운영은 계속 로컬 Docker, [DEPLOYMENT.md](DEPLOYMENT.md)).
+> 2026-12-15 기준. 클라우드 배포(`TSK-INF-006`)에 쓸 Oracle Cloud(OCI) Always Free 서버. 2026-12-15부터 PetSpot 운영 서버 (https://petspot.kr, 배포는 [DEPLOYMENT.md](DEPLOYMENT.md) 8장) (운영은 계속 로컬 Docker, [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ---
 
@@ -15,7 +15,7 @@
 | OS | Ubuntu 24.04.5 LTS `aarch64`, 커널 `7.0.0-*-oracle` (이미지 `Canonical-Ubuntu-24.04-aarch64-2026.11.05-0`, 2026-12-15 부트 볼륨 교체. 처음 20.04는 지원 종료라 바꿈) |
 | 시간대 | `Asia/Seoul` |
 | 공인 IP | `129.225.204.237` **예약 IP** `main-arm-01-ip` (2026-12-15부터. 처음 임시 IP는 129.225.157.154) |
-| 도메인 | `petspot.duckdns.org` → 공인 IP. IP가 바뀌면 `curl "https://www.duckdns.org/update?domains=petspot&token=<.secrets/duckdns 토큰>&ip=<IP>"` |
+| 도메인 | `petspot.kr`(호스팅케이알) A `@`·`www` → 공인 IP. IP가 바뀌면 호스팅케이알 DNS 레코드 관리에서 고친다. (옛 `petspot.duckdns.org`는 2026-12-17에 내림) |
 | 사설 IP | `10.0.0.24` |
 | 로그인 계정 | `ubuntu` (비밀번호 없음, 키로만) |
 

@@ -45,7 +45,7 @@ v2.0.0 모바일 앱에 필요한 계정 (필요한 Task에서 다시 안내):
 |---|---|
 | `TSK-INF-003` | Redis 캐싱 (검색·외부 API) |
 | `TSK-INF-004` | Elasticsearch 검색 |
-| `TSK-INF-006` | 클라우드 배포(CD). CI는 완료. OCI 서버에 첫 배포 완료(2026-12-15, https://petspot.duckdns.org). 예약 IP·DB 매일 백업(서버 + Object Storage)은 완료. 남은 것: 자동 배포 ([OCI_SERVER](../5-operations/OCI_SERVER.md)) |
+| `TSK-INF-006` | 클라우드 배포(CD). CI는 완료. OCI 서버에 첫 배포 완료(2026-12-15, 지금 주소 https://petspot.kr). 예약 IP·DB 매일 백업(서버 + Object Storage)은 완료. 남은 것: 자동 배포 ([OCI_SERVER](../5-operations/OCI_SERVER.md)) |
 | `TSK-INF-007` | 모니터링 (Prometheus·Grafana) |
 
 ### 정식 오픈 준비 (오픈을 정하면 따로 버전으로)

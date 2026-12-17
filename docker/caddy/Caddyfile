@@ -15,7 +15,7 @@
 	import site
 }
 
-# SITE_EXTRA_DOMAINS: 같은 사이트를 함께 내보낼 옛 도메인 (예: petspot.duckdns.org — 이미 설치된 앱이 이 주소로 API를 부른다).
+# SITE_EXTRA_DOMAINS: 같은 사이트를 함께 내보낼 옛 도메인 (도메인을 옮기는 동안 옛 앱·옛 링크용, 2026-12-17 petspot.duckdns.org → petspot.kr 때 씀).
 # 비우면(compose 기본값) 쓰이지 않는 http://unused.localhost(인증서를 받지 않음)가 들어가 SITE_DOMAIN만 남는다. 브라우저로 쓰는 도메인은 백엔드 CORS_EXTRA_ORIGINS에도 넣어야 로그인(POST)이 된다.
 # 검색엔진이 같은 내용을 두 벌로 수집하지 않게 옛 도메인은 검색에서 뺀다 (robots.txt로 막으면 이 헤더를 못 읽으므로 수집은 허용).
 {$SITE_EXTRA_DOMAINS:http://unused.localhost} {
