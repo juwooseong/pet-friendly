@@ -39,6 +39,15 @@ describe('router guard - requiresPasswordChange', () => {
     expect(router.currentRoute.value.name).toBe('Login');
   });
 
+  it('requiresPasswordChange=true여도 앱 지도 화면(/embed/map)은 열린다 (TSK-FE-046)', async () => {
+    const authStore = useAuthStore();
+    authStore.setAuth('token', { id: '1', email: 'a@a.com', nickname: 'n' } as any, true);
+
+    await router.push('/embed/map');
+
+    expect(router.currentRoute.value.name).toBe('EmbedMap');
+  });
+
   it('requiresPasswordChange=true 상태에서 인증이 필요한 화면(/pets)으로도 이동이 차단된다', async () => {
     const authStore = useAuthStore();
     authStore.setAuth('token', { id: '1', email: 'a@a.com', nickname: 'n' } as any, true);
