@@ -65,6 +65,13 @@ const routes: Array<RouteRecordRaw> = [
     meta: { layout: 'main' },
   },
   {
+    // 앱 지도 탭이 WebView로 여는 지도만 있는 화면 (TSK-FE-046). 웹 메뉴에서는 링크하지 않는다
+    path: '/embed/map',
+    name: 'EmbedMap',
+    component: () => import('@/pages/EmbedMapPage.vue'),
+    meta: { layout: 'bare' },
+  },
+  {
     path: '/mypage',
     name: 'MyPage',
     component: () => import('@/pages/MyPage.vue'),
@@ -125,7 +132,8 @@ const router = createRouter({
 
 /** 강제 비밀번호 변경 상태에서도 접근을 허용하는 라우트 이름 목록 (로그인/로그아웃은 라우트 이동 없이도 항상 가능) */
 // 재설정 링크는 메일에서 바로 열리므로 이 브라우저의 강제 변경 상태와 관계없이 열 수 있어야 한다 (TSK-SEC-003)
-const ALLOWED_ROUTE_NAMES_WHILE_PASSWORD_CHANGE_REQUIRED = ['Login', 'ResetPassword'];
+// 앱 지도(EmbedMap)는 로그인과 상관없는 화면이라 막지 않는다 (TSK-FE-046)
+const ALLOWED_ROUTE_NAMES_WHILE_PASSWORD_CHANGE_REQUIRED = ['Login', 'ResetPassword', 'EmbedMap'];
 
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore();

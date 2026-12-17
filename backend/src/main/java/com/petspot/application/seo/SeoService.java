@@ -20,7 +20,9 @@ public class SeoService {
     /** 로그인해야 쓰는 화면과 계정 화면 - 검색 결과에 나올 필요가 없다. /api는 막지 않는다 (검색엔진이 장소 화면을 그릴 때 API를 부른다) */
     static final List<String> DISALLOWED_PATHS = List.of(
             "/login", "/signup", "/find-id", "/find-password", "/reset-password",
-            "/mypage", "/pets", "/favorites");
+            "/mypage", "/pets", "/favorites",
+            // 앱 WebView 전용 화면 (TSK-FE-046) - 웹 사용자에게는 링크하지 않는다
+            "/embed/");
 
     /** 장소 외에 사이트맵에 넣는 공개 화면 */
     static final List<String> STATIC_PATHS = List.of("/", "/search", "/map", "/walk");

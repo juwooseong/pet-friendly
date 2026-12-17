@@ -25,7 +25,7 @@ class SeoServiceTest {
         String robots = seoService.robotsTxt();
 
         assertThat(robots).startsWith("User-agent: *\n")
-                .contains("Disallow: /mypage\n", "Disallow: /login\n")
+                .contains("Disallow: /mypage\n", "Disallow: /login\n", "Disallow: /embed/\n")
                 .doesNotContain("Disallow: /api", "Disallow: /place")
                 .endsWith("Sitemap: https://petspot.example/sitemap.xml\n");
     }
