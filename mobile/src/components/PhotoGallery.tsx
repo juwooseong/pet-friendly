@@ -92,6 +92,7 @@ export function PhotoGallery({
                   style={StyleSheet.absoluteFill}
                   contentFit="contain"
                   transition={150}
+                  testID={`photo-${i}`}
                   onError={() => setBroken((prev) => new Set(prev).add(item.uri))}
                 />
               </>
@@ -99,6 +100,7 @@ export function PhotoGallery({
           </Pressable>
         )}
         style={styles.strip}
+        testID="photo-strip"
       />
       <View style={styles.counter} pointerEvents="none">
         <Ionicons name="expand-outline" size={12} color={colors.white} />

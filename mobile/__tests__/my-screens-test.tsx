@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Alert } from 'react-native';
 import MyScreen from '@/app/(tabs)/my';
 import AccountScreen from '@/app/account';
+import FavoritesScreen from '@/app/favorites';
+import MyReportsScreen from '@/app/my-reports';
 import PlaceReportScreen from '@/app/place/[id]/report';
 import PetFormScreen from '@/app/pet-form';
 import PetsScreen from '@/app/pets';
@@ -28,6 +30,7 @@ jest.mock('@/auth/authService', () => ({ logout: jest.fn(), changePassword: jest
 
 const { router } = jest.requireMock('expo-router');
 const { updateSessionUser } = jest.requireMock('@/auth/session');
+const { changePassword } = jest.requireMock('@/auth/authService');
 
 const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => ({ success: true, data, error: null }) });
 const pet = (overrides: Record<string, unknown>) => ({
@@ -172,5 +175,74 @@ describe('마이 화면들', () => {
     await waitFor(() => expect(updateSessionUser).toHaveBeenCalledWith({ nickname: '나비엄마' }));
     expect(JSON.parse(String(sent('PUT', '/users/me')?.body))).toEqual({ nickname: '나비엄마', avatarUrl: '/a.png' });
     expect(screen.getByText('닉네임을 바꿨어요.')).toBeTruthy();
+  });
+
+  test('즐겨찾기: 누르면 상세, 하트로 빼면 목록을 다시 받는다', async () => {
+    let saved = [
+      { favoriteId: 'f1', placeId: 'p1', placeName: '멍멍 카페', category: 'CAFE', categoryName: '카페', address: '서울 마포구',
+        imageUrl: null, imageCopyrightType: null, rating: 4.5, reviewCount: 2, createdAt: '2026-12-01T00:00:00', reviewImageUrl: null, reviewThumbnailUrl: null },
+    ];
+    routes((path, init) => {
+      if (path === '/users/me/favorites') return ok(saved);
+      if (path === '/favorites/p1' && init.method === 'DELETE') {
+        saved = [];
+        return ok(null);
+      }
+      throw new Error(path);
+    });
+    await render(<FavoritesScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('멍멍 카페'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/place/[id]', params: { id: 'p1', name: '멍멍 카페' } });
+
+    await fireEvent.press(screen.getByLabelText('멍멍 카페 즐겨찾기 해제'));
+    expect(await screen.findByText('아직 저장한 장소가 없어요')).toBeTruthy();
+  });
+
+  test('즐겨찾기: 못 받으면 다시 시도할 수 있다', async () => {
+    let fail = true;
+    routes(() => (fail ? { ok: false, status: 500, json: async () => ({ success: false, data: null, error: { message: '서버 오류' } }) } : ok([])));
+    await render(<FavoritesScreen />);
+    await screen.findByText('다시 시도');
+    fail = false;
+    await fireEvent.press(screen.getByText('다시 시도'));
+    expect(await screen.findByText('아직 저장한 장소가 없어요')).toBeTruthy();
+  });
+
+  test('내 제보: 보낸 값·상태·반영하지 않은 이유', async () => {
+    routes(() =>
+      ok([
+        { id: 'r1', placeId: 'p1', placeName: '멍멍 카페', type: 'POLICY', proposed: { allowedSizes: ['MEDIUM', 'SMALL'], indoorAllowed: true },
+          description: '어제 가 봄', status: 'REJECTED', rejectReason: '공식 안내와 달라요', createdAt: '2026-12-01T10:00:00', processedAt: '2026-12-02T10:00:00' },
+        { id: 'r2', placeId: 'p2', placeName: '냥냥 공원', type: 'INFO', proposed: { phone: '02-123-4567' },
+          description: null, status: 'APPROVED', rejectReason: null, createdAt: '2026-12-03T10:00:00', processedAt: null },
+      ])
+    );
+    await render(<MyReportsScreen />);
+
+    expect(await screen.findByText('반영 안 됨')).toBeTruthy();
+    expect(screen.getByText('허용 크기: 소형·중형')).toBeTruthy();
+    expect(screen.getByText('실내: 가능')).toBeTruthy();
+    expect(screen.getByText('반영하지 않은 이유: 공식 안내와 달라요')).toBeTruthy();
+    expect(screen.getByText('반영됨')).toBeTruthy();
+    expect(screen.getByText('전화: 02-123-4567')).toBeTruthy();
+  });
+
+  test('회원 정보: 비밀번호 규칙·확인이 맞아야 바꾸고, 바꾸면 안내한다', async () => {
+    routes(() => ok(null));
+    changePassword.mockResolvedValueOnce({});
+    await render(<AccountScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('새 비밀번호'), 'short');
+    await fireEvent.changeText(screen.getByLabelText('새 비밀번호 확인'), 'other');
+    await fireEvent.press(screen.getByRole('button', { name: '비밀번호 바꾸기' }));
+    expect(screen.getByText('비밀번호가 일치하지 않습니다.')).toBeTruthy();
+    expect(changePassword).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('새 비밀번호'), 'Newpass1!');
+    await fireEvent.changeText(screen.getByLabelText('새 비밀번호 확인'), 'Newpass1!');
+    await fireEvent.press(screen.getByRole('button', { name: '비밀번호 바꾸기' }));
+    expect(await screen.findByText('비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.')).toBeTruthy();
+    expect(changePassword).toHaveBeenCalledWith('Newpass1!', 'Newpass1!');
   });
 });
