@@ -56,6 +56,11 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 - 데이터를 바꾸는 화면은 `src/data/changeSignal.ts`의 신호(`reviewsChanged`·`petsChanged`·`favoritesChanged`·`reportsChanged`)를 `notify()`한다. 그 데이터를 보여 주는 화면은 `useVersion()`을 의존값에 넣어 다시 받는다 (`src/data/useApiData.ts`).
 - 제보 규칙은 `src/my/reportRules.ts` — 웹 `frontend/src/utils/report.ts`와 함께 바꾼다.
 
+## 산책 예보 (TSK-APP-008)
+
+- 문구 규칙은 `src/walk/forecast.ts` — 웹 `frontend/src/utils/walkForecast.ts`·`walkIndex.ts`와 함께 바꾼다.
+- 개발 서버는 공공데이터 키가 시험용이라 `/walk-forecast`가 503이다: 홈 카드는 숨고 산책 화면은 "불러올 수 없어요"가 보인다(실패 경로). 실제 예보는 운영 서버에서 본다.
+
 ## 검사
 
 ```bash
