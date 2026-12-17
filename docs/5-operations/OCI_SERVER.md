@@ -196,5 +196,3 @@ Host oci-code
 - [x] PetSpot 배포: `docker-compose.prod.yml`, Caddy HTTPS, DuckDNS 도메인, 데이터 이전 (2026-12-15)
 - [x] 예약 공인 IP로 바꾸고 DuckDNS 갱신 (2026-12-15)
 - [x] DB·사진 매일 백업(서버 7일 + Object Storage), 부트 볼륨 주 1회 백업, GitHub Actions 가동 감시 (2026-12-15)
-- [ ] 도메인·HTTPS, 예약 공인 IP, 카카오 지도 콘솔에 도메인 등록
-- [ ] DB 백업을 서버 밖(Object Storage 등)으로
