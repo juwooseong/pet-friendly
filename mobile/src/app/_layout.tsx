@@ -40,6 +40,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="place/[id]/index" options={{ title: '장소' }} />
         <Stack.Screen name="place/[id]/report" options={{ title: '정보 수정 제보' }} />
+        <Stack.Screen name="place/[id]/review" options={{ title: '리뷰 쓰기' }} />
+        <Stack.Screen name="my-reviews" options={{ title: '내 리뷰' }} />
         <Stack.Screen name="login" options={{ title: '로그인', presentation: 'modal' }} />
         <Stack.Screen name="signup" options={{ title: '회원가입', presentation: 'modal' }} />
         <Stack.Screen

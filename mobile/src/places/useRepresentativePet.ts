@@ -3,14 +3,11 @@ import { api } from '@/api/client';
 import { useSession } from '@/auth/useSession';
 import type { Pet } from '@/types/place';
 
-/**
- * 로그인했으면 대표 반려동물 (없으면 첫 번째). 검색 크기 필터 기본값으로 쓴다 (웹 검색과 같음).
- * 못 받으면 null - 크기 필터는 비워 둔다.
- */
-export function useRepresentativePet(): Pet | null {
+/** 로그인했으면 내 반려동물 목록. 로그인하지 않았거나 아직 못 받았으면 null */
+export function useMyPets(): Pet[] | null {
   const session = useSession();
   const userId = session && !session.requiresPasswordChange ? session.user.id : null;
-  const [result, setResult] = useState<{ userId: string; pet: Pet | null } | null>(null);
+  const [result, setResult] = useState<{ userId: string; pets: Pet[] } | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -18,7 +15,7 @@ export function useRepresentativePet(): Pet | null {
     api
       .get<Pet[]>('/pets')
       .then((pets) => {
-        if (!cancelled) setResult({ userId, pet: pets.find((p) => p.representative) ?? pets[0] ?? null });
+        if (!cancelled) setResult({ userId, pets: Array.isArray(pets) ? pets : [] });
       })
       .catch(() => {});
     return () => {
@@ -26,5 +23,18 @@ export function useRepresentativePet(): Pet | null {
     };
   }, [userId]);
 
-  return userId && result?.userId === userId ? result.pet : null;
+  return userId && result?.userId === userId ? result.pets : null;
+}
+
+/** 대표 반려동물 (없으면 첫 번째) */
+export function representativeOf(pets: Pet[] | null): Pet | null {
+  return pets?.find((p) => p.representative) ?? pets?.[0] ?? null;
+}
+
+/**
+ * 로그인했으면 대표 반려동물. 검색 크기 필터 기본값으로 쓴다 (웹 검색과 같음).
+ * 못 받으면 null - 크기 필터는 비워 둔다.
+ */
+export function useRepresentativePet(): Pet | null {
+  return representativeOf(useMyPets());
 }

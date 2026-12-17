@@ -46,6 +46,11 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 - 메시지 규칙은 `src/map/embedBridge.ts` — 웹 `frontend/src/utils/embedBridge.ts`와 함께 바꾼다.
 - `react-native-webview`는 `src/map/MapWebView.ts`를 거쳐 쓴다 (라이브러리 타입 문제).
 
+## 리뷰 (TSK-APP-006)
+
+- 사진은 `src/reviews/reviewImage.ts`에서 고르고(`expo-image-picker`, 안드로이드 사진 선택기는 권한을 묻지 않음) 긴 변 1600px JPEG로 줄여(`expo-image-manipulator`) 올린다. 한도는 웹 `frontend/src/utils/reviewImage.ts`와 같게 둔다.
+- 리뷰를 쓰거나 고치거나 지우면 `notifyReviewsChanged()`(`src/reviews/reviewEvents.ts`)를 부른다. 상세·내 리뷰가 이 신호로 다시 받는다.
+
 ## 검사
 
 ```bash
