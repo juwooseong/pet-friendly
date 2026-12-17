@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StateMessage } from '@/components/Character';
 import { PrimaryButton } from '@/components/form';
 import { PlaceImage } from '@/components/PlaceImage';
 import { errorMessage } from '@/data/useApiData';
@@ -62,14 +63,11 @@ export default function FavoritesScreen() {
           keyExtractor={(favorite) => favorite.favoriteId}
           ListHeaderComponent={actionError ? <Text style={styles.error}>{actionError}</Text> : undefined}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="heart-outline" size={32} color={colors.rose500} />
-              <Text style={styles.emptyTitle}>아직 저장한 장소가 없어요</Text>
-              <Text style={styles.emptyText}>가고 싶은 곳의 상세 화면에서 즐겨찾기를 눌러 보세요.</Text>
+            <StateMessage pose="nabi-memo" title="아직 저장한 장소가 없어요" text="가고 싶은 곳의 상세 화면에서 즐겨찾기를 눌러 보세요.">
               <Pressable onPress={() => router.navigate('/search')} accessibilityRole="link" hitSlop={8}>
                 <Text style={styles.link}>장소 찾아보기</Text>
               </Pressable>
-            </View>
+            </StateMessage>
           }
           renderItem={({ item }) => (
             <Pressable
@@ -115,9 +113,6 @@ const styles = StyleSheet.create({
   list: { padding: 16, gap: 10 },
   center: { flex: 1, alignItems: 'stretch', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: colors.cream50 },
   error: { fontSize: 13, color: colors.rose500, textAlign: 'center' },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.stone700 },
-  emptyText: { fontSize: 13, color: colors.stone500, textAlign: 'center' },
   link: { fontSize: 14, fontWeight: '800', color: colors.amber600, paddingVertical: 6 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, borderRadius: 18, padding: 12 },
   pressed: { opacity: 0.75 },

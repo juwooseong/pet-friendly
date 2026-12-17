@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { StateMessage } from '@/components/Character';
 import { PlaceCard } from '@/components/PlaceCard';
 import {
   CATEGORIES,
@@ -170,21 +171,19 @@ export default function SearchScreen() {
     );
   } else if (search.error) {
     empty = (
-      <View style={styles.state}>
-        <Text style={styles.errorText}>{search.error}</Text>
+      <StateMessage pose="kongi-lost" title={search.error} tone="error">
         <Pressable onPress={search.retry} accessibilityRole="button" style={styles.retry}>
           <Text style={styles.retryText}>다시 시도</Text>
         </Pressable>
-      </View>
+      </StateMessage>
     );
   } else {
     empty = (
-      <View style={styles.state}>
-        <Text style={styles.stateTitle}>검색 결과가 없어요</Text>
-        <Text style={styles.stateText}>
-          {location ? '반경을 넓히거나 ' : ''}키워드나 조건을 바꿔 다시 찾아보세요.
-        </Text>
-      </View>
+      <StateMessage
+        pose="kongi-curious"
+        title="검색 결과가 없어요"
+        text={`${location ? '반경을 넓히거나 ' : ''}키워드나 조건을 바꿔 다시 찾아보세요.`}
+      />
     );
   }
 
@@ -338,9 +337,7 @@ const styles = StyleSheet.create({
   count: { fontSize: 12, color: colors.stone500 },
   separator: { height: 10 },
   state: { alignItems: 'center', paddingVertical: 48, gap: 10 },
-  stateTitle: { fontSize: 16, fontWeight: '800', color: colors.stone700 },
   stateText: { fontSize: 13, color: colors.stone500, textAlign: 'center' },
-  errorText: { fontSize: 14, color: colors.rose500, textAlign: 'center' },
   retry: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.amber500 },
   retryText: { color: colors.white, fontWeight: '700' },
   footer: { paddingVertical: 16 },

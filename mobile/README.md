@@ -61,6 +61,12 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 - 문구 규칙은 `src/walk/forecast.ts` — 웹 `frontend/src/utils/walkForecast.ts`·`walkIndex.ts`와 함께 바꾼다.
 - 개발 서버는 공공데이터 키가 시험용이라 `/walk-forecast`가 503이다: 홈 카드는 숨고 산책 화면은 "불러올 수 없어요"가 보인다(실패 경로). 실제 예보는 운영 서버에서 본다.
 
+## 아이콘·캐릭터 (TSK-DES-003)
+
+- 캐릭터 그림은 `assets/characters`(웹 `frontend/src/assets/characters`에서 복사) — 화면에서는 `src/components/Character.tsx`의 `Character`·`StateMessage`로 쓴다.
+- 앱 아이콘·안드로이드 적응형 아이콘·스플래시·파비콘·헤더 로고는 `node scripts/make-app-assets.mjs`로 다시 만든다(웹 `frontend`의 Playwright Chromium 사용).
+- 런처 아이콘·스플래시는 Expo Go에서는 Expo 것이 보인다. 설치 파일(EAS Build)에서 확인.
+
 ## 검사
 
 ```bash

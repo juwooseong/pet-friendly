@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StateMessage } from '@/components/Character';
 import { PrimaryButton } from '@/components/form';
 import { proposalLines, REPORT_STATUS_LABEL, REPORT_TYPE_LABEL } from '@/my/reportRules';
 import { useMyReports } from '@/my/useMy';
@@ -39,10 +40,11 @@ export default function MyReportsScreen() {
           keyExtractor={(report) => report.id}
           ListHeaderComponent={<Text style={styles.hint}>관리자가 확인한 뒤에 장소 정보에 반영돼요.</Text>}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>아직 보낸 제보가 없어요</Text>
-              <Text style={styles.emptyText}>장소 정보가 다르면 상세 화면 아래 ‘제보하기’로 알려 주세요.</Text>
-            </View>
+            <StateMessage
+              pose="nabi-review"
+              title="아직 보낸 제보가 없어요"
+              text="장소 정보가 다르면 상세 화면 아래 ‘제보하기’로 알려 주세요."
+            />
           }
           renderItem={({ item }) => {
             const lines = proposalLines(item.proposed ?? {});
@@ -92,9 +94,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'stretch', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: colors.cream50 },
   error: { fontSize: 13, color: colors.rose500, textAlign: 'center' },
   hint: { fontSize: 12, color: colors.stone500 },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.stone700 },
-  emptyText: { fontSize: 13, color: colors.stone500, textAlign: 'center' },
   card: { backgroundColor: colors.white, borderRadius: 18, padding: 16, gap: 4 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleWrap: { flex: 1 },

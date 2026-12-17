@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Character, type CharacterPose } from '@/components/Character';
 import { colors } from '@/theme/colors';
 import {
   bubbleLines,
@@ -21,6 +22,14 @@ import {
 } from '@/walk/forecast';
 
 /** 산책 예보 조각 (TSK-APP-008): 홈 카드와 산책 화면이 함께 쓴다 */
+
+/** 콩이는 나가기 좋은 날, 나비는 확인이 필요한 날 (웹 WALK_GRADE_STYLES와 같음) */
+const GRADE_POSE: Record<WalkGrade, CharacterPose> = {
+  GOOD: 'kongi-sniff',
+  NORMAL: 'kongi-curious',
+  BAD: 'nabi-inspect',
+  VERY_BAD: 'nabi-memo',
+};
 
 export function GradeBadge({ grade, label, score }: { grade: WalkGrade; label: string; score?: number }) {
   const tone = GRADE_COLORS[grade];
@@ -92,9 +101,7 @@ export function WalkBubble({ day, index }: { day: WalkForecastDay; index: number
       accessibilityHint={lines.length > 1 ? '누르면 다른 이야기를 해요' : undefined}
       style={styles.bubbleRow}
     >
-      <View style={[styles.paw, { backgroundColor: tone.bg }]}>
-        <Ionicons name="paw" size={22} color={tone.fg} />
-      </View>
+      <Character pose={GRADE_POSE[day.grade]} height={64} />
       <View style={[styles.bubble, { backgroundColor: tone.bg }]}>
         <Text style={styles.bubbleText}>{lines[n % lines.length]}</Text>
       </View>
@@ -189,7 +196,6 @@ const styles = StyleSheet.create({
   tabDate: { fontSize: 11, color: colors.stone500 },
   tabTemp: { fontSize: 12, fontWeight: '700', color: colors.stone700 },
   bubbleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  paw: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   bubble: { flex: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
   bubbleText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.stone800 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

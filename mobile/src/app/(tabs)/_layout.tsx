@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
+import { BrandTitle } from '@/components/BrandTitle';
 import { colors } from '@/theme/colors';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -23,7 +24,7 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.cream50 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: '홈', headerTitle: 'PetSpot', tabBarIcon: tabIcon('home-outline', 'home') }} />
+      <Tabs.Screen name="index" options={{ title: '홈', headerTitle: () => <BrandTitle />, tabBarIcon: tabIcon('home-outline', 'home') }} />
       <Tabs.Screen name="search" options={{ title: '탐색', tabBarIcon: tabIcon('search-outline', 'search') }} />
       <Tabs.Screen name="map" options={{ title: '지도', tabBarIcon: tabIcon('map-outline', 'map') }} />
       <Tabs.Screen name="my" options={{ title: '마이', tabBarIcon: tabIcon('person-outline', 'person') }} />
