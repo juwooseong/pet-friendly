@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '@/api/client';
 import { useSession } from '@/auth/useSession';
+import { favoritesChanged } from '@/data/changeSignal';
 import { useReviewsVersion } from '@/reviews/reviewEvents';
 import type { PageResponse } from '@/types/api';
 import type { PlaceDetail, PlaceSummary } from '@/types/place';
@@ -64,6 +65,8 @@ export function useFavorite(placeId: string) {
   const session = useSession();
   const userId = session && !session.requiresPasswordChange ? session.user.id : null;
   const statusKey = userId ? `${userId}:${placeId}` : null;
+  // 즐겨찾기 화면에서 빼고 돌아와도 맞게 보이도록, 바뀌면 다시 받는다
+  const favoritesVersion = favoritesChanged.useVersion();
   const [status, setStatus] = useState<{ key: string; favorited: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -80,7 +83,7 @@ export function useFavorite(placeId: string) {
     return () => {
       cancelled = true;
     };
-  }, [statusKey, placeId]);
+  }, [statusKey, placeId, favoritesVersion]);
 
   const favorited = !!statusKey && status?.key === statusKey && status.favorited;
 
@@ -96,6 +99,7 @@ export function useFavorite(placeId: string) {
       if (favorited) await api.delete(`/favorites/${placeId}`);
       else await api.post(`/favorites/${placeId}`);
       setStatus({ key: statusKey, favorited: !favorited });
+      favoritesChanged.notify();
     } catch (err) {
       setError(
         err instanceof ApiError

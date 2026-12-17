@@ -107,10 +107,14 @@ describe('<PlaceDetailScreen />', () => {
 
   test('로그인했으면 즐겨찾기 상태를 받아 오고, 누르면 서버에 반영된 뒤에 바뀐다', async () => {
     mockSession = { user: { id: 'u1' }, requiresPasswordChange: false };
+    let favorited = false;
     routes((path, init) => {
       if (path === '/places/p1') return ok(placeDetail({ id: 'p1' }));
-      if (path === '/favorites/p1' && init.method === 'GET') return ok({ placeId: 'p1', favorited: false });
-      if (path === '/favorites/p1' && init.method === 'POST') return ok({});
+      if (path === '/favorites/p1' && init.method === 'GET') return ok({ placeId: 'p1', favorited });
+      if (path === '/favorites/p1' && init.method === 'POST') {
+        favorited = true;
+        return ok({});
+      }
       return emptyPage;
     });
     await render(<PlaceDetailScreen />);

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/api/client';
 import { useSession } from '@/auth/useSession';
+import { petsChanged } from '@/data/changeSignal';
 import type { Pet } from '@/types/place';
 
-/** 로그인했으면 내 반려동물 목록. 로그인하지 않았거나 아직 못 받았으면 null */
+/** 로그인했으면 내 반려동물 목록 (등록·수정하면 다시 받는다). 로그인하지 않았거나 아직 못 받았으면 null */
 export function useMyPets(): Pet[] | null {
+  const version = petsChanged.useVersion();
   const session = useSession();
   const userId = session && !session.requiresPasswordChange ? session.user.id : null;
   const [result, setResult] = useState<{ userId: string; pets: Pet[] } | null>(null);
@@ -21,7 +23,7 @@ export function useMyPets(): Pet[] | null {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, version]);
 
   return userId && result?.userId === userId ? result.pets : null;
 }

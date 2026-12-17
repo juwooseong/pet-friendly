@@ -103,6 +103,14 @@ export async function replaceTokens(accessToken: string, refreshToken: string): 
   await persist(current);
 }
 
+/** 회원 정보를 고친 뒤 (닉네임 등) 저장된 회원 정보도 바꾼다 */
+export async function updateSessionUser(patch: Partial<AuthUser>): Promise<void> {
+  if (!current) return;
+  current = { ...current, user: { ...current.user, ...patch } };
+  emit();
+  await persist(current);
+}
+
 /** 서버가 "비밀번호를 먼저 바꾸세요"(403 + X-Password-Change-Required)라고 하면 */
 export async function markPasswordChangeRequired(): Promise<void> {
   if (!current || current.requiresPasswordChange) return;
