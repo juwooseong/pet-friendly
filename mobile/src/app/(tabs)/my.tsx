@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { logout } from '@/auth/authService';
 import { useSession } from '@/auth/useSession';
+import { AppVersion } from '@/components/AppVersion';
 import { Character } from '@/components/Character';
 import { PrimaryButton } from '@/components/form';
 import { useMySummary } from '@/my/useMy';
@@ -14,7 +15,7 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /**
  * 마이 (TSK-APP-002 로그인·로그아웃, TSK-APP-006 내 리뷰, TSK-APP-007 나머지 — 웹 MyPage와 같은 내용):
- * 닉네임·이메일, 대표 반려동물, 반려동물·즐겨찾기·리뷰 수, 메뉴(반려동물·즐겨찾기·내 리뷰·내 제보·회원 정보), 로그아웃.
+ * 닉네임·이메일, 대표 반려동물, 반려동물·즐겨찾기·리뷰 수, 메뉴(반려동물·즐겨찾기·내 리뷰·내 제보·회원 정보), 로그아웃, 앱 버전(TSK-INF-008).
  */
 export default function MyScreen() {
   const session = useSession();
@@ -33,6 +34,7 @@ export default function MyScreen() {
             처음이신가요? 회원가입
           </Link>
         </View>
+        <AppVersion />
       </View>
     );
   }
@@ -93,6 +95,7 @@ export default function MyScreen() {
       >
         <Text style={styles.logoutText}>{loggingOut ? '로그아웃하는 중…' : '로그아웃'}</Text>
       </Pressable>
+      <AppVersion />
     </ScrollView>
   );
 }

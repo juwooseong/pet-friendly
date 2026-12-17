@@ -67,6 +67,22 @@ npm run start:tailscale   # Expo 개발 서버 8081, 주소를 Tailscale 이름�
 - 앱 아이콘·안드로이드 적응형 아이콘·스플래시·파비콘·헤더 로고는 `node scripts/make-app-assets.mjs`로 다시 만든다(웹 `frontend`의 Playwright Chromium 사용).
 - 런처 아이콘·스플래시는 Expo Go에서는 Expo 것이 보인다. 설치 파일(EAS Build)에서 확인.
 
+## 설치 파일 (EAS Build, TSK-INF-008)
+
+EAS 프로젝트 `@juwooseong/petspot`, 안드로이드 패키지 `com.petspot.app`. 빌드는 Expo 클라우드(x86)에서 한다 — 이 서버(ARM)에서는 Hermes 컴파일러가 돌지 않아 로컬 빌드를 하지 않는다.
+
+```bash
+npm run build:apk        # preview: APK, 내부 배포 → 빌드 페이지의 QR·링크로 휴대폰에 설치
+npm run build:aab        # production: AAB (Play 스토어용)
+npm run submit:internal  # 마지막 AAB를 Play 내부 테스트 트랙에 올림 (Play 개발자 계정·서비스 계정 키 필요)
+```
+
+- 두 빌드 모두 운영 API(`eas.json`의 `env`).
+- **버전 규칙**: 앱 버전은 `app.json`의 `version`(사람이 올림 — 화면·기능이 바뀌면 minor, 고침만이면 patch). 빌드 번호(안드로이드 versionCode)는 EAS 서버가 빌드마다 1씩 올린다(`appVersionSource: remote`) — `app.json`에 적지 않는다. 마이 탭 맨 아래에 "버전 1.0.0 (빌드 번호)".
+- 서명 키는 EAS가 만들어 보관한다(`npx eas-cli@latest credentials`). Play에 올린 뒤에는 이 키를 바꾸지 않는다.
+- 앱이 묻는 권한은 위치뿐 — 마이크·카메라·저장소 권한은 `app.json` `blockedPermissions`로 뺐다(사진은 시스템 사진 선택기).
+- **로그인**: `npx eas-cli@latest login`은 브라우저 로그인 뒤 `http://localhost:<포트>/auth/callback?...`로 돌아오는데, 휴대폰·PC 브라우저에서는 서버의 localhost에 닿지 않는다. 오류 화면의 주소를 글자로 복사해 서버에서 `curl '<주소>'`로 열면 끝난다(로그인 명령이 기다리는 동안만). 또는 expo.dev 액세스 토큰을 `EXPO_TOKEN`으로.
+
 ## 검사
 
 ```bash
