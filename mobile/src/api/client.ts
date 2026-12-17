@@ -84,6 +84,7 @@ async function send(path: string, options: RequestOptions, token: string | null)
     });
   } catch (err) {
     if ((err as Error)?.name === 'AbortError') throw err;
+    if (__DEV__ && isForm) console.warn('[api] 올리기 실패', path, String(err));
     throw new ApiError(0, NETWORK_MESSAGE);
   }
 }

@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '@/api/client';
@@ -39,7 +40,7 @@ export async function shrinkReviewImage(uri: string): Promise<string> {
 export async function uploadReviewImage(uri: string): Promise<ReviewImageUpload> {
   const file = await shrinkReviewImage(uri);
   const form = new FormData();
-  // React Native의 FormData는 { uri, name, type }으로 기기 안 파일을 보낸다
-  form.append('file', { uri: file, name: 'review.jpg', type: 'image/jpeg' } as unknown as Blob);
+  // Expo의 fetch는 RN식 { uri, name, type } 첨부를 보내지 못한다 → 파일 내용을 읽는 expo-file-system File로 붙인다
+  form.append('file', new File(file) as unknown as Blob);
   return api.upload<ReviewImageUpload>('/review-images', form);
 }

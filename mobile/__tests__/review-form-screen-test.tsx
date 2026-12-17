@@ -28,6 +28,15 @@ jest.mock('expo-image-manipulator', () => {
   };
 });
 
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+  },
+}));
+
 const { router } = jest.requireMock('expo-router');
 const { ImageManipulator } = jest.requireMock('expo-image-manipulator');
 
@@ -50,6 +59,7 @@ describe('<ReviewFormScreen />', () => {
 
   test('새 리뷰: 별점·내용 확인 → 사진을 줄여 올리고 → 대표 반려동물과 같이 다녀왔어요를 함께 등록', async () => {
     mockParams = { id: 'p1', name: '멍멍 카페' };
+    const appendSpy = jest.spyOn(FormData.prototype, 'append');
     fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
       if (String(url).endsWith('/pets')) return ok(pets);
       if (String(url).endsWith('/review-images')) return ok({ imageUrl: '/img.jpg', thumbnailUrl: '/img_t.jpg' });
@@ -75,7 +85,10 @@ describe('<ReviewFormScreen />', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalled());
 
     expect(ImageManipulator.manipulate).toHaveBeenCalledWith('file:///big.jpg', { maxWidth: 1600, maxHeight: 1600 });
-    expect(sent('POST', '/review-images')?.body).toBeInstanceOf(FormData);
+    const form = sent('POST', '/review-images')?.body as FormData;
+    expect(form).toBeInstanceOf(FormData);
+    // 기기의 Expo fetch는 expo-file-system File(내용을 읽을 수 있는 파일)을 받아야 보낸다
+    expect(appendSpy).toHaveBeenCalledWith('file', expect.objectContaining({ uri: 'file:///small.jpg' }));
     expect(JSON.parse(String(sent('POST', '/reviews')?.body))).toEqual({
       placeId: 'p1',
       rating: 5,
