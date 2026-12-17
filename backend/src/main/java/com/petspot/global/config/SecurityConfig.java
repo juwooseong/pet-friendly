@@ -33,12 +33,16 @@ public class SecurityConfig {
     private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
 
     /**
-     * 프런트 주소 (운영: https://petspot.duckdns.org). CORS 허용 출처에 더한다.
+     * 프런트 주소 (운영: https://petspot.kr). CORS 허용 출처에 더한다.
      * 운영은 Caddy(https) → nginx(http) → API라 API가 요청을 http로 보므로, 같은 주소의 POST(로그인 등)도
      * Origin이 달라 보여 CORS 검사를 받는다. 허용 목록에 없으면 403 "Invalid CORS request".
      */
     @Value("${app.frontend-base-url:http://localhost:3000}")
     private String frontendBaseUrl;
+
+    /** 함께 허용할 출처, 쉼표로 구분 (운영: 옛 도메인 https://petspot.duckdns.org). 비우면 없음. */
+    @Value("${app.cors-extra-origins:}")
+    private List<String> corsExtraOrigins;
 
     /*
     @Bean
@@ -106,12 +110,15 @@ public class SecurityConfig {
 
         // 프론트엔드 개발 서버 주소 허용
         // localtest.me:3000은 Kakao Maps JavaScript SDK 도메인 등록(로컬 개발용)에 맞춰 접속하는 주소
-        configuration.setAllowedOrigins(java.util.stream.Stream.of(
-                "http://localhost:3000",
-                "http://127.0.0.1:3000",
-                "http://localtest.me:3000",
-                frontendBaseUrl.replaceAll("/+$", "")
-        ).distinct().toList());
+        configuration.setAllowedOrigins(java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(
+                        "http://localhost:3000",
+                        "http://127.0.0.1:3000",
+                        "http://localtest.me:3000",
+                        frontendBaseUrl),
+                corsExtraOrigins.stream()
+        ).map(String::trim).filter(origin -> !origin.isEmpty()).map(origin -> origin.replaceAll("/+$", ""))
+                .distinct().toList());
         // 모든 HTTP 메서드 허용 (GET, POST, PUT, PATCH, DELETE, OPTIONS 등)
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         // 모든 헤더 허용
