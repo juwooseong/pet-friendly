@@ -140,8 +140,15 @@ function receive(raw: unknown) {
   apply(command);
 }
 
-/** WebView.postMessage는 안드로이드에서 document, iOS에서 window로 온다 */
-const onMessage = (event: Event) => receive((event as MessageEvent).data);
+/**
+ * WebView.postMessage는 안드로이드에서 document, iOS에서 window로 온다.
+ * 안드로이드의 document 이벤트는 window까지 올라오므로(bubbles), window에서는 document가 보낸 것을 건너뛴다
+ */
+const onDocumentMessage = (event: Event) => receive((event as MessageEvent).data);
+const onWindowMessage = (event: Event) => {
+  if (event.target === document) return;
+  receive((event as MessageEvent).data);
+};
 
 onMounted(async () => {
   // 검색 결과에 나오지 않게
@@ -150,8 +157,8 @@ onMounted(async () => {
   robots.content = 'noindex';
   document.head.appendChild(robots);
 
-  window.addEventListener('message', onMessage);
-  document.addEventListener('message', onMessage);
+  window.addEventListener('message', onWindowMessage);
+  document.addEventListener('message', onDocumentMessage);
   (window as any).petspotMap = { receive };
 
   try {
@@ -186,8 +193,8 @@ onMounted(async () => {
 onUnmounted(() => {
   unmounted = true;
   reportRegion.cancel();
-  window.removeEventListener('message', onMessage);
-  document.removeEventListener('message', onMessage);
+  window.removeEventListener('message', onWindowMessage);
+  document.removeEventListener('message', onDocumentMessage);
   delete (window as any).petspotMap;
   markers.forEach(({ marker }) => marker.setMap(null));
   markers = new Map();

@@ -50,8 +50,10 @@ function makeFakeSdk() {
   return { sdk, markers, overlays, maps, fire };
 }
 
-const send = (body: Record<string, unknown>, target: EventTarget = window) =>
-  target.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ source: 'petspot-map', v: 1, ...body }) }));
+const send = (body: Record<string, unknown>, target: EventTarget = window, bubbles = false) =>
+  target.dispatchEvent(
+    new MessageEvent('message', { data: JSON.stringify({ source: 'petspot-map', v: 1, ...body }), bubbles })
+  );
 
 const place = (id: string, name = `장소 ${id}`) => ({ id, name, category: 'CAFE', latitude: 37.5, longitude: 127 });
 
@@ -108,11 +110,12 @@ describe('EmbedMapPage (TSK-FE-046)', () => {
     wrapper.unmount();
   });
 
-  it('안드로이드처럼 document로 온 명령도 받고, 이동·내 위치를 그린다', async () => {
+  it('안드로이드처럼 document로 온 명령은 window까지 올라와도 한 번만 받고, 이동·내 위치를 그린다', async () => {
     const wrapper = mount(EmbedMapPage, { attachTo: document.body });
     await flushPromises();
 
-    send({ type: 'moveTo', center: { latitude: 37.56, longitude: 126.97 }, level: 6 }, document);
+    send({ type: 'moveTo', center: { latitude: 37.56, longitude: 126.97 }, level: 6 }, document, true);
+    expect(fake.maps[0].setLevel).toHaveBeenCalledTimes(1);
     expect(fake.maps[0].setLevel).toHaveBeenCalledWith(6);
     expect(fake.maps[0].center).toMatchObject({ lat: 37.56, lng: 126.97 });
 
