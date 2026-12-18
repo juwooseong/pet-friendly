@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -70,6 +71,8 @@ public class ReviewService {
         Review review = Review.create(user, place, request.getRating(), request.getContent(), blankToNull(request.getImageUrl()));
         if (request.getVisit() != null) {
             review.recordVisit(toVisit(userId, request.getVisit()));
+            // 같이 다녀왔어요 기록은 방문자가 정보를 확인한 것으로 본다 (TSK-BE-049)
+            place.markConfirmed(ZonedDateTime.now());
         }
         Review savedReview = reviewRepository.save(review);
 
@@ -99,6 +102,7 @@ public class ReviewService {
             review.recordVisit(null);
         } else if (request.getVisit() != null) {
             review.recordVisit(toVisit(userId, request.getVisit()));
+            review.getPlace().markConfirmed(ZonedDateTime.now());
         }
 
         // Place 집계 정보 동기화

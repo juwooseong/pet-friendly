@@ -65,6 +65,8 @@ public class AdminReportService {
             case CLOSED -> place.hideByAdmin(now);
         };
         report.approve(adminId, changes, now);
+        // 반영된 제보는 방문자가 정보를 확인한 것으로 본다 (TSK-BE-049)
+        place.markConfirmed(now);
         log.info("[REPORT APPROVED] reportId={} placeId={} type={} by adminId={} changes={}",
                 reportId, place.getId(), report.getType(), adminId, changes.keySet());
         return AdminReportResponseDto.from(report);

@@ -93,7 +93,7 @@ class AdminReportIntegrationTest {
     }
 
     @Test
-    @DisplayName("전화 제보 승인은 그 값으로 바꾸고 칸을 잠근다, 폐업 승인은 검색에서 숨긴다")
+    @DisplayName("전화 제보 승인은 그 값으로 바꾸고 칸을 잠그며 방문자 확인일을 남긴다, 폐업 승인은 검색에서 숨긴다")
     void approve_info_and_closed() {
         Place place = savePlace("CAFE");
         Place closing = savePlace("PARK");
@@ -108,6 +108,7 @@ class AdminReportIntegrationTest {
         Place saved = placeRepository.findById(place.getId()).orElseThrow();
         assertThat(saved.getPhone()).isEqualTo("031-111-2222");
         assertThat(saved.isAdminLocked(Place.FIELD_PHONE)).isTrue();
+        assertThat(saved.getLastConfirmedAt()).as("반영된 제보는 방문자 확인일 (TSK-BE-049)").isNotNull();
         Place hidden = placeRepository.findById(closing.getId()).orElseThrow();
         assertThat(hidden.getAdminHiddenAt()).isNotNull();
         assertThat(placeRepository.searchPlaces(PlaceSearchCondition.builder().keyword(closing.getName()).build(), PageRequest.of(0, 10))

@@ -37,6 +37,7 @@ public enum ErrorCode {
 
     // ===== 장소 (PLACE) =====
     PLACE_NOT_FOUND("PLACE_001", HttpStatus.NOT_FOUND, "장소를 찾을 수 없습니다."),
+    CONFIRM_DAILY_LIMIT("PLACE_002", HttpStatus.TOO_MANY_REQUESTS, "정보 확인은 하루 30곳까지 할 수 있어요. 내일 다시 눌러 주세요."),
 
     // ===== 리뷰 (REVIEW) =====
     REVIEW_NOT_FOUND("REVIEW_001", HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다."),

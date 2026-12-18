@@ -30,6 +30,9 @@
 | GET | `/search` | - | 장소 검색. 조건: `latitude`·`longitude`·`radiusKm`, `keyword`, `category`, `sizeCategory`, `sizeVerifiedOnly`, `maxWeight`, 정렬·페이지. 응답에 `dataSource`(TOURAPI·KCISA·MOIS)·`sourceUpdatedAt`(정보 기준 시각), 공식 사진(`imageUrl`)이 없으면 최신 리뷰 사진 `reviewImageUrl`·`reviewThumbnailUrl`(상세·대시보드·즐겨찾기도 같음). 카테고리 없으면 동물병원(`HOSPITAL`)·미용(`SALON`)은 빼고 쇼핑을 뒤로. `HOSPITAL`·`SALON`을 고르면 크기·체중 조건은 적용하지 않음(`TSK-BE-041`). 평점순이면 같은 평점 안에서 사진(리뷰 사진 포함) 있는 장소 먼저. `sizeCategory`를 주면 공식 크기 정보가 없는(`allowedSizes`=null) 장소 중 그 크기의 같이 다녀왔어요 기록(삭제 안 된 리뷰)이 있는 곳에 `visitorSizeConfirmed: true` — 정렬·`sizeVerifiedOnly`는 공식 정보만 그대로(`TSK-BE-047`) |
 | GET | `/{placeId}` | - | 장소 상세. 처음 열면 TourAPI에서 소개·운영시간·사진을 받아 저장. `visitSummary`: 같이 다녀왔어요 집계(`count`, `sizeCounts` SMALL·MEDIUM·LARGE, `indoorYes`·`indoorNo`, `maxWeightKg`), 삭제한 리뷰는 빠짐. 목록에서는 null (`TSK-BE-044`) |
 | GET | `/{placeId}/reviews` | - | 장소 리뷰 목록 |
+| POST | `/{placeId}/confirmations` | 필요 | "아직 그대로예요" (`TSK-BE-049`): 방문자 확인일을 지금으로. 응답 `lastCheckedAt`·`lastCheckedBy`·`stale`·`alreadyConfirmedToday`. 한 장소에 한국 날짜 하루 한 번(같은 날 다시 보내면 바꾸지 않고 `alreadyConfirmedToday=true`), 하루 30곳 넘으면 429 `PLACE_002`. 숨긴 장소는 404. 달라졌으면 이 API 대신 제보. `/places/**` 아래지만 로그인 필요 |
+
+정보 최신성 (`TSK-BE-049`): 검색·상세 응답에 `lastCheckedAt`(마지막 확인일 = 공식 기준일 `sourceUpdatedAt`과 방문자 확인일 중 늦은 때), `lastCheckedBy`(`OFFICIAL`·`VISITOR`), `stale`(1년보다 전이면 true, 날짜가 없으면 false). 방문자 확인일은 승인된 제보 반영, 같이 다녀왔어요 기록이 있는 리뷰 작성·수정, "아직 그대로예요"로 바뀐다.
 
 ## 대시보드·회원
 | 메서드 | 경로 | 로그인 | 설명 |
@@ -97,7 +100,7 @@
 | 403 | 다른 사람의 반려동물·리뷰, 임시 비밀번호 변경 전 일반 API, 일반 회원이 관리자 API (`AUTH_006`) |
 | 404 | 없는 장소·반려동물·리뷰 |
 | 409 | 이메일·닉네임 중복, 이미 즐겨찾기, 같은 장소에 리뷰 두 번, 같은 장소에 대기 중인 제보 |
-| 429 | 제보 하루 10건 초과 (`REPORT_002`) |
+| 429 | 제보 하루 10건 초과 (`REPORT_002`), 정보 확인 하루 30곳 초과 (`PLACE_002`) |
 | 413 | 사진 10MB 초과 |
 | 502 | TourAPI 등 외부 API 오류 |
 | 503 | 산책 지수: 기상청·에어코리아를 모두 받지 못함 (`WALK_001`) |

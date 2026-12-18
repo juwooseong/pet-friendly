@@ -94,6 +94,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/seo/**").permitAll()
                         // 장소 정보 수정 제보는 /api/v1/places/** 아래지만 로그인 필요 (TSK-BE-045)
                         .requestMatchers(HttpMethod.POST, "/api/v1/places/*/reports").authenticated()
+                        // "아직 그대로예요" 확인도 로그인 필요 (TSK-BE-049)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/places/*/confirmations").authenticated()
                         // 2. "/favicon.ico" 경로를 permitAll에 추가하여 인증 로그 에러 방지
                         .requestMatchers("/api/v1/auth/**", "/api/v1/places/**", "/h2-console/**", "/error", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/favicon.ico").permitAll()
                         .anyRequest().authenticated()
