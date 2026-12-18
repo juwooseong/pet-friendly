@@ -34,6 +34,9 @@ spring:
     redis:
       host: localhost
       port: 6379
+      # Redis가 멈춰도 산책 예보가 오래 기다리지 않게 (캐시는 없는 것으로 보고 API를 직접 부른다)
+      timeout: 500ms
+      connect-timeout: 500ms
 
   # 리뷰 사진 업로드 한도 (화면에서 줄여 올리므로 보통 1MB 미만). nginx client_max_body_size도 함께 맞춘다.
   servlet:
