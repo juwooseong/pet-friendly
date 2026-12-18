@@ -51,6 +51,11 @@ class AreaControllerTest {
         mockMvc.perform(get("/api/v1/areas/seoul/gangnam-gu/cafe").param("page", "2").param("size", "10"))
                 .andExpect(status().isOk());
         verify(areaService).getArea("seoul", "gangnam-gu", "cafe", 2, 10);
+
+        java.util.UUID placeId = java.util.UUID.randomUUID();
+        given(areaService.placeArea(placeId)).willReturn(java.util.Optional.empty());
+        mockMvc.perform(get("/api/v1/places/" + placeId + "/area")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)));
     }
 
     @Test

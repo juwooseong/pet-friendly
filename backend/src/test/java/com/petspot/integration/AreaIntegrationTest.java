@@ -2,11 +2,13 @@ package com.petspot.integration;
 
 import com.petspot.api.area.dto.AreaListResponse;
 import com.petspot.api.area.dto.AreaPageResponse;
+import com.petspot.api.area.dto.PlaceAreaResponse;
 import com.petspot.application.area.AreaService;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
 import com.petspot.global.error.exception.AreaNotFoundException;
+import com.petspot.global.error.exception.PlaceNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -89,10 +91,13 @@ class AreaIntegrationTest {
     @Test
     @DisplayName("목록에는 3곳 이상인 지역×유형만, 3곳 미만 모음은 열리지만 indexable=false, 없는 주소는 404")
     void listAndThreshold() {
+        Place hotel = null;
         for (int i = 0; i < 3; i++) {
-            save("부산광역시 테스트구 " + i, "HOTEL", List.of("LARGE"), null, BigDecimal.ZERO);
+            hotel = save("부산광역시 테스트구 " + i, "HOTEL", List.of("LARGE"), null, BigDecimal.ZERO);
         }
-        save("부산광역시 테스트구 9", "PARK", null, null, BigDecimal.ZERO);
+        Place onePark = save("부산광역시 테스트구 9", "PARK", null, null, BigDecimal.ZERO);
+        Place sejong = save("세종특별자치시 한누리대로 1", "CAFE", null, null, BigDecimal.ZERO);
+        Place noAddress = save("주소 없음", "CAFE", null, null, BigDecimal.ZERO);
 
         AreaListResponse list = areaService.listAreas();
         AreaListResponse.SigunguItem gu = list.sidos().stream().filter(s -> s.slug().equals("busan")).findFirst().orElseThrow()
@@ -108,6 +113,21 @@ class AreaIntegrationTest {
         assertThatThrownBy(() -> areaService.getArea("busan", "no-such-gu", "hotel", 0, 30)).isInstanceOf(AreaNotFoundException.class);
         assertThatThrownBy(() -> areaService.getArea("mars", null, "hotel", 0, 30)).isInstanceOf(AreaNotFoundException.class);
         assertThatThrownBy(() -> areaService.getArea("busan", null, "pizza", 0, 30)).isInstanceOf(AreaNotFoundException.class);
+
+        // 상세 화면 지역 경로 (TSK-FE-051)
+        PlaceAreaResponse hotelArea = areaService.placeArea(hotel.getId()).orElseThrow();
+        assertThat(hotelArea.sido().slug()).isEqualTo("busan");
+        assertThat(hotelArea.sigungu().slug()).isEqualTo("teseuteu-gu");
+        assertThat(hotelArea.sigungu().label()).isEqualTo("부산 테스트구");
+        assertThat(hotelArea.type().slug()).isEqualTo("hotel");
+        assertThat(hotelArea.count()).isEqualTo(3);
+        assertThat(hotelArea.indexable()).isTrue();
+        assertThat(areaService.placeArea(onePark.getId()).orElseThrow().indexable()).isFalse();
+        PlaceAreaResponse sejongArea = areaService.placeArea(sejong.getId()).orElseThrow();
+        assertThat(sejongArea.sido().slug()).isEqualTo("sejong");
+        assertThat(sejongArea.sigungu()).isNull();
+        assertThat(areaService.placeArea(noAddress.getId())).isEmpty();
+        assertThatThrownBy(() -> areaService.placeArea(UUID.randomUUID())).isInstanceOf(PlaceNotFoundException.class);
     }
 
     private Place save(String address, String category, List<String> sizes, Boolean indoor, BigDecimal rating) {

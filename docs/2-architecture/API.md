@@ -52,6 +52,7 @@
 | GET | `/api/v1/areas` | - | 장소가 3곳 이상인 지역×유형 목록: `minPlaces`(3), `sidos[]`(`slug`·`name` 지금 이름·`label` 줄임, `types[]` 시도 전체 모음, `sigungus[]`(`slug`·`name`·`label` "서울 강남구"·`types[]`)). `types[]`는 `type`(주소 slug `cafe`·`hotel`·`park`·`culture`·`shopping`·`hospital`·`salon`)·`category`·`label`·`count` |
 | GET | `/api/v1/areas/{sido}/{type}?page=&size=` | - | 시도 전체 모음 (예: `/areas/seoul/cafe`) |
 | GET | `/api/v1/areas/{sido}/{sigungu}/{type}?page=&size=` | - | 시군구 모음 (예: `/areas/seoul/gangnam-gu/cafe`): `sido`·`sigungu`(`slug`·`name`·`label`)·`type`(`companion` 동반 장소인지 — 병원·미용 false)·`label`·`indexable`(3곳 이상, 아니면 화면이 noindex)·`summary`(`total`·`smallOnly`·`largeOk`·`sizeUnknown`·`indoorOk`·`recentlyConfirmed` 한 달 안 방문자 확인, 병원·미용은 크기·실내 0)·`places`(검색과 같은 모양 페이지, 크기 정보 있는 곳 → 평점 → 리뷰 수 → 사진 순, 기본 30·최대 100)·`otherTypes`(같은 지역 다른 유형 3곳 이상)·`nearby`(같은 시도 같은 유형 다른 시군구 3곳 이상, 많은 순 12개). 없는 slug나 장소가 없으면 404 |
+| GET | `/api/v1/places/{placeId}/area` | - | 장소의 지역 경로(`TSK-FE-051`, 상세 "홈 › 서울 › 강남구 › 카페"): `sido`·`sigungu`(없으면 null)·`type`·`count`(이 장소가 속한 모음의 장소 수)·`indexable`. 주소를 읽을 수 없거나 모음에 없는 유형이면 `data=null`, 없는 장소는 404 |
 
 **주소 규칙**: 장소 주소 첫 낱말 → 시도(옛 이름 `강원도`·`전라북도`, 줄임 `서울`·`경기`도 같은 곳, `광주광역시`·`전라남도`는 `전남광주통합특별시` `jeonnam-gwangju`), 둘째 낱말이 `…시/군/구`면 시군구(`경기도 수원시 영통구`는 수원시, 세종은 시도만). 시군구 slug는 로마자 표기 규칙(`Romanizer`: 종로 `jongno-gu`, 강릉 `gangneung-si`). 숨김·허용 크기 `[]`(동반 장소)는 뺀다. 서버가 전체 장소의 지역 칸을 메모리에 들고 10분마다 다시 센다.
 

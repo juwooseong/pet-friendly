@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
 import WalkIndexCard from '@/components/home/WalkIndexCard.vue';
 import RecommendSection from '@/components/recommend/RecommendSection.vue';
+import PopularAreas from '@/components/area/PopularAreas.vue';
 import { CHARACTER_IMAGES, DUO_TOGETHER_MOBILE_SRC } from '@/assets/characters';
 
 const hero = CHARACTER_IMAGES['duo-together'];
@@ -126,5 +127,8 @@ const dismissStory = () => {
 
     <!-- 맞춤 추천 (TSK-FE-048): 예전 인기순 "추천 동반 장소"를 대신한다 -->
     <RecommendSection />
+
+    <!-- 인기 지역 (TSK-FE-051): 지역 모음 페이지로 -->
+    <PopularAreas />
   </div>
 </template>

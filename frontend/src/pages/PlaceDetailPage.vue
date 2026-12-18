@@ -21,6 +21,7 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
 import PlaceLocationMap from '@/components/common/PlaceLocationMap.vue';
 import PhotoViewer from '@/components/common/PhotoViewer.vue';
+import PlaceAreaCrumbs from '@/components/area/PlaceAreaCrumbs.vue';
 import { isOpen24Hours, isServiceCategory, parseHospitalHours, telHref } from '@/utils/hospital';
 
 const route = useRoute();
@@ -492,6 +493,8 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6">
+    <!-- 지역 경로 홈 › 서울 › 강남구 › 카페 → 지역 모음 (TSK-FE-051) -->
+    <PlaceAreaCrumbs v-if="place && !loading" :place-id="placeId" />
     <LoadingSpinner v-if="loading" text="장소 상세 정보 로딩 중..." />
 
     <EmptyState
