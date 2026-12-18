@@ -54,6 +54,15 @@
 | GET | `/api/v1/areas/{sido}/{sigungu}/{type}?page=&size=` | - | 시군구 모음 (예: `/areas/seoul/gangnam-gu/cafe`): `sido`·`sigungu`(`slug`·`name`·`label`)·`type`(`companion` 동반 장소인지 — 병원·미용 false)·`label`·`indexable`(3곳 이상, 아니면 화면이 noindex)·`summary`(`total`·`smallOnly`·`largeOk`·`sizeUnknown`·`indoorOk`·`recentlyConfirmed` 한 달 안 방문자 확인, 병원·미용은 크기·실내 0)·`places`(검색과 같은 모양 페이지, 크기 정보 있는 곳 → 평점 → 리뷰 수 → 사진 순, 기본 30·최대 100)·`otherTypes`(같은 지역 다른 유형 3곳 이상)·`nearby`(같은 시도 같은 유형 다른 시군구 3곳 이상, 많은 순 12개). 없는 slug나 장소가 없으면 404 |
 | GET | `/api/v1/places/{placeId}/area` | - | 장소의 지역 경로(`TSK-FE-051`, 상세 "홈 › 서울 › 강남구 › 카페"): `sido`·`sigungu`(없으면 null)·`type`·`count`(이 장소가 속한 모음의 장소 수)·`indexable`. 주소를 읽을 수 없거나 모음에 없는 유형이면 `data=null`, 없는 장소는 404 |
 
+**검색 로봇용 조각** (`TSK-BE-052`, ADR-022 — 프런트 nginx가 SSI로 index.html에 끼움, 모두 로그인 없이 `text/html`, 1시간 캐시)
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `/api/v1/seo/place-head/{placeId}` | 장소 상세 `<head>`: 제목·설명·canonical·공유 미리보기. 숨긴 장소 noindex, 없는 장소 기본 제목 + noindex |
+| GET | `/api/v1/seo/place-body/{placeId}` | 장소 상세 본문(`<div id="app">` 안): 지역 경로·이름·동반 조건·주소·전화·운영 시간·마지막 확인·방문자 기록·지역 모음 링크. 숨긴·없는 장소는 빈 본문 |
+| GET | `/api/v1/seo/area-head?path=` | 지역 화면 `<head>`. `path`는 `/area` 뒤(`/seoul/gangnam-gu/cafe`, 비면 전국). 3곳 미만 모음·없는 지역은 `noindex, follow` |
+| GET | `/api/v1/seo/area-body?path=` | 지역 화면 본문: 모음은 경로·제목·조건 요약·장소 100곳(상세 링크)·다른 유형·근처·자주 묻는 질문, 둘러보기는 시도·시군구·유형 링크. 없는 지역은 빈 본문 |
+
 **주소 규칙**: 장소 주소 첫 낱말 → 시도(옛 이름 `강원도`·`전라북도`, 줄임 `서울`·`경기`도 같은 곳, `광주광역시`·`전라남도`는 `전남광주통합특별시` `jeonnam-gwangju`), 둘째 낱말이 `…시/군/구`면 시군구(`경기도 수원시 영통구`는 수원시, 세종은 시도만). 시군구 slug는 로마자 표기 규칙(`Romanizer`: 종로 `jongno-gu`, 강릉 `gangneung-si`). 숨김·허용 크기 `[]`(동반 장소)는 뺀다. 서버가 전체 장소의 지역 칸을 메모리에 들고 10분마다 다시 센다.
 
 ## 산책 지수

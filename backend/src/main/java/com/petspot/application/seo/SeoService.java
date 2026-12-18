@@ -59,6 +59,10 @@ public class SeoService {
     private final PlaceRepository placeRepository;
     private final String baseUrl;
 
+    String baseUrl() {
+        return baseUrl;
+    }
+
     public SeoService(PlaceRepository placeRepository,
                       @Value("${app.frontend-base-url}") String frontendBaseUrl) {
         this.placeRepository = placeRepository;
@@ -128,7 +132,10 @@ public class SeoService {
 
     /** 동반 조건 한 줄. 화면과 같이 미확인(null)과 "허용 크기 없음"([])을 구분한다 */
     private static String petCondition(Place place) {
-        List<String> sizes = place.getAllowedSizes();
+        return petCondition(place.getAllowedSizes(), place.getMaxWeightLimitKg(), place.getIsIndoorAllowed());
+    }
+
+    static String petCondition(List<String> sizes, BigDecimal maxKg, Boolean indoorAllowed) {
         String condition;
         if (sizes == null) {
             condition = "반려동물 동반 조건 확인 중";
@@ -137,18 +144,22 @@ public class SeoService {
         } else {
             condition = sizes.stream().map(size -> SIZE_LABELS.getOrDefault(size, size))
                     .collect(Collectors.joining("·")) + " 동반 가능";
-            BigDecimal maxKg = place.getMaxWeightLimitKg();
             if (maxKg != null) {
                 condition += "(" + maxKg.stripTrailingZeros().toPlainString() + "kg 이하)";
             }
         }
-        if (Boolean.TRUE.equals(place.getIsIndoorAllowed())) {
+        if (Boolean.TRUE.equals(indoorAllowed)) {
             condition += ", 실내 동반 가능";
         }
         return condition;
     }
 
-    private String head(String title, String description, String canonicalUrl, boolean noindex) {
+    String head(String title, String description, String canonicalUrl, boolean noindex) {
+        return head(title, description, canonicalUrl, noindex ? "noindex" : null);
+    }
+
+    /** @param robots null이면 robots 메타를 넣지 않는다 */
+    String head(String title, String description, String canonicalUrl, String robots) {
         StringBuilder sb = new StringBuilder()
                 .append("<title>").append(escapeXml(title)).append("</title>\n")
                 .append("    <meta name=\"description\" content=\"").append(escapeXml(description)).append("\" />\n")
@@ -159,8 +170,8 @@ public class SeoService {
         if (canonicalUrl != null) {
             sb.append("    <link rel=\"canonical\" href=\"").append(escapeXml(canonicalUrl)).append("\" />\n");
         }
-        if (noindex) {
-            sb.append("    <meta name=\"robots\" content=\"noindex\" />\n");
+        if (robots != null) {
+            sb.append("    <meta name=\"robots\" content=\"").append(robots).append("\" />\n");
         }
         return sb.toString();
     }
@@ -175,7 +186,7 @@ public class SeoService {
     }
 
     /** 공공데이터 소개 글의 태그(&lt;br&gt; 등)·엔티티를 지우고 공백을 한 칸으로 */
-    private static String plainText(String html) {
+    static String plainText(String html) {
         if (html == null) {
             return "";
         }
@@ -185,11 +196,11 @@ public class SeoService {
                 .replaceAll("\\s+", " ").trim();
     }
 
-    private static String truncate(String text, int max) {
+    static String truncate(String text, int max) {
         return text.length() <= max ? text : text.substring(0, max - 1).trim() + "…";
     }
 
-    private static Optional<UUID> parseUuid(String value) {
+    static Optional<UUID> parseUuid(String value) {
         try {
             return Optional.of(UUID.fromString(value));
         } catch (IllegalArgumentException | NullPointerException e) {
@@ -205,7 +216,7 @@ public class SeoService {
         sb.append("</url>\n");
     }
 
-    private static String escapeXml(String s) {
+    static String escapeXml(String s) {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&apos;");
     }
