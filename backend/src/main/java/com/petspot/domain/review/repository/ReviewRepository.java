@@ -80,6 +80,11 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     List<UUID> findPlaceIdsWithVisitSize(@Param("placeIds") java.util.Collection<UUID> placeIds,
                                          @Param("size") com.petspot.domain.pet.entity.PetSizeCategory size);
 
+    /** 같이 다녀왔어요 기록(크기 무관)이 있는 장소 id (맞춤 추천, TSK-BE-050) */
+    @Query("SELECT DISTINCT r.place.id FROM Review r "
+            + "WHERE r.place.id IN :placeIds AND r.deleted = false AND r.visit.petSize IS NOT NULL")
+    List<UUID> findPlaceIdsWithVisit(@Param("placeIds") java.util.Collection<UUID> placeIds);
+
     /**
      * 삭제되지 않은 리뷰의 사진 주소 (사진 파일 정리용, TSK-BE-040)
      */
