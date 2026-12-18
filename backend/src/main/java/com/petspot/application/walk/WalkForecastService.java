@@ -9,13 +9,13 @@ import com.petspot.infrastructure.publicdata.walk.AirKoreaClient.Station;
 import com.petspot.infrastructure.publicdata.walk.KmaForecastClient;
 import com.petspot.infrastructure.publicdata.walk.KmaForecastClient.HourForecast;
 import com.petspot.infrastructure.publicdata.walk.KmaGrid;
+import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -25,12 +25,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 산책 예보: 오늘·내일·모레 (TSK-BE-043). 기상청 단기예보(격자)와 에어코리아 미세먼지 예보(권역)로 계산한다.
  *
- * <p>서버 메모리에 담아 둔다 (산책 지수 {@link WalkIndexService}와 같은 방식, Redis는 v2.0.0).
+ * <p>{@link WalkCache}(Redis)에 담아 둔다 (산책 지수 {@link WalkIndexService}와 같은 방식, 측정소 목록은 함께 씀).
+ * 배포·재시작 뒤에도 남는다.
  * <ul>
  *   <li>날씨: 가장 최근 발표(02·05·…·23시, 10분 뒤부터)를 격자·발표 시각별로 3시간. 최근 발표에는 지난 시간이 빠지므로
  *       오늘 02시 발표로 오늘 앞 시간을 채운다(하루 한 번 부름).</li>
@@ -46,26 +46,28 @@ public class WalkForecastService {
     static final Duration AIR_PUBLISH_DELAY = Duration.ofMinutes(15);
     static final Duration FORECAST_TTL = Duration.ofHours(3);
     static final int DAYS = 3;
+    static final Duration AIR_FORECAST_TTL = Duration.ofHours(1);
     private static final int[] BASE_HOURS = {2, 5, 8, 11, 14, 17, 20, 23};
-    private static final int CACHE_LIMIT = 5_000;
+
+    private static final TypeReference<Map<LocalDateTime, HourForecast>> FORECAST_TYPE = new TypeReference<>() {
+    };
+    private static final TypeReference<Map<LocalDate, Map<String, Integer>>> AIR_FORECAST_TYPE = new TypeReference<>() {
+    };
 
     private final KmaForecastClient kmaClient;
     private final AirKoreaClient airClient;
+    private final WalkCache cache;
     private final Clock clock;
 
-    private final Map<ForecastKey, Cached<Map<LocalDateTime, HourForecast>>> forecastCache = new ConcurrentHashMap<>();
-    private volatile Cached<Map<LocalDate, Map<String, Integer>>> airCache;
-    private volatile LocalDateTime airCacheHour;
-    private volatile Cached<List<Station>> stationCache;
-
     @Autowired
-    public WalkForecastService(KmaForecastClient kmaClient, AirKoreaClient airClient) {
-        this(kmaClient, airClient, Clock.system(WalkIndexService.KST));
+    public WalkForecastService(KmaForecastClient kmaClient, AirKoreaClient airClient, WalkCache cache) {
+        this(kmaClient, airClient, cache, Clock.system(WalkIndexService.KST));
     }
 
-    WalkForecastService(KmaForecastClient kmaClient, AirKoreaClient airClient, Clock clock) {
+    WalkForecastService(KmaForecastClient kmaClient, AirKoreaClient airClient, WalkCache cache, Clock clock) {
         this.kmaClient = kmaClient;
         this.airClient = airClient;
+        this.cache = cache;
         this.clock = clock;
     }
 
@@ -174,10 +176,9 @@ public class WalkForecastService {
     }
 
     private Map<LocalDateTime, HourForecast> forecast(KmaGrid grid, LocalDateTime baseTime) {
-        ForecastKey key = new ForecastKey(grid, baseTime);
-        Cached<Map<LocalDateTime, HourForecast>> cached = forecastCache.get(key);
-        Instant now = clock.instant();
-        if (cached != null && cached.isFresh(now)) {
+        String key = "forecast:" + grid.nx() + ":" + grid.ny() + ":" + baseTime;
+        WalkCache.Hit<Map<LocalDateTime, HourForecast>> cached = cache.get(key, FORECAST_TYPE);
+        if (cached != null) {
             return cached.value();
         }
         Map<LocalDateTime, HourForecast> value;
@@ -190,18 +191,15 @@ public class WalkForecastService {
         if (value != null && value.isEmpty()) {
             value = null;
         }
-        if (forecastCache.size() > CACHE_LIMIT) {
-            forecastCache.entrySet().removeIf(entry -> !entry.getValue().isFresh(now));
-        }
         // 지난 발표(오늘 02시)는 바뀌지 않으므로 하루 내내 써도 되지만, 캐시 크기를 위해 3시간마다 다시 받는다
-        forecastCache.put(key, new Cached<>(value, now.plus(value == null ? WalkIndexService.FAILURE_TTL : FORECAST_TTL)));
+        cache.put(key, value, value == null ? WalkIndexService.FAILURE_TTL : FORECAST_TTL);
         return value;
     }
 
     // ===== 미세먼지 예보 =====
 
     private String airRegion(double latitude, double longitude) {
-        List<Station> stations = stations();
+        List<Station> stations = WalkIndexService.stations(cache, airClient, log);
         if (stations == null) {
             return null;
         }
@@ -214,26 +212,13 @@ public class WalkForecastService {
                 .orElse(null);
     }
 
-    private synchronized List<Station> stations() {
-        Instant now = clock.instant();
-        if (stationCache != null && stationCache.isFresh(now)) {
-            return stationCache.value();
-        }
-        try {
-            stationCache = new Cached<>(airClient.fetchStations(), now.plus(WalkIndexService.STATION_TTL));
-        } catch (Exception e) {
-            log.warn("[WALK FORECAST] 에어코리아 측정소 목록을 받지 못함: {}", e.getMessage());
-            List<Station> previous = stationCache == null ? null : stationCache.value();
-            stationCache = new Cached<>(previous, now.plus(WalkIndexService.FAILURE_TTL));
-        }
-        return stationCache.value();
-    }
-
     private synchronized Map<LocalDate, Map<String, Integer>> airForecast(LocalDateTime nowTime) {
-        Instant now = clock.instant();
+        // 발표 시각(정각 단위)마다 다른 키 - 새 발표가 나오면 새로 받는다
         LocalDateTime hour = nowTime.minus(AIR_PUBLISH_DELAY).truncatedTo(ChronoUnit.HOURS);
-        if (airCache != null && airCache.isFresh(now) && hour.equals(airCacheHour)) {
-            return airCache.value();
+        String key = "air-forecast:" + hour;
+        WalkCache.Hit<Map<LocalDate, Map<String, Integer>>> cached = cache.get(key, AIR_FORECAST_TYPE);
+        if (cached != null) {
+            return cached.value();
         }
         Map<LocalDate, Map<String, Integer>> value;
         try {
@@ -247,8 +232,7 @@ public class WalkForecastService {
             log.warn("[WALK FORECAST] 에어코리아 미세먼지 예보를 받지 못함: {}", e.getMessage());
             value = null;
         }
-        airCache = new Cached<>(value, now.plus(value == null ? WalkIndexService.FAILURE_TTL : Duration.ofHours(1)));
-        airCacheHour = hour;
+        cache.put(key, value, value == null ? WalkIndexService.FAILURE_TTL : AIR_FORECAST_TTL);
         return value;
     }
 
@@ -289,13 +273,4 @@ public class WalkForecastService {
         };
     }
 
-    private record ForecastKey(KmaGrid grid, LocalDateTime baseTime) {
-    }
-
-    /** value가 null이면 실패를 담아 둔 것 */
-    private record Cached<T>(T value, Instant expiresAt) {
-        boolean isFresh(Instant now) {
-            return now.isBefore(expiresAt);
-        }
-    }
 }

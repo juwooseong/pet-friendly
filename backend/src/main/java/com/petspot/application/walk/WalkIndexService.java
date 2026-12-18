@@ -10,13 +10,14 @@ import com.petspot.infrastructure.publicdata.walk.AirKoreaClient.Station;
 import com.petspot.infrastructure.publicdata.walk.KmaGrid;
 import com.petspot.infrastructure.publicdata.walk.KmaNowcastClient;
 import com.petspot.infrastructure.publicdata.walk.KmaNowcastClient.Nowcast;
+import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -24,16 +25,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 산책 지수 (TSK-BE-042, ADR-017). 기상청 초단기실황(격자)과 에어코리아(가장 가까운 측정소)로 계산한다.
  *
- * <p>호출 한도를 지키도록 서버 메모리에 담아 둔다(Redis는 v2.0.0).
+ * <p>호출 한도를 지키도록 {@link WalkCache}(Redis)에 담아 둔다. 배포·재시작 뒤에도 남는다.
  * <ul>
  *   <li>날씨: 격자·발표 시각별. 매시 정각 자료가 40분쯤 나오므로 "지금 - 40분"의 정각을 쓰고, 아직 없으면 한 시간 전 자료.
  *       같은 격자는 다음 발표까지 다시 부르지 않는다(1시간).</li>
- *   <li>미세먼지: 전국 측정값을 한 번에 받아 "지금 - 20분"의 정각 단위로 담는다(1시간). 측정소 목록은 하루.</li>
+ *   <li>미세먼지: 전국 측정값을 한 번에 받아 "지금 - 20분"의 정각 단위로 담는다(1시간). 측정소 목록은 하루(받지 못하면 일주일 안의 예전 목록, 산책 예보와 함께 씀).</li>
  *   <li>실패하면 5분 동안 다시 부르지 않는다(사용자가 몰려도 한도를 넘지 않게). 한쪽만 실패하면 있는 정보로만 계산하고,
  *       둘 다 실패하면 {@link WalkIndexUnavailableException}.</li>
  * </ul>
@@ -46,29 +46,37 @@ public class WalkIndexService {
     static final Duration WEATHER_PUBLISH_DELAY = Duration.ofMinutes(40);
     static final Duration AIR_PUBLISH_DELAY = Duration.ofMinutes(20);
     static final Duration STATION_TTL = Duration.ofDays(1);
+    /** 측정소 목록을 받지 못할 때 쓸 예전 목록을 이만큼 둔다 (측정소는 거의 바뀌지 않는다) */
+    static final Duration STATION_FALLBACK_TTL = Duration.ofDays(7);
+    static final Duration WEATHER_TTL = Duration.ofHours(1);
+    static final Duration AIR_TTL = Duration.ofHours(1);
     static final Duration FAILURE_TTL = Duration.ofMinutes(5);
     /** 이보다 먼 측정소 값은 쓰지 않는다 */
     static final double MAX_STATION_KM = 30.0;
     /** 가까운 측정소가 점검 중("-")이면 다음 측정소를 본다 */
     static final int STATION_CANDIDATES = 3;
-    private static final int WEATHER_CACHE_LIMIT = 5_000;
+
+    private static final TypeReference<Nowcast> NOWCAST_TYPE = new TypeReference<>() {
+    };
+    private static final TypeReference<Map<String, Measurement>> MEASUREMENTS_TYPE = new TypeReference<>() {
+    };
+    private static final TypeReference<List<Station>> STATIONS_TYPE = new TypeReference<>() {
+    };
 
     private final KmaNowcastClient kmaClient;
     private final AirKoreaClient airClient;
+    private final WalkCache cache;
     private final Clock clock;
 
-    private final Map<WeatherKey, Cached<Nowcast>> weatherCache = new ConcurrentHashMap<>();
-    private volatile Cached<Map<String, Measurement>> airCache;
-    private volatile Cached<List<Station>> stationCache;
-
     @Autowired
-    public WalkIndexService(KmaNowcastClient kmaClient, AirKoreaClient airClient) {
-        this(kmaClient, airClient, Clock.system(KST));
+    public WalkIndexService(KmaNowcastClient kmaClient, AirKoreaClient airClient, WalkCache cache) {
+        this(kmaClient, airClient, cache, Clock.system(KST));
     }
 
-    WalkIndexService(KmaNowcastClient kmaClient, AirKoreaClient airClient, Clock clock) {
+    WalkIndexService(KmaNowcastClient kmaClient, AirKoreaClient airClient, WalkCache cache, Clock clock) {
         this.kmaClient = kmaClient;
         this.airClient = airClient;
+        this.cache = cache;
         this.clock = clock;
     }
 
@@ -106,9 +114,9 @@ public class WalkIndexService {
 
     private Nowcast weather(KmaGrid grid) {
         LocalDateTime baseTime = LocalDateTime.now(clock).minus(WEATHER_PUBLISH_DELAY).truncatedTo(ChronoUnit.HOURS);
-        WeatherKey key = new WeatherKey(grid, baseTime);
-        Cached<Nowcast> cached = weatherCache.get(key);
-        if (cached != null && cached.isFresh(now())) {
+        String key = "nowcast:" + grid.nx() + ":" + grid.ny() + ":" + baseTime;
+        WalkCache.Hit<Nowcast> cached = cache.get(key, NOWCAST_TYPE);
+        if (cached != null) {
             return cached.value();
         }
         Nowcast value;
@@ -119,24 +127,20 @@ public class WalkIndexService {
                 value = kmaClient.fetch(grid, baseTime.minusHours(1));
             }
             // 다음 정각 자료가 나올 때까지 (최대 1시간)
-            ttl = value == null ? FAILURE_TTL : Duration.ofHours(1);
+            ttl = value == null ? FAILURE_TTL : WEATHER_TTL;
         } catch (Exception e) {
             log.warn("[WALK INDEX] 기상청 실황을 받지 못함 grid={}: {}", grid, e.getMessage());
             value = null;
             ttl = FAILURE_TTL;
         }
-        if (weatherCache.size() > WEATHER_CACHE_LIMIT) {
-            Instant now = now();
-            weatherCache.entrySet().removeIf(entry -> !entry.getValue().isFresh(now));
-        }
-        weatherCache.put(key, new Cached<>(value, now().plus(ttl), null));
+        cache.put(key, value, ttl);
         return value;
     }
 
     // ===== 미세먼지 =====
 
     private NearestAir nearestAir(double latitude, double longitude) {
-        List<Station> stations = stations();
+        List<Station> stations = stations(cache, airClient, log);
         Map<String, Measurement> measurements = measurements();
         if (stations == null || stations.isEmpty() || measurements == null || measurements.isEmpty()) {
             return null;
@@ -156,44 +160,48 @@ public class WalkIndexService {
                 .orElse(null);
     }
 
-    private synchronized List<Station> stations() {
-        Instant now = now();
-        if (stationCache != null && stationCache.isFresh(now)) {
-            return stationCache.value();
+    /**
+     * 에어코리아 측정소 목록 (산책 지수·예보가 함께 씀). 하루 담아 두고, 받지 못하면 일주일 안의 예전 목록을 5분 동안 쓴다.
+     */
+    static List<Station> stations(WalkCache cache, AirKoreaClient airClient, Logger log) {
+        WalkCache.Hit<List<Station>> cached = cache.get("stations", STATIONS_TYPE);
+        if (cached != null) {
+            return cached.value();
         }
         try {
             List<Station> stations = airClient.fetchStations();
-            stationCache = new Cached<>(stations, now.plus(STATION_TTL), null);
+            cache.put("stations", stations, STATION_TTL);
+            cache.put("stations:last", stations, STATION_FALLBACK_TTL);
+            return stations;
         } catch (Exception e) {
-            log.warn("[WALK INDEX] 에어코리아 측정소 목록을 받지 못함: {}", e.getMessage());
-            // 예전 목록이 있으면 계속 쓴다 (측정소는 거의 바뀌지 않는다)
-            List<Station> previous = stationCache == null ? null : stationCache.value();
-            stationCache = new Cached<>(previous, now.plus(FAILURE_TTL), null);
+            log.warn("[WALK] 에어코리아 측정소 목록을 받지 못함: {}", e.getMessage());
+            WalkCache.Hit<List<Station>> previous = cache.get("stations:last", STATIONS_TYPE);
+            List<Station> value = previous == null ? null : previous.value();
+            cache.put("stations", value, FAILURE_TTL);
+            return value;
         }
-        return stationCache.value();
     }
 
     private synchronized Map<String, Measurement> measurements() {
-        Instant now = now();
+        // 측정 시각(정각 단위)마다 다른 키
         LocalDateTime hour = LocalDateTime.now(clock).minus(AIR_PUBLISH_DELAY).truncatedTo(ChronoUnit.HOURS);
-        if (airCache != null && airCache.isFresh(now) && hour.equals(airCache.hour())) {
-            return airCache.value();
+        String key = "air-now:" + hour;
+        WalkCache.Hit<Map<String, Measurement>> cached = cache.get(key, MEASUREMENTS_TYPE);
+        if (cached != null) {
+            return cached.value();
         }
+        Map<String, Measurement> value;
         try {
-            Map<String, Measurement> value = airClient.fetchNationwide();
-            airCache = new Cached<>(value, now.plus(Duration.ofHours(1)), hour);
+            value = airClient.fetchNationwide();
         } catch (Exception e) {
             log.warn("[WALK INDEX] 에어코리아 측정값을 받지 못함: {}", e.getMessage());
-            airCache = new Cached<>(null, now.plus(FAILURE_TTL), hour);
+            value = null;
         }
-        return airCache.value();
+        cache.put(key, value, value == null ? FAILURE_TTL : AIR_TTL);
+        return value;
     }
 
     // ===== 도움 =====
-
-    private Instant now() {
-        return clock.instant();
-    }
 
     static double distanceKm(double lat1, double lon1, double lat2, double lon2) {
         double dLat = Math.toRadians(lat2 - lat1);
@@ -217,16 +225,6 @@ public class WalkIndexService {
             case 7 -> "눈날림";
             default -> null;
         };
-    }
-
-    private record WeatherKey(KmaGrid grid, LocalDateTime baseTime) {
-    }
-
-    /** value가 null이면 실패를 담아 둔 것 (FAILURE_TTL 동안 다시 부르지 않음) */
-    private record Cached<T>(T value, Instant expiresAt, LocalDateTime hour) {
-        boolean isFresh(Instant now) {
-            return now.isBefore(expiresAt);
-        }
     }
 
     private record StationDistance(Station station, double distanceKm) {

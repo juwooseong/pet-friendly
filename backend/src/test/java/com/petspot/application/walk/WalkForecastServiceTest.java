@@ -46,8 +46,8 @@ class WalkForecastServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WalkForecastService(kma, air,
-                Clock.fixed(NOW.atZone(WalkIndexService.KST).toInstant(), ZoneId.of("Asia/Seoul")));
+        Clock clock = Clock.fixed(NOW.atZone(WalkIndexService.KST).toInstant(), ZoneId.of("Asia/Seoul"));
+        service = new WalkForecastService(kma, air, new InMemoryWalkCache(clock), clock);
         given(air.fetchStations()).willReturn(List.of(
                 new Station("중구", 37.5644, 126.9750, "서울"),
                 new Station("부산", 35.1796, 129.0756, "부산")));

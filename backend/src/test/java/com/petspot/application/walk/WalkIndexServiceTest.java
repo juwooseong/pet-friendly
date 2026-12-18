@@ -45,7 +45,7 @@ class WalkIndexServiceTest {
     @BeforeEach
     void setUp() {
         clock = new MutableClock(LocalDateTime.of(2026, 12, 9, 11, 50).atZone(WalkIndexService.KST).toInstant());
-        service = new WalkIndexService(kma, air, clock);
+        service = new WalkIndexService(kma, air, new InMemoryWalkCache(clock), clock);
         given(air.fetchStations()).willReturn(List.of(
                 new Station("중구", 37.5644, 126.9750),       // 약 0.3km, 점검 중
                 new Station("종로구", 37.5720, 127.0050),     // 약 2.4km
@@ -129,6 +129,21 @@ class WalkIndexServiceTest {
         given(air.fetchNationwide()).willThrow(new PublicDataException("timeout"));
 
         assertThatThrownBy(() -> service.getWalkIndex(LAT, LNG)).isInstanceOf(WalkIndexUnavailableException.class);
+    }
+
+    @Test
+    @DisplayName("측정소 목록을 하루 뒤 다시 받지 못하면 예전 목록으로 계속 계산한다")
+    void usesPreviousStationsWhenRefreshFails() {
+        given(kma.fetch(any(), any())).willReturn(new Nowcast(7.5, 0.0, 0, 3.0, 73, BASE));
+        service.getWalkIndex(LAT, LNG);
+
+        clock.plus(Duration.ofDays(1).plusMinutes(1));
+        given(air.fetchStations()).willThrow(new PublicDataException("timeout"));
+        WalkIndexResponse response = service.getWalkIndex(LAT, LNG);
+
+        assertThat(response.air()).isNotNull();
+        assertThat(response.air().stationName()).isEqualTo("종로구");
+        verify(air, times(2)).fetchStations();
     }
 
     /** 테스트에서 시간을 앞으로 돌리는 시계 */
