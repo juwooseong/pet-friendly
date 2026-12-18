@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **2026-12-18**: **웹 방문 통계 계획** (ADR-021) — 서버에 직접 둔 Umami(쿠키 없음, 전용 DB, 관리 화면은 Tailscale만)로 화면별 방문·유입·행동 이벤트를 센다. v2.1.0에 `TSK-INF-010`·`TSK-FE-050` 추가.
 - **2026-12-18**: **검색 결과 아이콘·사이트 이름** — 구글 검색 결과에 기본 지구본 아이콘이 나오던 것: 192px 핀 아이콘 `favicon-192.png`를 `<link rel="icon">`에 더하고(`make-brand-icons.mjs`에 추가), `/favicon.ico`가 index.html 대신 이 아이콘을 내보냄(nginx). 같은 이름의 다른 "펫스팟"과 구분되게 index.html에 구조화 데이터(JSON-LD `WebSite` 이름 "PetSpot 펫스팟"·별칭, `Organization` 로고). 웹만 재배포.
 - **2026-12-18**: **옛 도메인 뒷정리** — 카카오 개발자 콘솔 JavaScript SDK 도메인에서 `https://petspot.duckdns.org` 삭제, duckdns.org `petspot` 서브도메인 삭제. 도메인 이전 끝.
 - **2026-12-18**: **다음 웹마스터도구 소유 확인** — robots.txt 맨 위에 `#DaumWebMasterTool:...` 줄(`SeoService.DAUM_WEBMASTER_TOOL`, 지우면 확인이 풀림, 도메인을 바꾸면 새로 발급). 같은 날 API만 재배포하고 웹마스터도구 인증 완료 — 네이버·구글·다음 모두 등록됨).
