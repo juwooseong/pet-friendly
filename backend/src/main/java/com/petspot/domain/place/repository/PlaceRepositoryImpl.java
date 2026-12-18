@@ -145,7 +145,8 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
                         place.petPolicyDetail,
                         place.isIndoorAllowed,
                         place.dataSource,
-                        place.publicDataModifiedAt
+                        place.publicDataModifiedAt,
+                        place.lastConfirmedAt
                 ))
                 .from(place)
                 .where(whereConditions)
@@ -201,7 +202,8 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
                         place.petPolicyDetail,
                         place.isIndoorAllowed,
                         place.dataSource,
-                        place.publicDataModifiedAt
+                        place.publicDataModifiedAt,
+                        place.lastConfirmedAt
                 ))
                 .from(place)
                 .where(place.id.eq(placeId))

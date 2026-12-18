@@ -1,5 +1,6 @@
 package com.petspot.domain.place.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.querydsl.core.annotations.QueryProjection;
@@ -7,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -97,6 +99,28 @@ public class PlaceSearchResponseDto {
     @Schema(description = "방문자 기록 (같이 다녀왔어요 집계, 상세 조회에서만. 목록에서는 null, TSK-BE-044)", nullable = true)
     private PlaceVisitSummaryDto visitSummary;
 
+    /** 방문자 확인일 (승인된 제보·방문 기록·"아직 그대로예요"). 응답에는 lastCheckedAt·lastCheckedBy로 나간다 */
+    @JsonIgnore
+    private ZonedDateTime lastConfirmedAt;
+
+    /** 마지막 확인일 (TSK-BE-049): 공식 기준일과 방문자 확인일 중 늦은 때 */
+    @Schema(description = "마지막 확인일: 공식 정보 기준일(sourceUpdatedAt)과 방문자 확인일(승인된 제보 반영·같이 다녀왔어요 기록·"
+            + "\"아직 그대로예요\") 중 늦은 때. 둘 다 없으면 null (TSK-BE-049)", nullable = true)
+    public ZonedDateTime getLastCheckedAt() {
+        return PlaceFreshness.lastCheckedAt(sourceUpdatedAt, lastConfirmedAt);
+    }
+
+    @Schema(description = "마지막 확인일이 누구의 확인인지: OFFICIAL(공식 정보 기준일), VISITOR(방문자 확인). 확인일이 없으면 null",
+            nullable = true, example = "VISITOR")
+    public String getLastCheckedBy() {
+        return PlaceFreshness.lastCheckedBy(sourceUpdatedAt, lastConfirmedAt);
+    }
+
+    @Schema(description = "오래된 정보: 마지막 확인일이 1년보다 전. 확인일이 없으면 false", example = "false")
+    public boolean isStale() {
+        return PlaceFreshness.isStale(getLastCheckedAt(), ZonedDateTime.now());
+    }
+
     /** 설명(description) 없이 생성 - 기존 호출부 호환용 */
     public PlaceSearchResponseDto(UUID id, String publicDataId, String name, String category,
                                   String categoryName, String address, Double latitude,
@@ -105,7 +129,7 @@ public class PlaceSearchResponseDto {
                                   BigDecimal maxWeightLimitKg, List<String> allowedSizes, Double distanceKm) {
         this(id, publicDataId, name, category, categoryName, address, latitude, longitude, phone, operatingHours,
                 null, imageUrl, rating, reviewCount, maxWeightLimitKg, allowedSizes, distanceKm,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
     }
 
     @QueryProjection
@@ -117,7 +141,8 @@ public class PlaceSearchResponseDto {
                                   String thumbnailUrl, String imageCopyrightType, Map<String, String> detailInfo,
                                   List<Map<String, String>> galleryImages, Map<String, Object> petPolicyDetail,
                                   Boolean isIndoorAllowed, String dataSource,
-                                  java.time.ZonedDateTime sourceUpdatedAt) {
+                                  java.time.ZonedDateTime sourceUpdatedAt, ZonedDateTime lastConfirmedAt) {
+        this.lastConfirmedAt = lastConfirmedAt;
         this.isIndoorAllowed = isIndoorAllowed;
         this.dataSource = dataSource;
         this.sourceUpdatedAt = sourceUpdatedAt;

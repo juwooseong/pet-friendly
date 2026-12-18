@@ -21,6 +21,7 @@
 | `favorites` | 즐겨찾기 | `idx_favorite_user`, `idx_favorite_place` |
 | `reviews` | 리뷰 (소프트 삭제) | `idx_review_place`, `idx_review_user` |
 | `place_reports` | 정보 수정 제보 (대기·승인·거절, 제보 값 jsonb) | `uk_place_reports_pending_user_place` (대기 중 한 사람·장소 1건, 부분 유니크), `(user_id, created_at)`, `(status, created_at)` |
+| `place_confirmations` | "아직 그대로예요" 확인 (`TSK-BE-049`) | `uk_place_confirmations_user_place_day` (한 회원·장소·날짜 1건), `(user_id, confirmed_on)` |
 | `password_reset_tokens` | 비밀번호 재설정 토큰 (해시) | `(user_id, created_at)` |
 | `refresh_tokens` | 갱신 토큰 (SHA-256 해시, 발급 당시 `token_version`, 폐기 시각·이유 `ROTATED`/`LOGOUT`/`REUSED`/`INVALID`). 회원이 새로 발급받을 때 그 회원의 만료된 것은 지움 | `token_hash` 유니크, `(user_id)` |
 | `public_data_sync_state` | 공공데이터 증분 동기화 진행 날짜 | - |
@@ -52,6 +53,7 @@
 | V19 | `place_reports` 정보 수정 제보 | `TSK-BE-045`, ADR-018 |
 | V20 | 관리자 제보 처리: `places.admin_hidden_at`·`admin_locked_fields`, `place_reports.applied_changes` | `TSK-BE-046`, ADR-018 |
 | V21 | `refresh_tokens` 갱신 토큰 | `TSK-BE-048`, ADR-019 |
+| V22 | 정보 최신성: `places.last_confirmed_at`(방문자 확인일, 지금까지의 승인된 제보·방문 기록으로 채움), `place_confirmations` | `TSK-BE-049` |
 
 ## 4. 규칙
 

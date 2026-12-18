@@ -194,6 +194,13 @@ public class Place {
     @Column(name = "public_data_modified_at")
     private ZonedDateTime publicDataModifiedAt;
 
+    /**
+     * 방문자 확인일: 승인된 제보 반영, 같이 다녀왔어요 기록이 있는 리뷰, "아직 그대로예요" 확인 중 가장 늦은 때 (TSK-BE-049).
+     * 마지막 확인일은 이 값과 공식 기준일(publicDataModifiedAt) 중 늦은 날이다.
+     */
+    @Column(name = "last_confirmed_at")
+    private ZonedDateTime lastConfirmedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private ZonedDateTime createdAt;
@@ -362,6 +369,13 @@ public class Place {
      * @param modifiedAt TourAPI modifiedtime
      * @return 정보가 바뀌어 재조회 대상으로 만들었으면 true
      */
+    /** 방문자가 이 장소 정보를 확인했다 (TSK-BE-049). 더 늦은 때만 남긴다 */
+    public void markConfirmed(ZonedDateTime at) {
+        if (at != null && (lastConfirmedAt == null || at.isAfter(lastConfirmedAt))) {
+            this.lastConfirmedAt = at;
+        }
+    }
+
     public boolean applyPublicDataModified(ZonedDateTime modifiedAt) {
         unhide();
         if (modifiedAt == null) {
