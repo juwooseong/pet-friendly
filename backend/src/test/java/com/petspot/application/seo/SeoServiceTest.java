@@ -1,5 +1,7 @@
 package com.petspot.application.seo;
 
+import com.petspot.api.area.dto.AreaListResponse;
+import com.petspot.application.area.AreaService;
 import com.petspot.domain.place.dto.PlaceSitemapEntry;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
@@ -20,7 +22,8 @@ import static org.mockito.Mockito.mock;
 class SeoServiceTest {
 
     private final PlaceRepository placeRepository = mock(PlaceRepository.class);
-    private final SeoService seoService = new SeoService(placeRepository, "https://petspot.example/");
+    private final AreaService areaService = mock(AreaService.class);
+    private final SeoService seoService = new SeoService(placeRepository, areaService, "https://petspot.example/");
 
     @Test
     @DisplayName("robots.txt는 다음 소유 확인 줄로 시작하고, 계정 화면만 막고 사이트맵 주소를 알린다 (끝의 / 는 한 번만)")
@@ -34,8 +37,41 @@ class SeoServiceTest {
     }
 
     @Test
-    @DisplayName("sitemap.xml에 공개 화면과 장소 상세가 들어가고, 수정 시각은 서울 날짜로 쓴다")
-    void sitemapXml() {
+    @DisplayName("사이트맵 색인: 공개 화면·지역 파일 + 장소 4만 곳씩 파일 (장소가 없어도 장소 파일 하나)")
+    void sitemapIndex() {
+        given(placeRepository.findSitemapEntries()).willReturn(List.of(new PlaceSitemapEntry(UUID.randomUUID(), null)));
+
+        assertThat(seoService.sitemapIndex())
+                .startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex")
+                .contains("<sitemap><loc>https://petspot.example/sitemap-pages.xml</loc></sitemap>")
+                .contains("<sitemap><loc>https://petspot.example/sitemap-places-1.xml</loc></sitemap>")
+                .doesNotContain("sitemap-places-2")
+                .endsWith("</sitemapindex>\n");
+        assertThat(SeoService.placeFileCount(0)).isEqualTo(1);
+        assertThat(SeoService.placeFileCount(40_000)).isEqualTo(1);
+        assertThat(SeoService.placeFileCount(40_001)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("공개 화면·지역 사이트맵: 공개 화면, 전국·시도·시군구 둘러보기, 3곳 이상 모음")
+    void pagesSitemap() {
+        AreaListResponse.TypeCount cafe = new AreaListResponse.TypeCount("cafe", "CAFE", "카페", 24);
+        given(areaService.listAreas()).willReturn(new AreaListResponse(3, List.of(new AreaListResponse.SidoItem(
+                "seoul", "서울특별시", "서울", List.of(cafe),
+                List.of(new AreaListResponse.SigunguItem("gangnam-gu", "강남구", "서울 강남구", List.of(cafe)))))));
+
+        String xml = seoService.pagesSitemap();
+
+        assertThat(xml).contains("<loc>https://petspot.example/</loc>", "<loc>https://petspot.example/walk</loc>",
+                "<loc>https://petspot.example/area</loc>", "<loc>https://petspot.example/area/seoul</loc>",
+                "<loc>https://petspot.example/area/seoul/cafe</loc>", "<loc>https://petspot.example/area/seoul/gangnam-gu</loc>",
+                "<loc>https://petspot.example/area/seoul/gangnam-gu/cafe</loc>");
+        assertThat(xml.split("<url>", -1)).hasSize(SeoService.STATIC_PATHS.size() + 5 + 1);
+    }
+
+    @Test
+    @DisplayName("장소 사이트맵: 수정 시각은 서울 날짜, 없는 파일 번호는 빈 목록")
+    void placesSitemap() {
         UUID updated = UUID.randomUUID();
         UUID neverUpdated = UUID.randomUUID();
         given(placeRepository.findSitemapEntries()).willReturn(List.of(
@@ -43,14 +79,12 @@ class SeoServiceTest {
                 new PlaceSitemapEntry(updated, ZonedDateTime.of(2026, 12, 15, 16, 0, 0, 0, ZoneOffset.UTC)),
                 new PlaceSitemapEntry(neverUpdated, null)));
 
-        String xml = seoService.sitemapXml();
-
-        assertThat(xml).startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-                .contains("<loc>https://petspot.example/</loc>", "<loc>https://petspot.example/walk</loc>")
+        assertThat(seoService.placesSitemap(1))
                 .contains("<url><loc>https://petspot.example/place/" + updated + "</loc><lastmod>2026-12-16</lastmod></url>")
                 .contains("<url><loc>https://petspot.example/place/" + neverUpdated + "</loc></url>")
                 .endsWith("</urlset>\n");
-        assertThat(xml.split("<url>", -1)).hasSize(SeoService.STATIC_PATHS.size() + 2 + 1);
+        assertThat(seoService.placesSitemap(2)).doesNotContain("<url>");
+        assertThat(seoService.placesSitemap(0)).doesNotContain("<url>");
     }
 
     @Test
