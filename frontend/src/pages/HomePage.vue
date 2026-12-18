@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { formatRating } from '@/utils/rating';
-import PlaceImage from '@/components/common/PlaceImage.vue';
-import apiClient, { extractErrorMessage } from '@/api/apiClient';
-import BaseCard from '@/components/common/BaseCard.vue';
-import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
-import ErrorMessage from '@/components/common/ErrorMessage.vue';
+import { ref } from 'vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
 import WalkIndexCard from '@/components/home/WalkIndexCard.vue';
+import RecommendSection from '@/components/recommend/RecommendSection.vue';
 import { CHARACTER_IMAGES, DUO_TOGETHER_MOBILE_SRC } from '@/assets/characters';
 
 const hero = CHARACTER_IMAGES['duo-together'];
@@ -48,48 +43,6 @@ const dismissStory = () => {
   }
 };
 
-interface PlaceItem {
-  id: string;
-  name: string;
-  category: string;
-  categoryName: string;
-  address: string;
-  imageUrl?: string | null;
-  thumbnailUrl?: string | null;
-  /** 대표 이미지 공공누리 유형 (Type3/Type4는 변경금지라 자르지 않고 표시) */
-  imageCopyrightType?: string | null;
-  /** 방문자 사진: 공식 사진(imageUrl)이 없을 때만 최신 리뷰 사진 (TSK-BE-039) */
-  reviewImageUrl?: string | null;
-  reviewThumbnailUrl?: string | null;
-  rating?: number;
-  reviewCount?: number;
-}
-
-const loading = ref(true);
-const errorMessage = ref('');
-const places = ref<PlaceItem[]>([]);
-
-const fetchBackendData = async () => {
-  loading.value = true;
-  errorMessage.value = '';
-  try {
-    const response = await apiClient.get('/places/search', {
-      params: { page: 0, size: 6 }
-    });
-    if (response.data && response.data.success) {
-      places.value = response.data.data.content || [];
-    }
-  } catch (err: any) {
-    console.error('Backend connection test error:', err);
-    errorMessage.value = extractErrorMessage(err, '추천 장소를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(() => {
-  fetchBackendData();
-});
 </script>
 
 <template>
@@ -171,57 +124,7 @@ onMounted(() => {
       </router-link>
     </nav>
 
-    <!-- 추천 동반 장소 -->
-    <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xl font-bold text-stone-800 flex items-center gap-2">
-          <i class="ri-sparkles-line text-amber-500"></i>
-          <span>추천 동반 장소</span>
-        </h2>
-        <button @click="fetchBackendData" class="shrink-0 whitespace-nowrap px-2 py-3 -my-2 text-xs font-medium text-amber-600 hover:underline">
-          새로고침
-        </button>
-      </div>
-
-      <LoadingSpinner v-if="loading" text="추천 장소를 불러오는 중입니다..." />
-
-      <ErrorMessage v-else-if="errorMessage" :message="errorMessage" illustrated />
-
-      <div v-else-if="places.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        <BaseCard v-for="place in places" :key="place.id" hoverable @click="$router.push(`/place/${place.id}`)">
-          <div class="h-40 bg-stone-100 rounded-xl overflow-hidden mb-3 relative">
-            <PlaceImage
-              :image-url="place.imageUrl"
-              :thumbnail-url="place.thumbnailUrl"
-              :review-image-url="place.reviewImageUrl"
-              :review-thumbnail-url="place.reviewThumbnailUrl"
-              :prefer-thumbnail="false"
-              :alt="place.name"
-              :category="place.category"
-              :copyright-type="place.imageCopyrightType"
-            />
-            <span class="absolute top-2 left-2 bg-white/90 backdrop-blur-sm text-stone-700 text-xs font-bold px-2.5 py-1 rounded-lg">
-              {{ place.categoryName || place.category }}
-            </span>
-          </div>
-
-          <h3 class="font-bold text-stone-800 text-base truncate">{{ place.name }}</h3>
-          <p class="text-xs text-stone-500 truncate mt-1">{{ place.address }}</p>
-
-          <div class="mt-3 pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-1 text-amber-500 font-bold">
-              <i class="ri-star-fill"></i>
-              <span>{{ formatRating(place.rating, place.reviewCount) }}</span>
-              <span class="text-stone-400 font-normal">({{ place.reviewCount || 0 }})</span>
-            </div>
-            <span class="text-amber-600 font-medium hover:underline">상세보기 →</span>
-          </div>
-        </BaseCard>
-      </div>
-
-      <div v-else class="text-center py-12 bg-white rounded-2xl border border-stone-100 p-8">
-        <p class="text-stone-500 text-sm">등록된 장소가 없습니다.</p>
-      </div>
-    </div>
+    <!-- 맞춤 추천 (TSK-FE-048): 예전 인기순 "추천 동반 장소"를 대신한다 -->
+    <RecommendSection />
   </div>
 </template>

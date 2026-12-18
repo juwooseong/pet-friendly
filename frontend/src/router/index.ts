@@ -52,6 +52,13 @@ const routes: Array<RouteRecordRaw> = [
     meta: { layout: 'main' },
   },
   {
+    // 맞춤 추천 전체 보기: 홈의 "전체 10곳" (TSK-FE-048)
+    path: '/recommendations',
+    name: 'Recommendations',
+    component: () => import('@/pages/RecommendationsPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
     // 산책 예보: 오늘·내일·모레 (TSK-FE-041)
     path: '/walk',
     name: 'Walk',

@@ -9,7 +9,7 @@ vi.mock('@/api/apiClient', () => ({
 
 function mountPage() {
   return mount(HomePage, {
-    global: { stubs: { WalkIndexCard: true, RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
+    global: { stubs: { WalkIndexCard: true, RecommendSection: true, RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
   });
 }
 
@@ -45,5 +45,12 @@ describe('HomePage (TSK-FE-028)', () => {
     expect(JSON.parse(links[5].attributes('data-to')!)).toEqual({ path: '/search', query: { category: 'HOSPITAL' } });
     expect(JSON.parse(links[6].attributes('data-to')!)).toEqual({ path: '/search', query: { category: 'SALON' } });
     expect(JSON.parse(links[7].attributes('data-to')!)).toEqual({ path: '/search' });
+  });
+
+  it('예전 인기순 목록 대신 맞춤 추천 섹션을 보여준다 (TSK-FE-048)', async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'RecommendSection' }).exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('추천 동반 장소');
   });
 });
