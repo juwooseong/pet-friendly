@@ -143,7 +143,7 @@ class SeoPageIntegrationTest {
         assertThat(head)
                 .contains("<title>콩이카페 - 서울 테스트구 애견동반 카페 | PetSpot 펫스팟</title>")
                 .contains("\"@type\":\"FoodEstablishment\"", "\"name\":\"콩이카페\"", "\"telephone\":\"02-123-4567\"")
-                .contains("\"address\":{", "\"streetAddress\":\"서울특별시 테스트구 가로 1\"", "\"latitude\":33.2")
+                .contains("\"address\":{\"@type\":\"PostalAddress\",\"streetAddress\":\"서울특별시 테스트구 가로 1\",\"addressRegion\":\"서울특별시\",\"addressLocality\":\"테스트구\",\"addressCountry\":\"KR\"}", "\"latitude\":33.2")
                 .contains("{\"@type\":\"ListItem\",\"position\":5,\"name\":\"콩이카페\"}")
                 .doesNotContain("aggregateRating");
         ReflectionTestUtils.setField(cafe, "reviewCount", 2);
