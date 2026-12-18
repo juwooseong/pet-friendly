@@ -120,34 +120,7 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
         orders.add(place.id.asc());
 
         var query = queryFactory
-                .select(new QPlaceSearchResponseDto(
-                        place.id,
-                        place.publicDataId,
-                        place.name,
-                        place.category,
-                        place.categoryName,
-                        place.address,
-                        place.latitude,
-                        place.longitude,
-                        place.phone,
-                        place.operatingHours,
-                        place.description,
-                        place.imageUrl,
-                        place.rating,
-                        place.reviewCount,
-                        place.maxWeightLimitKg,
-                        place.allowedSizes,
-                        distanceExpression != null ? distanceExpression : Expressions.nullExpression(Double.class),
-                        place.thumbnailUrl,
-                        place.imageCopyrightType,
-                        place.detailInfo,
-                        place.galleryImages,
-                        place.petPolicyDetail,
-                        place.isIndoorAllowed,
-                        place.dataSource,
-                        place.publicDataModifiedAt,
-                        place.lastConfirmedAt
-                ))
+                .select(projection(distanceExpression != null ? distanceExpression : Expressions.nullExpression(Double.class)))
                 .from(place)
                 .where(whereConditions)
                 .orderBy(orders.toArray(new OrderSpecifier<?>[0]));
@@ -177,39 +150,73 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
         QPlace place = QPlace.place;
 
         PlaceSearchResponseDto result = queryFactory
-                .select(new QPlaceSearchResponseDto(
-                        place.id,
-                        place.publicDataId,
-                        place.name,
-                        place.category,
-                        place.categoryName,
-                        place.address,
-                        place.latitude,
-                        place.longitude,
-                        place.phone,
-                        place.operatingHours,
-                        place.description,
-                        place.imageUrl,
-                        place.rating,
-                        place.reviewCount,
-                        place.maxWeightLimitKg,
-                        place.allowedSizes,
-                        Expressions.nullExpression(Double.class),
-                        place.thumbnailUrl,
-                        place.imageCopyrightType,
-                        place.detailInfo,
-                        place.galleryImages,
-                        place.petPolicyDetail,
-                        place.isIndoorAllowed,
-                        place.dataSource,
-                        place.publicDataModifiedAt,
-                        place.lastConfirmedAt
-                ))
+                .select(projection(Expressions.nullExpression(Double.class)))
                 .from(place)
                 .where(place.id.eq(placeId))
                 .fetchOne();
 
         return Optional.ofNullable(result);
+    }
+
+    /** 검색·상세·추천이 같이 쓰는 응답 모양 */
+    private static QPlaceSearchResponseDto projection(com.querydsl.core.types.Expression<Double> distance) {
+        QPlace place = QPlace.place;
+        return new QPlaceSearchResponseDto(
+                place.id,
+                place.publicDataId,
+                place.name,
+                place.category,
+                place.categoryName,
+                place.address,
+                place.latitude,
+                place.longitude,
+                place.phone,
+                place.operatingHours,
+                place.description,
+                place.imageUrl,
+                place.rating,
+                place.reviewCount,
+                place.maxWeightLimitKg,
+                place.allowedSizes,
+                distance,
+                place.thumbnailUrl,
+                place.imageCopyrightType,
+                place.detailInfo,
+                place.galleryImages,
+                place.petPolicyDetail,
+                place.isIndoorAllowed,
+                place.dataSource,
+                place.publicDataModifiedAt,
+                place.lastConfirmedAt
+        );
+    }
+
+    /**
+     * 맞춤 추천 후보 (TSK-BE-050): 한 유형에서 반경 안 가까운 순 {@code limit}곳. 숨긴 장소 제외,
+     * 반려동물이 들어갈 수 없다고 확인된 곳(허용 크기 [] · 다른 크기만 · 체중 초과) 제외. 크기 정보가 없는 곳은 남긴다.
+     */
+    @Override
+    public List<PlaceSearchResponseDto> findRecommendationCandidates(double latitude, double longitude, double radiusKm,
+                                                                     String category, String sizeCategory,
+                                                                     Double petWeightKg, int limit) {
+        QPlace place = QPlace.place;
+        NumberTemplate<Double> distance = Expressions.numberTemplate(Double.class,
+                "ST_Distance(geography({0}), geography(ST_SetSRID(ST_MakePoint({1}, {2}), 4326))) / 1000.0",
+                place.location, longitude, latitude);
+        BooleanExpression noPetsConfirmed = Expressions.booleanTemplate("cast(jsonb_array_length({0}) as integer) = 0",
+                place.allowedSizes);
+        return queryFactory
+                .select(projection(distance))
+                .from(place)
+                .where(place.hiddenAt.isNull(),
+                        place.category.eq(category),
+                        stDWithin(latitude, longitude, radiusKm),
+                        allowedSizesIsNull().or(noPetsConfirmed.not()),
+                        maxWeightGte(petWeightKg),
+                        sizeCategoryAllowed(sizeCategory, false))
+                .orderBy(distance.asc(), place.id.asc())
+                .limit(limit)
+                .fetch();
     }
 
     /**

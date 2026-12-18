@@ -90,6 +90,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/review-images/**").permitAll()
                         // 산책 지수는 로그인하지 않은 홈에서도 보여 준다 (TSK-BE-042)
                         .requestMatchers(HttpMethod.GET, "/api/v1/walk-index", "/api/v1/walk-forecast").permitAll()
+                        // 맞춤 추천은 로그인 전에도 (위치·날씨로만, TSK-BE-050). 토큰이 있으면 대표 반려동물 기준
+                        .requestMatchers(HttpMethod.GET, "/api/v1/recommendations").permitAll()
                         // 검색엔진용 robots.txt·sitemap.xml (nginx가 /robots.txt, /sitemap.xml을 넘겨준다)
                         .requestMatchers(HttpMethod.GET, "/api/v1/seo/**").permitAll()
                         // 장소 정보 수정 제보는 /api/v1/places/** 아래지만 로그인 필요 (TSK-BE-045)

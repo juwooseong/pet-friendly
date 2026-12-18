@@ -28,4 +28,9 @@ public interface PlaceRepositoryCustom {
      * 장소 ID로 상세 정보 단건 조회 (검색과 동일한 Projection DTO 재사용)
      */
     Optional<PlaceSearchResponseDto> findPlaceDetail(UUID placeId);
+
+    /** 맞춤 추천 후보: 한 유형에서 반경 안 가까운 순 (TSK-BE-050). 들어갈 수 없다고 확인된 곳은 뺀다 */
+    List<PlaceSearchResponseDto> findRecommendationCandidates(double latitude, double longitude, double radiusKm,
+                                                              String category, String sizeCategory,
+                                                              Double petWeightKg, int limit);
 }

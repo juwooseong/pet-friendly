@@ -41,6 +41,11 @@
 | GET | `/api/v1/users/me` | 필요 | 내 정보·대표 반려동물·통계 |
 | PUT | `/api/v1/users/me` | 필요 | 닉네임·프로필 이미지 수정 (닉네임 중복 409) |
 
+## 맞춤 추천
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/api/v1/recommendations?lat=&lng=` | 선택 | 맞춤 추천(`TSK-BE-050`, ADR-020, 설계는 ROADMAP v2.1.0 "맞춤 추천 설계"). 응답 `mode`(`PET` 대표 반려동물 기준·`NO_PET`·`GUEST` 로그인 전), `pet`(이름·크기·체중), `weather`(오늘 산책 예보 등급, 못 받으면 null), `radiusKm`(10, 부족하면 30)·`expanded`, `places`(최대 10곳, 같은 유형 4곳까지): `place`(검색 응답과 같은 모양, `distanceKm` 포함)·`score`(0~100)·`reasons`(이유 코드: `SIZE_OK`·`SIZE_UNKNOWN`·`NEAR`·`RAINY_INDOOR`·`GOOD_WALK`·`FRESH`·`VISITED`·`LIKE_TYPE`, 크기 정보 없음이 있으면 맨 앞, 나머지는 점수 큰 순)·`group`(전체 보기 묶음: `RAINY_INDOOR`·`GOOD_WALK`·`NEAR`·`RECENT`·`SIZE_CHECK`·`MORE`). 후보는 카페·숙박·공원·쇼핑·문화마다 반경 안 가까운 30곳. 들어갈 수 없다고 확인된 곳(허용 크기 `[]`·다른 크기만·체중 초과)·숨김·병원·미용 제외. 좌표는 한국 범위만(400) |
+
 ## 산책 지수
 | 메서드 | 경로 | 로그인 | 설명 |
 |---|---|---|---|

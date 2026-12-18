@@ -43,4 +43,10 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
      * 특정 사용자의 특정 장소 즐겨찾기 해제(삭제)
      */
     void deleteByUserIdAndPlaceId(UUID userId, UUID placeId);
+
+    /** 즐겨찾기한 장소의 유형별 개수, 많은 순 (맞춤 추천의 "자주 찾는 유형", TSK-BE-050) */
+    @org.springframework.data.jpa.repository.Query("SELECT f.place.category, COUNT(f) FROM Favorite f "
+            + "WHERE f.user.id = :userId AND f.place.category NOT IN ('HOSPITAL', 'SALON') "
+            + "GROUP BY f.place.category ORDER BY COUNT(f) DESC, f.place.category ASC")
+    List<Object[]> countCategories(@org.springframework.data.repository.query.Param("userId") UUID userId);
 }
