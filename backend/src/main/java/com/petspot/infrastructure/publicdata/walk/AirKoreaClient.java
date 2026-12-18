@@ -37,8 +37,14 @@ public class AirKoreaClient {
     private static final String FORECAST_API = "에어코리아 미세먼지 예보 API";
     /** 전국 측정소가 674곳이라 한 번에 받는다 */
     private static final int ROWS = 1000;
+    /**
+     * 전국 실시간 측정값은 응답이 2~30초로 들쭉날쭉하다(2026-12-18 확인, 30초면 data.go.kr이 504).
+     * 사용자 요청이 아니라 매시 미리 받는 작업(WalkIndexService.refreshMeasurements)에서 부르므로 길게 기다린다.
+     */
+    static final int MEASURE_READ_TIMEOUT_MS = 25_000;
 
     private final RestClient restClient;
+    private final RestClient measureClient;
 
     @Value("${public-data.tour-api.service-key:test-service-key}")
     private String serviceKey;
@@ -49,10 +55,12 @@ public class AirKoreaClient {
     @Autowired
     public AirKoreaClient(RestClient.Builder restClientBuilder) {
         this.restClient = DataGoKrJson.buildClient(restClientBuilder);
+        this.measureClient = DataGoKrJson.buildClient(restClientBuilder, MEASURE_READ_TIMEOUT_MS);
     }
 
     AirKoreaClient(RestClient restClient, String serviceKey, String baseUrl) {
         this.restClient = restClient;
+        this.measureClient = restClient;
         this.serviceKey = serviceKey;
         this.baseUrl = baseUrl;
     }
@@ -89,7 +97,7 @@ public class AirKoreaClient {
                 .queryParam("sidoName", URLEncoder.encode("전국", StandardCharsets.UTF_8))
                 .queryParam("ver", "1.0")
                 .build(true).toUri();
-        JsonNode response = DataGoKrJson.call(restClient, uri, MEASURE_API, serviceKey);
+        JsonNode response = DataGoKrJson.call(measureClient, uri, MEASURE_API, serviceKey);
         Map<String, Measurement> measurements = new HashMap<>();
         for (JsonNode item : DataGoKrJson.items(response.path("body").path("items"))) {
             String name = item.path("stationName").asText("");

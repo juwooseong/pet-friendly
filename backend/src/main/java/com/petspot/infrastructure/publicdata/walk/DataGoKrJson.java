@@ -28,9 +28,13 @@ final class DataGoKrJson {
     }
 
     static RestClient buildClient(RestClient.Builder builder) {
+        return buildClient(builder, READ_TIMEOUT_MS);
+    }
+
+    static RestClient buildClient(RestClient.Builder builder, int readTimeoutMs) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        factory.setReadTimeout(READ_TIMEOUT_MS);
+        factory.setReadTimeout(readTimeoutMs);
         return builder.clone().requestFactory(factory).build();
     }
 
