@@ -6,6 +6,7 @@ import com.petspot.api.area.dto.AreaPageResponse;
 import com.petspot.api.area.dto.PlaceAreaResponse;
 import com.petspot.application.area.AreaService;
 import com.petspot.application.place.PlaceQueryService;
+import com.petspot.domain.area.AreaAddress;
 import com.petspot.domain.area.AreaType;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
 import com.petspot.domain.place.dto.PlaceVisitSummaryDto;
@@ -348,7 +349,7 @@ public class SeoPageService {
         json.put("name", place.getName());
         json.put("url", url);
         if (place.getAddress() != null && !place.getAddress().isBlank()) {
-            json.put("address", Map.of("@type", "PostalAddress", "streetAddress", place.getAddress().trim(), "addressCountry", "KR"));
+            json.put("address", postalAddress(place.getAddress().trim()));
         }
         if (place.getLatitude() != null && place.getLongitude() != null) {
             json.put("geo", Map.of("@type", "GeoCoordinates", "latitude", place.getLatitude(), "longitude", place.getLongitude()));
@@ -371,6 +372,24 @@ public class SeoPageService {
         if ("HOTEL".equals(place.getCategory()) && place.getAllowedSizes() != null) {
             json.put("petsAllowed", !place.getAllowedSizes().isEmpty());
         }
+        return json;
+    }
+
+    /**
+     * 주소를 칸으로 나눈다 (리치 결과 테스트 권장 칸): 시도는 주소에 적힌 그대로("광주광역시"), 시군구는 지역 모음과 같은 규칙.
+     * 주소를 읽을 수 없으면 한 줄 주소만.
+     */
+    static Map<String, Object> postalAddress(String address) {
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("@type", "PostalAddress");
+        json.put("streetAddress", address);
+        AreaAddress.parse(address).ifPresent(area -> {
+            json.put("addressRegion", address.split("\\s+")[0]);
+            if (area.sigungu() != null) {
+                json.put("addressLocality", area.sigungu());
+            }
+        });
+        json.put("addressCountry", "KR");
         return json;
     }
 
