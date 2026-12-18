@@ -1,5 +1,6 @@
 package com.petspot.api.seo;
 
+import com.petspot.application.seo.SeoPageService;
 import com.petspot.application.seo.SeoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
@@ -27,6 +29,7 @@ public class SeoController {
     private static final CacheControl ONE_HOUR = CacheControl.maxAge(Duration.ofHours(1)).cachePublic();
 
     private final SeoService seoService;
+    private final SeoPageService seoPageService;
 
     @Operation(summary = "robots.txt")
     @GetMapping("/robots.txt")
@@ -53,5 +56,32 @@ public class SeoController {
                 .cacheControl(ONE_HOUR)
                 .contentType(new MediaType(MediaType.TEXT_HTML, java.nio.charset.StandardCharsets.UTF_8))
                 .body(seoService.placeHead(placeId));
+    }
+
+    @Operation(summary = "장소 화면 본문 조각 (TSK-BE-052)",
+            description = "로봇용 본문: 지역 경로·이름·동반 조건·주소·전화·운영 시간·마지막 확인·방문자 기록·지역 모음 링크. 숨긴·없는 장소는 빈 본문")
+    @GetMapping("/place-body/{placeId}")
+    public ResponseEntity<String> placeBody(@PathVariable String placeId) {
+        return html(seoPageService.placeBody(placeId));
+    }
+
+    @Operation(summary = "지역 모음 head 조각 (TSK-BE-052)",
+            description = "path는 /area 뒤 (예: /seoul/gangnam-gu/cafe, 비면 전국). 3곳 미만 모음·없는 지역은 noindex, follow")
+    @GetMapping("/area-head")
+    public ResponseEntity<String> areaHead(@RequestParam(defaultValue = "") String path) {
+        return html(seoPageService.areaHead(path));
+    }
+
+    @Operation(summary = "지역 모음 본문 조각 (TSK-BE-052)", description = "모음: 제목·조건 요약·장소 100곳·다른 유형·근처·자주 묻는 질문, 둘러보기: 링크. 없는 지역은 빈 본문")
+    @GetMapping("/area-body")
+    public ResponseEntity<String> areaBody(@RequestParam(defaultValue = "") String path) {
+        return html(seoPageService.areaBody(path));
+    }
+
+    private static ResponseEntity<String> html(String body) {
+        return ResponseEntity.ok()
+                .cacheControl(ONE_HOUR)
+                .contentType(new MediaType(MediaType.TEXT_HTML, java.nio.charset.StandardCharsets.UTF_8))
+                .body(body);
     }
 }

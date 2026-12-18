@@ -1,5 +1,6 @@
 package com.petspot.api.seo;
 
+import com.petspot.application.seo.SeoPageService;
 import com.petspot.application.seo.SeoService;
 import com.petspot.global.config.SecurityConfig;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,9 @@ class SeoControllerTest {
 
     @MockBean
     private SeoService seoService;
+
+    @MockBean
+    private SeoPageService seoPageService;
 
     @MockBean
     private com.petspot.global.util.JwtTokenProvider jwtTokenProvider;
@@ -65,5 +69,21 @@ class SeoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("text/html;charset=UTF-8"))
                 .andExpect(content().string("<title>t</title>\n"));
+    }
+
+    @Test
+    @DisplayName("로그인 없이 장소 본문·지역 head·지역 본문 조각을 text/html로 받는다 (path는 /area 뒤, 생략하면 전국)")
+    void bodies() throws Exception {
+        given(seoPageService.placeBody("abc")).willReturn("<main>p</main>");
+        given(seoPageService.areaHead("/seoul/gangnam-gu/cafe")).willReturn("<title>a</title>");
+        given(seoPageService.areaBody("")).willReturn("<main>all</main>");
+
+        mockMvc.perform(get("/api/v1/seo/place-body/abc"))
+                .andExpect(status().isOk()).andExpect(content().contentType("text/html;charset=UTF-8"))
+                .andExpect(content().string("<main>p</main>"));
+        mockMvc.perform(get("/api/v1/seo/area-head").param("path", "/seoul/gangnam-gu/cafe"))
+                .andExpect(status().isOk()).andExpect(content().string("<title>a</title>"));
+        mockMvc.perform(get("/api/v1/seo/area-body"))
+                .andExpect(status().isOk()).andExpect(content().string("<main>all</main>"));
     }
 }
