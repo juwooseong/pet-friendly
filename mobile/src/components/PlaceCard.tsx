@@ -9,11 +9,12 @@ import {
   isSizeUnverified,
   sizeLabel,
 } from '@/places/format';
+import { STALE_LABEL } from '@/places/freshness';
 import { colors } from '@/theme/colors';
 import type { PlaceSummary, SizeCategory } from '@/types/place';
 import { PlaceImage } from './PlaceImage';
 
-type BadgeTone = 'mint' | 'stone' | 'visitor' | 'rose';
+type BadgeTone = 'mint' | 'stone' | 'visitor' | 'rose' | 'stale';
 
 function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
   return (
@@ -25,7 +26,8 @@ function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
 
 /**
  * 장소 목록 한 칸 (웹 검색 결과 휴대폰 화면과 같은 모양): 왼쪽 작은 사진, 유형·이름·주소, 배지, 평점·거리.
- * 배지: 24시, 허용 크기(공식), 크기 조건 확인 필요(정보 없음), 방문자 확인(같이 다녀왔어요 기록, 공식과 구분해 점선).
+ * 배지: 24시, 허용 크기(공식), 크기 조건 확인 필요(정보 없음), 방문자 확인(같이 다녀왔어요 기록, 공식과 구분해 점선),
+ * 오래된 정보(마지막 확인일이 1년보다 전, TSK-APP-009).
  */
 export const PlaceCard = memo(function PlaceCard({
   place,
@@ -69,6 +71,7 @@ export const PlaceCard = memo(function PlaceCard({
           {place.visitorSizeConfirmed && sizeCategory ? (
             <Badge label={`방문자 확인: ${sizeLabel(sizeCategory)} 다녀감`} tone="visitor" />
           ) : null}
+          {place.stale ? <Badge label={STALE_LABEL} tone="stale" /> : null}
         </View>
         <View style={styles.meta}>
           <View style={styles.rating}>
@@ -112,6 +115,7 @@ const badgeStyles = StyleSheet.create({
   stone: { backgroundColor: colors.stone100, borderColor: colors.stone200 },
   visitor: { backgroundColor: colors.amber50, borderColor: '#fcd34d', borderStyle: 'dashed' },
   rose: { backgroundColor: '#fff1f2', borderColor: '#fecdd3' },
+  stale: { backgroundColor: colors.amber50, borderColor: '#fde68a' },
 });
 
 const badgeTextStyles = StyleSheet.create({
@@ -119,4 +123,5 @@ const badgeTextStyles = StyleSheet.create({
   stone: { color: colors.stone500 },
   visitor: { color: colors.amber700 },
   rose: { color: '#e11d48' },
+  stale: { color: colors.amber700 },
 });
