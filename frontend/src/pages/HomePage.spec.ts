@@ -9,7 +9,7 @@ vi.mock('@/api/apiClient', () => ({
 
 function mountPage() {
   return mount(HomePage, {
-    global: { stubs: { WalkIndexCard: true, RecommendSection: true, RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
+    global: { stubs: { WalkIndexCard: true, RecommendSection: true, PopularAreas: true, RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
   });
 }
 
@@ -51,6 +51,7 @@ describe('HomePage (TSK-FE-028)', () => {
     const wrapper = mountPage();
     await flushPromises();
     expect(wrapper.findComponent({ name: 'RecommendSection' }).exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'PopularAreas' }).exists()).toBe(true);
     expect(wrapper.text()).not.toContain('추천 동반 장소');
   });
 });

@@ -35,7 +35,7 @@ vi.mock('@/utils/reviewImage', async (importOriginal) => ({
 function mountPage() {
   return mount(PlaceDetailPage, {
     global: {
-      stubs: { RouterLink: true, teleport: true },
+      stubs: { RouterLink: true, teleport: true, PlaceAreaCrumbs: true },
     },
   });
 }

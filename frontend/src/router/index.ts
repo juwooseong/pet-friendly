@@ -59,6 +59,37 @@ const routes: Array<RouteRecordRaw> = [
     meta: { layout: 'main' },
   },
   {
+    // 지역 모음 (TSK-FE-051, ADR-022): 영문 주소. 둘째 칸이 유형 slug면 시도 전체 모음, 아니면 시군구 둘러보기
+    path: '/area',
+    name: 'AreaIndex',
+    component: () => import('@/pages/AreaHubPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
+    path: '/area/:sido',
+    name: 'AreaSido',
+    component: () => import('@/pages/AreaHubPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
+    path: '/area/:sido/:type(cafe|hotel|park|culture|shopping|hospital|salon)',
+    name: 'AreaSidoType',
+    component: () => import('@/pages/AreaPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
+    path: '/area/:sido/:sigungu',
+    name: 'AreaSigungu',
+    component: () => import('@/pages/AreaHubPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
+    path: '/area/:sido/:sigungu/:type',
+    name: 'AreaSigunguType',
+    component: () => import('@/pages/AreaPage.vue'),
+    meta: { layout: 'main' },
+  },
+  {
     // 산책 예보: 오늘·내일·모레 (TSK-FE-041)
     path: '/walk',
     name: 'Walk',

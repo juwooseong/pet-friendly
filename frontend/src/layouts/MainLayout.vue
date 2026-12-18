@@ -89,6 +89,10 @@ const tabs = [
     <footer class="bg-white border-t border-stone-200 py-6 text-center text-xs text-stone-500">
       <div class="max-w-7xl mx-auto px-4">
         <p class="font-semibold text-stone-600">헛걸음 없는 반려동물 여행</p>
+        <!-- 지역 모음 둘러보기 (TSK-FE-051): 모든 화면에서 이어지는 링크 -->
+        <p class="mt-2">
+          <router-link to="/area" class="hover:text-amber-600 hover:underline">지역별 애견동반 장소</router-link>
+        </p>
         <p class="mt-1">© 2026 PetSpot</p>
       </div>
     </footer>

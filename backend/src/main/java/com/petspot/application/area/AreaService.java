@@ -3,6 +3,7 @@ package com.petspot.application.area;
 import com.petspot.api.area.dto.AreaListResponse;
 import com.petspot.api.area.dto.AreaListResponse.TypeCount;
 import com.petspot.api.area.dto.AreaPageResponse;
+import com.petspot.api.area.dto.PlaceAreaResponse;
 import com.petspot.application.review.ReviewPhotoFallbackService;
 import com.petspot.domain.area.AreaAddress;
 import com.petspot.domain.area.AreaType;
@@ -10,9 +11,11 @@ import com.petspot.domain.area.Romanizer;
 import com.petspot.domain.area.Sido;
 import com.petspot.domain.place.dto.AreaPlaceRow;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
+import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
 import com.petspot.global.dto.PageResponse;
 import com.petspot.global.error.exception.AreaNotFoundException;
+import com.petspot.global.error.exception.PlaceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -134,6 +137,32 @@ public class AreaService {
                 PageResponse.of(content, pageIndex, pageSize, matched.size()),
                 otherTypes,
                 nearby(snap, sido, sigungu, type));
+    }
+
+    /**
+     * 장소의 지역 경로 (TSK-FE-051). 주소를 읽을 수 없거나 모음에 없는 유형이면 빈 값.
+     * 숨긴 장소도 상세는 열리므로 경로는 주되, 모음 수에는 들어가지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public Optional<PlaceAreaResponse> placeArea(UUID placeId) {
+        Place place = placeRepository.findById(placeId).orElseThrow(PlaceNotFoundException::new);
+        Optional<AreaType> type = AreaType.fromCategory(place.getCategory());
+        Optional<AreaAddress> address = AreaAddress.parse(place.getAddress());
+        if (type.isEmpty() || address.isEmpty()) {
+            return Optional.empty();
+        }
+        Sido sido = address.get().sido();
+        String sigungu = address.get().sigungu();
+        long count = snapshot().entries().stream()
+                .filter(e -> e.sido() == sido && e.type() == type.get() && (sigungu == null || sigungu.equals(e.sigungu())))
+                .count();
+        AreaType t = type.get();
+        return Optional.of(new PlaceAreaResponse(
+                new AreaPageResponse.Region(sido.slug(), sido.officialName(), sido.shortName()),
+                sigungu == null ? null
+                        : new AreaPageResponse.Region(Romanizer.sigunguSlug(sigungu), sigungu, AreaAddress.label(sido, sigungu)),
+                new AreaPageResponse.TypeInfo(t.slug(), t.category(), t.label(), t.companion()),
+                count, count >= MIN_PLACES));
     }
 
     /** 다음 요청에서 새로 만든다 (테스트·관리용) */

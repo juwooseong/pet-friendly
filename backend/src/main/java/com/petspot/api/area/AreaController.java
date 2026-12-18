@@ -2,6 +2,7 @@ package com.petspot.api.area;
 
 import com.petspot.api.area.dto.AreaListResponse;
 import com.petspot.api.area.dto.AreaPageResponse;
+import com.petspot.api.area.dto.PlaceAreaResponse;
 import com.petspot.application.area.AreaService;
 import com.petspot.global.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
 
 /** 지역×유형 모음 (TSK-BE-051, ADR-022). 로그인 없이 — 검색엔진이 읽는 공개 페이지의 데이터 */
 @Tag(name = "Area API", description = "지역×유형 모음 (검색에 잘 보이기)")
@@ -51,5 +54,12 @@ public class AreaController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "30") int size) {
         return ResponseEntity.ok(ApiResponse.success(areaService.getArea(sido, sigungu, type, page, size)));
+    }
+
+    @Operation(summary = "장소의 지역 경로",
+            description = "상세 화면 \"홈 › 서울 › 강남구 › 카페\"용. 주소를 읽을 수 없으면 data=null. 없는 장소는 404")
+    @GetMapping("/api/v1/places/{placeId}/area")
+    public ResponseEntity<ApiResponse<PlaceAreaResponse>> placeArea(@PathVariable UUID placeId) {
+        return ResponseEntity.ok(ApiResponse.success(areaService.placeArea(placeId).orElse(null)));
     }
 }
