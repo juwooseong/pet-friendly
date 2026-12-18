@@ -11,7 +11,8 @@
 | 백엔드 단위·통합 | JUnit 5, Spring Boot Test, **실DB**(PostgreSQL+PostGIS) | `backend/src/test` | 58개 테스트 클래스, 테스트 메서드 257개 (매개변수 테스트 펼치면 약 290건) |
 | 프런트 단위·컴포넌트 | Vitest, Vue Test Utils, jsdom | `frontend/src/**/*.spec.ts` | 21개 파일, 161건 |
 | 모바일 앱 단위·화면 | Jest(`jest-expo`), React Native Testing Library | `mobile/__tests__/*-test.ts(x)` | `TSK-APP-001`부터. 실행·규칙은 [mobile/README.md](../../mobile/README.md) |
-| E2E | Playwright (Chromium) | `frontend/e2e/*.e2e.ts` | 리뷰 흐름 (회원가입 → 로그인 → 장소 → 리뷰), 주변 편의 흐름 (동물병원 검색·상세, 산책 예보 카드 — 가짜 응답, TSK-QA-005), 사용자 참여 흐름 (같이 다녀왔어요 → 방문자 기록, 제보 → 관리자 승인·거절 → 상세·내 제보, TSK-QA-006), 믿을 수 있는 정보·맞춤 추천 (오래된 정보 → 그대로예요 → 오늘·방문자 확인, 로그인 전/소형견 회원 추천·전체 보기 묶음, TSK-QA-008) |
+| E2E | Playwright (Chromium) | `frontend/e2e/*.e2e.ts` | 리뷰 흐름 (회원가입 → 로그인 → 장소 → 리뷰), 주변 편의 흐름 (동물병원 검색·상세, 산책 예보 카드 — 가짜 응답, TSK-QA-005), 사용자 참여 흐름 (같이 다녀왔어요 → 방문자 기록, 제보 → 관리자 승인·거절 → 상세·내 제보, TSK-QA-006), 믿을 수 있는 정보·맞춤 추천 (오래된 정보 → 그대로예요 → 오늘·방문자 확인, 로그인 전/소형견 회원 추천·전체 보기 묶음, TSK-QA-008), 검색에 잘 보이기 (지역 둘러보기 → 모음 → 상세 지역 경로 → 모음, 3곳 미만·없는 모음 noindex, TSK-QA-009) |
+| 로봇 HTML | Node 스크립트 | `frontend/scripts/seo-check.mjs` | 검색 로봇처럼(자바스크립트 없이) 받아 제목·설명·공유 그림 하나씩, 모음·상세 본문(SSI)·구조화 데이터·noindex·사이트맵 색인 확인. nginx가 있어야 해서 운영 배포 뒤 `node scripts/seo-check.mjs`(기본 https://petspot.kr) (TSK-QA-009) |
 
 - **공간 쿼리·정렬은 실DB 통합 테스트**로 검증한다. Hibernate 6에서 `ST_DWithin` 템플릿 파싱 오류를 실DB 테스트로만 잡을 수 있었던 경험에서 정한 규칙이다 (`TSK-QA-001`).
 - TourAPI는 실제 응답을 저장한 fixture로 오프라인 테스트한다. 실제 호출 테스트는 키가 있을 때만 도는 opt-in (기본 skip 2건).
@@ -50,7 +51,7 @@ E2E_DB_CONTAINER=petspot-dev-db E2E_BACKEND_PORT=8190 npm run e2e
 ```
 
 - E2E 관리자는 회원가입 뒤 E2E DB에서 역할을 `ADMIN`으로 바꿔 만든다 (운영 RUNBOOK 5-1과 같은 방식).
-- E2E 백엔드는 기상청 주소와 Redis 포트를 닫힌 포트로 받아(`playwright.config.ts`) 산책 예보를 부르지 않는다 — 맞춤 추천이 늘 날씨 없이 같은 결과. 추천 시드는 부산시청 근처 3곳(`e2e/seed.ts`), 위치는 Playwright 위치 권한으로 준다.
+- E2E 백엔드는 기상청 주소와 Redis 포트를 닫힌 포트로 받아(`playwright.config.ts`) 산책 예보를 부르지 않는다 — 맞춤 추천이 늘 날씨 없이 같은 결과. 추천 시드는 부산시청 근처 3곳(`e2e/seed.ts`), 위치는 Playwright 위치 권한으로 준다. 지역 모음 시드는 서울 중구 카페 3곳(기존 카페 2곳 + `SEED_AREA_PLACE`, 좌표는 멀리 둬 근처 검색에 안 낌).
 - Playwright Chromium은 시스템 라이브러리가 필요하다. 새 Linux 서버에서는 한 번 `sudo npx playwright install-deps chromium` 후 `npx playwright install chromium`.
 
 **주의**

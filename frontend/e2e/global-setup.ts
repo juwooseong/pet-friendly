@@ -1,7 +1,7 @@
 // 두 서버(백엔드·프런트)가 뜬 뒤 실행된다. 백엔드가 Flyway로 스키마를 만든 상태에서
 // E2E DB의 데이터를 비우고 테스트 장소를 넣는다 (TSK-QA-002). 실행할 때마다 같은 상태에서 시작한다.
 import { E2E_DB, psql } from './db.mjs';
-import { SEED_HOSPITAL, SEED_PLACE, SEED_RECOMMEND_PLACES, SEED_REPORT_PLACE, SEED_STALE_PLACE } from './seed';
+import { SEED_AREA_PLACE, SEED_HOSPITAL, SEED_PLACE, SEED_RECOMMEND_PLACES, SEED_REPORT_PLACE, SEED_STALE_PLACE } from './seed';
 
 const DATA_TABLES = ['place_confirmations', 'place_reports', 'reviews', 'favorites', 'pets', 'places', 'users'];
 
@@ -10,6 +10,7 @@ export default function globalSetup() {
   const h = SEED_HOSPITAL;
   const r = SEED_REPORT_PLACE;
   const st = SEED_STALE_PLACE;
+  const a = SEED_AREA_PLACE;
   const recommendRows = SEED_RECOMMEND_PLACES.map(
     (x) => `('${x.id}', '${x.name}', '${x.category}', '${x.categoryName}', '부산광역시 연제구',
              ST_SetSRID(ST_MakePoint(${x.longitude}, ${x.latitude}), 4326), ${x.latitude}, ${x.longitude},
@@ -42,7 +43,12 @@ export default function globalSetup() {
     INSERT INTO places (id, name, category, category_name, address, location, latitude, longitude,
                         rating, review_count, allowed_sizes)
     VALUES ${recommendRows};
+    INSERT INTO places (id, name, category, category_name, address, location, latitude, longitude,
+                        rating, review_count, allowed_sizes, is_indoor_allowed)
+    VALUES ('${a.id}', '${a.name}', '${a.category}', '${a.categoryName}', '${a.address}',
+            ST_SetSRID(ST_MakePoint(${a.longitude}, ${a.latitude}), 4326), ${a.latitude}, ${a.longitude},
+            0.0, 0, '["SMALL", "MEDIUM", "LARGE"]', true);
     `
   );
-  console.log(`[e2e] ${E2E_DB} reset and seeded (places: ${p.name}, ${h.name}, ${r.name}, ${st.name}, 추천 ${SEED_RECOMMEND_PLACES.length}곳)`);
+  console.log(`[e2e] ${E2E_DB} reset and seeded (places: ${p.name}, ${h.name}, ${r.name}, ${st.name}, 추천 ${SEED_RECOMMEND_PLACES.length}곳, 지역 ${a.name})`);
 }

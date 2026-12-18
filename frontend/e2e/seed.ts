@@ -70,3 +70,17 @@ export const SEED_RECOMMEND_PLACES = [
   { id: 'e2e00000-0000-4000-8000-000000000012', name: 'E2E 크기 모름 공원', category: 'PARK', categoryName: '공원', latitude: 35.1976, longitude: 129.0756, allowedSizes: null },
   { id: 'e2e00000-0000-4000-8000-000000000013', name: 'E2E 대형견 숙소', category: 'HOTEL', categoryName: '숙박', latitude: 35.1796, longitude: 129.1056, allowedSizes: '["LARGE"]' },
 ] as const;
+
+/**
+ * 지역 모음 시드 (TSK-QA-009): 카페 시드 2곳(SEED_PLACE·SEED_REPORT_PLACE)과 같은 "서울특별시 중구"라 모음이 3곳이 된다.
+ * 좌표는 일부러 멀리(제주 앞바다) 둬서 근처 검색·추천 테스트에 끼지 않게 한다.
+ */
+export const SEED_AREA_PLACE = {
+  id: 'e2e00000-0000-4000-8000-000000000021',
+  name: 'E2E 지역 모음 카페',
+  category: 'CAFE',
+  categoryName: '카페',
+  address: '서울특별시 중구 을지로 1',
+  latitude: 33.0,
+  longitude: 126.0,
+} as const;
