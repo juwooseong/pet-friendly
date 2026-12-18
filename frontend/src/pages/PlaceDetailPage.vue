@@ -12,6 +12,7 @@ import type { Review, ReviewImageUpload, VisitIndoor } from '@/types/review';
 import { usePetStore } from '@/stores/petStore';
 import { reviewVisitChips, visitDetailParts, visitSizeText } from '@/utils/visit';
 import { sharePlace } from '@/utils/kakaoShare';
+import { trackEvent } from '@/utils/analytics';
 import { reviewImageProblem, shrinkReviewImage } from '@/utils/reviewImage';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
@@ -212,6 +213,7 @@ const shareThisPlace = async () => {
   sharing.value = true;
   try {
     const result = await sharePlace(place.value);
+    if (result !== 'failed' && result !== 'cancelled') trackEvent('share', { placeId, method: result });
     const message =
       result === 'copied' ? '링크를 복사했어요. 원하는 곳에 붙여 넣어 주세요.'
       : result === 'failed' ? '공유하지 못했어요. 주소창의 링크를 복사해 주세요.'
@@ -290,6 +292,7 @@ const toggleFavorite = async () => {
     } else {
       await favoriteStore.addFavorite(placeId);
       heartPopKey.value += 1;
+      trackEvent('favorite-add', { placeId });
     }
   } catch (err) {
     // 요청 실패 시 화면 상태는 요청 이전 값을 그대로 유지한다 (낙관적 갱신을 하지 않으므로 별도 롤백 불필요).
@@ -435,6 +438,7 @@ const submitReview = async () => {
     newContent.value = '';
     clearNewImage();
     reviewSubmitted.value = true;
+    trackEvent('review-submit', { placeId });
     await Promise.all([fetchReviews(), fetchPlaceDetail()]);
   } catch (err) {
     reviewSubmitErrorMessage.value = extractErrorMessage(err, '리뷰 등록 중 오류가 발생했습니다.');
@@ -445,6 +449,7 @@ const submitReview = async () => {
 
 onMounted(async () => {
   await fetchPlaceDetail();
+  if (place.value) trackEvent('place-view', { placeId, category: place.value.category });
   await Promise.all([fetchFavoriteStatus(), fetchReviews(), fetchNearbyHospitals(), fetchMyPets()]);
 });
 </script>
@@ -761,6 +766,7 @@ onMounted(async () => {
           rel="noopener noreferrer"
           class="flex items-center gap-2 py-2 text-amber-600 font-bold hover:underline"
           data-testid="kakao-directions"
+          @click="trackEvent('directions', { placeId })"
         >
           <i class="ri-route-line"></i>
           <span>카카오맵 길찾기</span>
