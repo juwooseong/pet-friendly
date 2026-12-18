@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **2026-12-18**: **웹 방문 통계 Umami 설정** (`TSK-INF-010`, ADR-021) — `docker-compose.stats.yml`(Umami 3.5.1 + 전용 PostgreSQL 17, 메모리 상한 512·256 MB, 관리 화면은 Tailscale 주소에만). Caddy는 `/stats/p.js`·`/stats/api/c`만 Umami로(나머지 `/stats/*` 404). Caddyfile을 `handle` 블록으로 바꿈(Swagger 404는 그대로). 매일 백업에 통계 DB 덤프 추가. 임시 컨테이너로 Caddy 경로·수집(화면 주소·유입 경로 저장)을 확인. `.env.prod.example`·DEPLOYMENT·RUNBOOK.
+- **2026-12-18**: **웹 방문 통계 Umami 설정** (`TSK-INF-010`, ADR-021) — `docker-compose.stats.yml`(Umami 3.5.1 + 전용 PostgreSQL 17, 메모리 상한 512·256 MB, 관리 화면은 Tailscale 주소에만). Caddy는 `/stats/p.js`·`/stats/api/c`만 Umami로(나머지 `/stats/*` 404). Caddyfile을 `handle` 블록으로 바꿈(Swagger 404는 그대로). 매일 백업에 통계 DB 덤프 추가. 임시 컨테이너로 Caddy 경로·수집(화면 주소·유입 경로 저장)을 확인. `.env.prod.example`·DEPLOYMENT·RUNBOOK. 같은 날 운영 서버에서 실행: 공개 주소·404·관리 화면이 Tailscale에서만 열리는 것·로그인 401 확인, 첫 비밀번호 변경, 사이트 등록.
 - **2026-12-18**: **에어코리아 측정값 시간 초과 수정** — 전국 실시간 측정값 응답이 2~30초로 들쭉날쭉해(30초면 data.go.kr 504) 응답 5초 제한에 자주 걸려 산책 지수가 미세먼지 없이 계산되던 문제. 이 호출만 25초까지 기다리고, 사용자 요청 대신 서버가 매시 25분부터 10분마다(이번 정각 값을 받을 때까지) 미리 받는다. 사용자 요청은 기다리지 않고 이번 정각 값이 없으면 3시간 안의 직전 측정값을 쓴다(둘 다 없을 때만 직접 호출). 테스트 1개 추가, 1개 수정.
 - **2026-12-18**: **산책 캐시를 Redis로** (`TSK-INF-003` 일부) — 산책 예보·지수가 기상청·에어코리아 응답을 서버 메모리 대신 Redis(`petspot:walk:*`, JSON, TTL)에 담는다: 배포·재시작 뒤에도 남아 하루 호출 한도를 아낌. 담는 시간은 그대로(예보 3시간, 실황·미세먼지 1시간, 측정소 목록 하루, 실패 5분). 측정소 목록은 두 기능이 함께 쓰고, 받지 못하면 일주일 안의 예전 목록. Redis가 멈추면 경고만 남기고 캐시 없이 API를 부름(Redis 응답 대기 0.5초). `WalkCache` 인터페이스 + `RedisWalkCache`, 단위 테스트는 테스트 시계로 만료하는 메모리 캐시. 실제 Redis 테스트 3개(CI에 Redis 컨테이너 추가), 측정소 예전 목록 테스트 1개.
 - **2026-12-18**: **웹 방문 통계 계획** (ADR-021) — 서버에 직접 둔 Umami(쿠키 없음, 전용 DB, 관리 화면은 Tailscale만)로 화면별 방문·유입·행동 이벤트를 센다. v2.1.0에 `TSK-INF-010`·`TSK-FE-050` 추가.

@@ -207,7 +207,7 @@ Task 번호(`TSK-BE-037` 등)는 버전과 상관없이 계속 이어서 쓴다.
 | 11 | `TSK-INF-009` | P2 | 백업 복원 연습: Object Storage의 최근 백업을 별도 컨테이너에 복원해 장소·회원·리뷰 수와 사진을 확인, 걸린 시간과 순서를 RUNBOOK에 |
 | 12 | `TSK-DATA-020` | P3 | 조사: 동반 조건 원문에서 이동장·케이지·기저귀 같은 조건이 얼마나 있는지 → 필터로 만들 수 있는지 판단(조사만) |
 | 13 | `TSK-QA-008` | P2 | E2E(최신성 확인·맞춤 추천·AI 찾기 — LLM은 가짜 응답), 앱 Jest, 휴대폰 확인 목록에 새 항목 |
-| 14 | `TSK-INF-010` | P1 | (진행 중: 2026-12-18 서버에서 실행, 관리자 비밀번호 바꾸기·사이트 등록 남음) 웹 방문 통계 서버 Umami (ADR-021, 다른 Task와 상관없어 먼저 해도 됨): 따로 둔 `docker-compose.stats.yml`에 `petspot-umami`(arm64 이미지 확인)·전용 DB `petspot-umami-db`, 메모리 상한. Caddy는 `/stats/` 아래 추적 스크립트·수집 API만 공개(나머지 404), 관리 화면은 Tailscale 주소에만. 첫 관리자 비밀번호 바꾸기, 사이트 `petspot.kr` 등록. 매일 백업에 통계 DB 추가. `.env.prod.example`·DEPLOYMENT·RUNBOOK |
+| 14 | `TSK-INF-010` | P1 | ✅ 2026-12-18 (사이트 `petspot.kr` 웹사이트 ID `a68be5be-f6a2-481a-b660-f737df0c0727`) 웹 방문 통계 서버 Umami (ADR-021, 다른 Task와 상관없어 먼저 해도 됨): 따로 둔 `docker-compose.stats.yml`에 `petspot-umami`(arm64 이미지 확인)·전용 DB `petspot-umami-db`, 메모리 상한. Caddy는 `/stats/` 아래 추적 스크립트·수집 API만 공개(나머지 404), 관리 화면은 Tailscale 주소에만. 첫 관리자 비밀번호 바꾸기, 사이트 `petspot.kr` 등록. 매일 백업에 통계 DB 추가. `.env.prod.example`·DEPLOYMENT·RUNBOOK |
 | 15 | `TSK-FE-050` | P1 | 웹 통계 연결: 운영 빌드에서만 Umami 스크립트(`VITE_UMAMI_WEBSITE_ID`·`petspot.kr`에서만, 주소의 `?` 뒤 제외, `/embed/` 제외). 행동 이벤트: 검색, 장소 상세 열기, 리뷰 작성, 제보 보내기, 즐겨찾기, 공유, 길찾기(이름 + 장소 id만). 스크립트가 막혀도 화면은 그대로. Vitest |
 
 **하지 않을 것**: 커뮤니티·이웃 매칭·산책 경로 기록(다른 앱이 이미 하고 핵심과 거리가 있음), 업체 관리·광고·예약 중개(사용자 지표를 본 뒤), 리뷰 요약(리뷰가 쌓인 뒤), 학습형 추천, 푸시 알림, 앱 화면 통계(웹만 — 앱은 API 호출로 짐작), Redis·검색엔진·모니터링(v2.2.0 이후 후보 — AI 횟수 제한은 지금 DB·메모리로).
