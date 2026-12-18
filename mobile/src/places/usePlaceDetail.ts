@@ -5,7 +5,7 @@ import { useSession } from '@/auth/useSession';
 import { favoritesChanged } from '@/data/changeSignal';
 import { useReviewsVersion } from '@/reviews/reviewEvents';
 import type { PageResponse } from '@/types/api';
-import type { PlaceDetail, PlaceSummary } from '@/types/place';
+import type { PlaceConfirmation, PlaceDetail, PlaceSummary } from '@/types/place';
 
 type DetailState =
   | { id: string; status: 'ok'; place: PlaceDetail }
@@ -150,4 +150,45 @@ export function useNearbyHospitals(place: PlaceDetail | null) {
   }, [id, lat, lng]);
 
   return result?.id === id ? result.items : [];
+}
+
+type Freshness = Pick<PlaceDetail, 'lastCheckedAt' | 'lastCheckedBy' | 'stale'>;
+
+/**
+ * 정보 최신성 "아직 그대로예요" (TSK-APP-009, 웹 TSK-FE-047과 같음).
+ * 로그인했으면 POST /places/{id}/confirmations(장소당 하루 1번) → 응답의 확인일로 바로 바꾼다. 로그인 전이면 로그인 화면으로.
+ */
+export function usePlaceConfirmation(place: PlaceDetail) {
+  const session = useSession();
+  const loggedIn = !!session && !session.requiresPasswordChange;
+  const [override, setOverride] = useState<{ id: string; freshness: Freshness } | null>(null);
+  const [result, setResult] = useState<'done' | 'already' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const freshness: Freshness =
+    override?.id === place.id
+      ? override.freshness
+      : { lastCheckedAt: place.lastCheckedAt ?? null, lastCheckedBy: place.lastCheckedBy ?? null, stale: !!place.stale };
+
+  const confirm = async () => {
+    if (!loggedIn) {
+      router.push('/login');
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.post<PlaceConfirmation>(`/places/${place.id}/confirmations`);
+      setOverride({ id: place.id, freshness: { lastCheckedAt: res.lastCheckedAt, lastCheckedBy: res.lastCheckedBy, stale: res.stale } });
+      setResult(res.alreadyConfirmedToday ? 'already' : 'done');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '확인을 보내지 못했어요. 잠시 후 다시 눌러 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { freshness, result, busy, error, confirm, loggedIn };
 }

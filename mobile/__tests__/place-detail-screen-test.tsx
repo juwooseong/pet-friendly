@@ -184,4 +184,85 @@ describe('<PlaceDetailScreen />', () => {
     await render(<PlaceDetailScreen />);
     expect(await screen.findByText('장소 정보를 찾을 수 없어요')).toBeTruthy();
   });
+
+  describe('정보 최신성 (TSK-APP-009)', () => {
+    const detailWith = (overrides: Record<string, unknown>, confirm?: () => unknown) =>
+      routes((path, init) => {
+        if (path === '/places/p1') return ok(placeDetail({ id: 'p1', name: '멍멍 카페', ...overrides }));
+        if (path === '/places/p1/confirmations' && init.method === 'POST' && confirm) return confirm();
+        return emptyPage;
+      });
+
+    test('오래된 정보면 위쪽 안내와 배지, 마지막 확인일을 보여 준다', async () => {
+      detailWith({ lastCheckedAt: '2024-01-01T00:00:00+09:00', lastCheckedBy: 'OFFICIAL', stale: true });
+      await render(<PlaceDetailScreen />);
+
+      expect(await screen.findByTestId('stale-notice')).toBeTruthy();
+      expect(screen.getByTestId('last-checked').props.children).toContain('공식 정보');
+    });
+
+    test('확인일이 없으면 정보 없음, 오래된 정보 안내는 없다', async () => {
+      detailWith({ lastCheckedAt: null, lastCheckedBy: null, stale: false });
+      await render(<PlaceDetailScreen />);
+
+      expect(await screen.findByText('마지막 확인일 정보 없음')).toBeTruthy();
+      expect(screen.queryByTestId('stale-notice')).toBeNull();
+    });
+
+    test('로그인하면 "그대로예요"가 확인 API를 부르고 확인일을 응답으로 바꾼다', async () => {
+      mockSession = { user: { id: 'u1' }, requiresPasswordChange: false };
+      detailWith({ lastCheckedAt: '2024-01-01T00:00:00+09:00', lastCheckedBy: 'OFFICIAL', stale: true }, () =>
+        ok({ lastCheckedAt: new Date().toISOString(), lastCheckedBy: 'VISITOR', stale: false, alreadyConfirmedToday: false })
+      );
+      await render(<PlaceDetailScreen />);
+
+      await fireEvent.press(await screen.findByTestId('confirm-same'));
+
+      expect(await screen.findByText('마지막 확인 오늘 · 방문자 확인')).toBeTruthy();
+      expect(screen.getByTestId('confirm-result').props.children).toContain('고마워요');
+      expect(screen.queryByTestId('stale-notice')).toBeNull();
+      expect(screen.queryByTestId('confirm-same')).toBeNull();
+    });
+
+    test('하루 한도(429)면 서버 문구를 보여 주고 버튼은 그대로', async () => {
+      mockSession = { user: { id: 'u1' }, requiresPasswordChange: false };
+      detailWith({}, () => ({
+        ok: false,
+        status: 429,
+        json: async () => ({ success: false, data: null, error: '정보 확인은 하루 30곳까지 할 수 있어요. 내일 다시 눌러 주세요.' }),
+      }));
+      await render(<PlaceDetailScreen />);
+
+      await fireEvent.press(await screen.findByTestId('confirm-same'));
+      expect(await screen.findByText(/하루 30곳까지/)).toBeTruthy();
+      expect(screen.getByTestId('confirm-same')).toBeTruthy();
+    });
+
+    test('로그인 전 "그대로예요"는 로그인 화면으로, "달라졌어요"도 로그인 화면으로', async () => {
+      detailWith({});
+      await render(<PlaceDetailScreen />);
+
+      await fireEvent.press(await screen.findByTestId('confirm-same'));
+      await fireEvent.press(screen.getByTestId('confirm-changed'));
+
+      expect(router.push).toHaveBeenNthCalledWith(1, '/login');
+      expect(router.push).toHaveBeenNthCalledWith(2, '/login');
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/confirmations'))).toBe(false);
+    });
+
+    test('로그인하면 "달라졌어요"가 제보 화면으로', async () => {
+      mockSession = { user: { id: 'u1' }, requiresPasswordChange: false };
+      routes((path) => {
+        if (path === '/places/p1') return ok(placeDetail({ id: 'p1', name: '멍멍 카페' }));
+        if (path === '/favorites/p1') return ok({ favorited: false });
+        return emptyPage;
+      });
+      await render(<PlaceDetailScreen />);
+
+      await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/favorites/p1'))).toBe(true));
+      await fireEvent.press(await screen.findByTestId('confirm-changed'));
+
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/place/[id]/report', params: { id: 'p1' } });
+    });
+  });
 });

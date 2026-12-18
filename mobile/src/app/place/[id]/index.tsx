@@ -37,7 +37,14 @@ import {
   visitSizeText,
 } from '@/places/detail';
 import { formatRating, isOpen24Hours, sizeLabel } from '@/places/format';
-import { NEARBY_HOSPITAL_RADIUS_KM, useFavorite, useNearbyHospitals, usePlaceDetail } from '@/places/usePlaceDetail';
+import { STALE_HINT, STALE_LABEL, lastCheckedLine } from '@/places/freshness';
+import {
+  NEARBY_HOSPITAL_RADIUS_KM,
+  useFavorite,
+  useNearbyHospitals,
+  usePlaceConfirmation,
+  usePlaceDetail,
+} from '@/places/usePlaceDetail';
 import { findMyReview } from '@/reviews/rules';
 import { useDeleteReview, usePlaceReviews } from '@/reviews/useReviews';
 import { useSession } from '@/auth/useSession';
@@ -134,7 +141,7 @@ const openUrl = (url: string) => {
 /**
  * 장소 상세 (TSK-APP-004, 웹 PlaceDetailPage와 같은 내용·순서):
  * 사진 → 이름·평점·공유·즐겨찾기 → 동반 수칙(방문자 기록) 또는 병원·미용 영업 정보 → 소개·운영 시간·편의시설·부가 정보
- * → 전화·카카오맵 길찾기 → 제보하기 → 근처 동물병원 → 리뷰(TSK-APP-006).
+ * → 전화·카카오맵 길찾기 → 마지막 확인일·"아직 그대로인가요?"(TSK-APP-009) → 근처 동물병원 → 리뷰(TSK-APP-006).
  */
 export default function PlaceDetailScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -178,6 +185,8 @@ function PlaceDetailContent({
 }) {
   const insets = useSafeAreaInsets();
   const favorite = useFavorite(place.id);
+  const confirmation = usePlaceConfirmation(place);
+  const { freshness } = confirmation;
   const hospitals = useNearbyHospitals(place);
   const images = galleryOf(place);
   const [imageIndex, setImageIndex] = useState(0);
@@ -239,6 +248,14 @@ function PlaceDetailContent({
           ) : null}
         </View>
         {favorite.error ? <Text style={styles.inlineError}>{favorite.error}</Text> : null}
+        {freshness.stale ? (
+          <View style={styles.staleNotice} accessibilityRole="alert" testID="stale-notice">
+            <Ionicons name="warning-outline" size={16} color={colors.amber700} />
+            <Text style={styles.staleNoticeText}>
+              <Text style={styles.bold}>{STALE_LABEL}</Text> · {STALE_HINT}
+            </Text>
+          </View>
+        ) : null}
 
         {service ? (
           <Section icon={salon ? 'cut-outline' : 'medkit-outline'} title={salon ? '영업 정보' : '진료 정보'} testID="service-info">
@@ -363,19 +380,49 @@ function PlaceDetailContent({
           </Section>
         ) : null}
 
-        <View style={styles.report}>
-          <Text style={styles.reportText}>정보가 다른가요?</Text>
-          <Pressable
-            onPress={() =>
-              favorite.loggedIn
-                ? router.push({ pathname: '/place/[id]/report', params: { id: place.id } })
-                : router.push('/login')
-            }
-            accessibilityRole="link"
-            hitSlop={8}
-          >
-            <Text style={styles.reportLink}>제보하기</Text>
-          </Pressable>
+        <View style={styles.freshness} testID="freshness">
+          <View style={styles.lastCheckedRow}>
+            <Ionicons name="calendar-outline" size={14} color={colors.mint700} />
+            <Text style={styles.lastChecked} testID="last-checked">
+              {lastCheckedLine(freshness)}
+            </Text>
+            {freshness.stale ? <Pill label={STALE_LABEL} tone="amber" /> : null}
+          </View>
+          {confirmation.result ? (
+            <Text style={styles.confirmResult} accessibilityLiveRegion="polite" testID="confirm-result">
+              {confirmation.result === 'done'
+                ? '확인해 주셔서 고마워요! 다른 분들께 큰 도움이 돼요.'
+                : '오늘 이미 확인해 주셨어요. 고마워요!'}
+            </Text>
+          ) : (
+            <View style={styles.confirmRow}>
+              <Text style={styles.confirmQuestion}>아직 그대로인가요?</Text>
+              <Pressable
+                onPress={confirmation.confirm}
+                disabled={confirmation.busy}
+                accessibilityRole="button"
+                accessibilityLabel="정보가 아직 그대로예요"
+                style={({ pressed }) => [styles.confirmButton, styles.confirmSame, (pressed || confirmation.busy) && styles.pressedDim]}
+                testID="confirm-same"
+              >
+                <Text style={styles.confirmSameText}>그대로예요</Text>
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  favorite.loggedIn
+                    ? router.push({ pathname: '/place/[id]/report', params: { id: place.id } })
+                    : router.push('/login')
+                }
+                accessibilityRole="button"
+                accessibilityLabel="정보가 달라졌어요, 제보하기"
+                style={({ pressed }) => [styles.confirmButton, styles.confirmChanged, pressed && styles.pressedDim]}
+                testID="confirm-changed"
+              >
+                <Text style={styles.confirmChangedText}>달라졌어요</Text>
+              </Pressable>
+            </View>
+          )}
+          {confirmation.error ? <Text style={styles.inlineError}>{confirmation.error}</Text> : null}
         </View>
 
         {hospitals.length > 0 ? (
@@ -534,8 +581,30 @@ const styles = StyleSheet.create({
   rowLabel: { width: 68, fontSize: 13, fontWeight: '700', color: colors.stone500 },
   rowValue: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.stone700 },
   link: { color: colors.amber600, textDecorationLine: 'underline' },
-  report: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  reportText: { fontSize: 13, color: colors.stone500 },
+  staleNotice: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    backgroundColor: colors.amber50,
+  },
+  staleNoticeText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.amber700 },
+  bold: { fontWeight: '800' },
+  freshness: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.stone100 },
+  lastCheckedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  lastChecked: { fontSize: 12, color: colors.stone500 },
+  confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  confirmQuestion: { fontSize: 14, fontWeight: '800', color: colors.stone700 },
+  confirmButton: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10 },
+  confirmSame: { backgroundColor: colors.mint50, borderColor: '#bfe9d6' },
+  confirmSameText: { fontSize: 14, fontWeight: '800', color: colors.mint700 },
+  confirmChanged: { backgroundColor: colors.stone100, borderColor: colors.stone200 },
+  confirmChangedText: { fontSize: 14, fontWeight: '800', color: colors.stone600 },
+  confirmResult: { fontSize: 14, fontWeight: '700', color: colors.mint700 },
+  pressedDim: { opacity: 0.6 },
   reportLink: { fontSize: 13, fontWeight: '800', color: colors.amber600, paddingVertical: 6 },
   hospitals: { gap: 10 },
   reviewError: { flexDirection: 'row', alignItems: 'center', gap: 10 },

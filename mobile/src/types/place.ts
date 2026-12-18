@@ -29,6 +29,20 @@ export interface PlaceSummary {
   /** 고른 크기의 공식 정보는 없지만 같이 다녀왔어요 기록이 있음 (TSK-BE-047) */
   visitorSizeConfirmed: boolean;
   dataSource: string | null;
+  /** 마지막 확인일(ISO): 공식 기준일과 방문자 확인일 중 늦은 때. 없으면 null (TSK-BE-049) */
+  lastCheckedAt?: string | null;
+  /** 마지막 확인 주체 */
+  lastCheckedBy?: 'OFFICIAL' | 'VISITOR' | null;
+  /** 오래된 정보: 마지막 확인일이 1년보다 전 */
+  stale?: boolean;
+}
+
+/** "아직 그대로예요" 응답 (POST /places/{id}/confirmations, TSK-BE-049) */
+export interface PlaceConfirmation {
+  lastCheckedAt: string | null;
+  lastCheckedBy: 'OFFICIAL' | 'VISITOR' | null;
+  stale: boolean;
+  alreadyConfirmedToday: boolean;
 }
 
 export type PetGender = 'MALE' | 'FEMALE';
