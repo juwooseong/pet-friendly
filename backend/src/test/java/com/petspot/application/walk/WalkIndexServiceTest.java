@@ -75,7 +75,7 @@ class WalkIndexServiceTest {
     }
 
     @Test
-    @DisplayName("같은 격자·같은 시각은 다시 부르지 않고, 측정값은 다음 정각 자료가 나오면 새로 받는다")
+    @DisplayName("같은 격자·같은 시각은 다시 부르지 않고, 측정값은 다음 정각 자료를 미리 받는 작업이 새로 받는다")
     void cachesPerGridAndHour() {
         given(kma.fetch(SEOUL, BASE)).willReturn(new Nowcast(7.5, 0.0, 0, 3.0, 73, BASE));
 
@@ -86,10 +86,34 @@ class WalkIndexServiceTest {
         verify(air, times(1)).fetchStations();
 
         clock.plus(Duration.ofMinutes(35));  // 12:25 → 미세먼지는 12시 자료, 날씨는 아직 11시 발표
-        service.getWalkIndex(LAT, LNG);
+        service.getWalkIndex(LAT, LNG);  // 12시 값이 아직 없으니 11시 값을 쓰고 기다리지 않는다
         verify(kma, times(1)).fetch(any(), any());
-        verify(air, times(2)).fetchNationwide();
+        verify(air, times(1)).fetchNationwide();
         verify(air, times(1)).fetchStations();
+
+        service.refreshMeasurements();
+        service.refreshMeasurements();  // 이미 받았으면 다시 부르지 않는다
+        verify(air, times(2)).fetchNationwide();
+    }
+
+    @Test
+    @DisplayName("새 측정값을 받지 못하면 직전 측정값으로 계속 계산하고, 3시간이 지나면 쓰지 않는다")
+    void usesPreviousMeasurementsWhenRefreshFails() {
+        given(kma.fetch(any(), any())).willReturn(new Nowcast(7.5, 0.0, 0, 3.0, 73, BASE));
+        service.getWalkIndex(LAT, LNG);
+
+        clock.plus(Duration.ofMinutes(35));
+        given(air.fetchNationwide()).willThrow(new PublicDataException("timeout"));
+        service.refreshMeasurements();
+        WalkIndexResponse response = service.getWalkIndex(LAT, LNG);
+
+        assertThat(response.partial()).isFalse();
+        assertThat(response.air().measuredAt()).isEqualTo("2026-12-09 11:00");
+
+        clock.plus(Duration.ofHours(3));
+        response = service.getWalkIndex(LAT, LNG);
+        assertThat(response.air()).isNull();
+        assertThat(response.partial()).isTrue();
     }
 
     @Test

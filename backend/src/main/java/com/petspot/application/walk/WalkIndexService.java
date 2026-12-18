@@ -14,6 +14,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -51,6 +52,9 @@ public class WalkIndexService {
     static final Duration WEATHER_TTL = Duration.ofHours(1);
     static final Duration AIR_TTL = Duration.ofHours(1);
     static final Duration FAILURE_TTL = Duration.ofMinutes(5);
+    /** 새 측정값을 받지 못할 때 쓸 직전 측정값을 이만큼 둔다 (화면에 측정 시각이 함께 나간다) */
+    static final Duration AIR_FALLBACK_TTL = Duration.ofHours(3);
+    static final String AIR_LAST_KEY = "air-now:last";
     /** 이보다 먼 측정소 값은 쓰지 않는다 */
     static final double MAX_STATION_KM = 30.0;
     /** 가까운 측정소가 점검 중("-")이면 다음 측정소를 본다 */
@@ -182,23 +186,61 @@ public class WalkIndexService {
         }
     }
 
-    private synchronized Map<String, Measurement> measurements() {
-        // 측정 시각(정각 단위)마다 다른 키
-        LocalDateTime hour = LocalDateTime.now(clock).minus(AIR_PUBLISH_DELAY).truncatedTo(ChronoUnit.HOURS);
-        String key = "air-now:" + hour;
+    /**
+     * 사용자 요청에서는 에어코리아를 기다리지 않는다: 이번 정각 측정값이 아직 없으면 직전 측정값(3시간 안)을 쓰고,
+     * 그것도 없을 때(서버를 처음 띄웠을 때 등)만 직접 받는다. 새 측정값은 {@link #refreshMeasurements()}가 받는다.
+     */
+    private Map<String, Measurement> measurements() {
+        String key = airKey();
         WalkCache.Hit<Map<String, Measurement>> cached = cache.get(key, MEASUREMENTS_TYPE);
         if (cached != null) {
             return cached.value();
         }
-        Map<String, Measurement> value;
+        WalkCache.Hit<Map<String, Measurement>> last = cache.get(AIR_LAST_KEY, MEASUREMENTS_TYPE);
+        if (last != null && last.value() != null) {
+            return last.value();
+        }
+        return fetchMeasurements(key);
+    }
+
+    /**
+     * 전국 측정값을 미리 받아 둔다. 에어코리아는 매시 15분쯤 정각 값을 올리고 응답이 30초까지 걸릴 수 있어,
+     * 25분부터 10분마다 이번 정각 값이 아직 없으면 다시 받는다.
+     */
+    @Scheduled(cron = "${walk.air-refresh-cron:0 25/10 * * * *}", zone = "Asia/Seoul")
+    public void refreshMeasurements() {
+        String key = airKey();
+        WalkCache.Hit<Map<String, Measurement>> cached = cache.get(key, MEASUREMENTS_TYPE);
+        if (cached == null || cached.value() == null) {
+            fetchMeasurements(key);
+        }
+    }
+
+    private synchronized Map<String, Measurement> fetchMeasurements(String key) {
+        WalkCache.Hit<Map<String, Measurement>> cached = cache.get(key, MEASUREMENTS_TYPE);
+        if (cached != null && cached.value() != null) {
+            return cached.value();
+        }
         try {
-            value = airClient.fetchNationwide();
+            Map<String, Measurement> value = airClient.fetchNationwide();
+            cache.put(key, value, AIR_TTL);
+            cache.put(AIR_LAST_KEY, value, AIR_FALLBACK_TTL);
+            return value;
         } catch (Exception e) {
             log.warn("[WALK INDEX] 에어코리아 측정값을 받지 못함: {}", e.getMessage());
-            value = null;
+            WalkCache.Hit<Map<String, Measurement>> last = cache.get(AIR_LAST_KEY, MEASUREMENTS_TYPE);
+            if (last != null && last.value() != null) {
+                return last.value();
+            }
+            // 직전 값도 없으면 5분 동안은 사용자 요청마다 다시 부르지 않는다
+            cache.put(key, null, FAILURE_TTL);
+            return null;
         }
-        cache.put(key, value, value == null ? FAILURE_TTL : AIR_TTL);
-        return value;
+    }
+
+    /** 측정 시각(정각 단위)마다 다른 키 */
+    private String airKey() {
+        return "air-now:" + LocalDateTime.now(clock).minus(AIR_PUBLISH_DELAY).truncatedTo(ChronoUnit.HOURS);
     }
 
     // ===== 도움 =====
