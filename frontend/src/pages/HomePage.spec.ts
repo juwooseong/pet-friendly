@@ -52,6 +52,7 @@ describe('HomePage (TSK-FE-028)', () => {
     await flushPromises();
     expect(wrapper.findComponent({ name: 'RecommendSection' }).exists()).toBe(true);
     expect(wrapper.findComponent({ name: 'PopularAreas' }).exists()).toBe(true);
+    expect(wrapper.find('[data-testid="home-heading"]').text()).toContain('애견동반 카페·숙소·공원 찾기');
     expect(wrapper.text()).not.toContain('추천 동반 장소');
   });
 });

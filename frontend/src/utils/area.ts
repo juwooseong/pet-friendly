@@ -107,6 +107,20 @@ export function sigunguShort(sidoLabel: string, sigungu: { name: string; label: 
   return sigungu.label.startsWith(`${sidoLabel} `) ? sigungu.name : sigungu.label;
 }
 
+/**
+ * 장소 상세 탭 제목 (TSK-FE-052, 서버 SeoService.placeTitle과 같은 규칙): "콩이카페 - 서울 강남구 애견동반 카페 | PetSpot 펫스팟".
+ * 지역을 아직 못 받았거나 동반 불가로 확인된 곳([])이면 업종 이름으로.
+ */
+export function placeDocTitle(
+  place: { name: string; categoryName: string; allowedSizes?: readonly string[] | null },
+  area: PlaceArea | null
+): string {
+  if (!area) return `${place.name} - ${place.categoryName} | PetSpot 펫스팟`;
+  const noPets = Array.isArray(place.allowedSizes) && place.allowedSizes.length === 0;
+  const kind = area.type.companion && !noPets ? typePhrase(area.type) : area.type.label;
+  return `${place.name} - ${area.sigungu?.label ?? area.sido.label} ${kind} | PetSpot 펫스팟`;
+}
+
 export interface Crumb {
   label: string;
   to: string | null;

@@ -100,8 +100,10 @@ class SeoServiceTest {
         String head = seoService.placeHead(id.toString());
 
         assertThat(head)
-                .contains("<title>콩이네 &quot;카페&quot; - 부산광역시 해운대구 반려동물 동반 카페 | PetSpot 펫스팟</title>")
-                .contains("<meta name=\"description\" content=\"소형견·중형견 동반 가능(15kg 이하), 실내 동반 가능. 부산광역시 해운대구 우동 1. 바다가 보이는 카페 입니다 &lt;3\" />")
+                .contains("<title>콩이네 &quot;카페&quot; - 부산 해운대구 애견동반 카페 | PetSpot 펫스팟</title>")
+                .contains("<meta name=\"description\" content=\"부산 해운대구 애견동반 카페. 소형견·중형견 동반 가능(15kg 이하), 실내 동반 가능. 부산광역시 해운대구 우동 1. 바다가 보이는 카페 입니다 &lt;3\" />")
+                // 사진이 없으면 사이트 그림
+                .contains("<meta property=\"og:image\" content=\"https://petspot.example/images/og-image.png\" />", "og:image:width")
                 .contains("<link rel=\"canonical\" href=\"https://petspot.example/place/" + id + "\" />")
                 .contains("<meta property=\"og:url\" content=\"https://petspot.example/place/" + id + "\" />")
                 .doesNotContain("noindex");
@@ -115,10 +117,16 @@ class SeoServiceTest {
         Place unknown = Place.builder().name("공원").category("PARK").categoryName("공원")
                 .address("서울특별시 종로구 1").description("가".repeat(300)).build();
 
-        assertThat(SeoService.placeTitle(hospital)).isEqualTo("해피 동물병원 - 서울특별시 마포구 동물병원 | PetSpot 펫스팟");
-        assertThat(SeoService.placeDescription(hospital)).isEqualTo("서울특별시 마포구 1.");
+        Place noPets = Place.builder().name("금지 카페").category("CAFE").categoryName("카페")
+                .address("서울특별시 마포구 2").allowedSizes(List.of()).imageUrl("https://img.example/a.jpg").build();
+        Place oddAddress = Place.builder().name("어딘가").category("PARK").categoryName("공원").address("Unknown 주소 1").build();
+
+        assertThat(SeoService.placeTitle(hospital)).isEqualTo("해피 동물병원 - 서울 마포구 동물병원 | PetSpot 펫스팟");
+        assertThat(SeoService.placeTitle(noPets)).isEqualTo("금지 카페 - 서울 마포구 카페 | PetSpot 펫스팟");
+        assertThat(SeoService.placeTitle(oddAddress)).isEqualTo("어딘가 - Unknown 주소 애견동반 공원 | PetSpot 펫스팟");
+        assertThat(SeoService.placeDescription(hospital)).isEqualTo("서울 마포구 동물병원. 서울특별시 마포구 1.");
         assertThat(SeoService.placeDescription(unknown))
-                .startsWith("반려동물 동반 조건 확인 중. 서울특별시 종로구 1. 가")
+                .startsWith("서울 종로구 애견동반 공원. 반려동물 동반 조건 확인 중. 서울특별시 종로구 1. 가")
                 .endsWith("…")
                 .hasSize(SeoService.DESCRIPTION_MAX);
     }
@@ -130,6 +138,15 @@ class SeoServiceTest {
         Place hidden = Place.builder().id(hiddenId).name("문 닫은 곳").category("CAFE").categoryName("카페").address("서울 중구").build();
         hidden.hideFromPublicData(ZonedDateTime.now());
         given(placeRepository.findById(hiddenId)).willReturn(Optional.of(hidden));
+        UUID photoId = UUID.randomUUID();
+        given(placeRepository.findById(photoId)).willReturn(Optional.of(Place.builder().id(photoId).name("사진 카페").category("CAFE")
+                .categoryName("카페").address("서울 중구 1").imageUrl("http://tong.visitkorea.or.kr/a.jpg").build()));
+
+        // 장소 사진이 있으면 공유 미리보기 그림으로 (TSK-FE-052)
+        assertThat(seoService.placeHead(photoId.toString()))
+                .contains("<meta property=\"og:image\" content=\"http://tong.visitkorea.or.kr/a.jpg\" />",
+                        "<meta property=\"og:image:alt\" content=\"사진 카페\" />")
+                .doesNotContain("og:image:width");
 
         assertThat(seoService.placeHead(hiddenId.toString())).contains("<title>문 닫은 곳", "noindex");
         for (String missing : List.of(UUID.randomUUID().toString(), "not-a-uuid")) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AreaList, AreaSummary, PlaceArea } from '@/types/area';
 import {
-  areaCrumbs, areaFaq, areaHeading, areaPath, isAreaTypeSlug, placeCrumbs, popularAreas, setRobots, sizeText,
+  areaCrumbs, areaFaq, placeDocTitle, areaHeading, areaPath, isAreaTypeSlug, placeCrumbs, popularAreas, setRobots, sizeText,
   sigunguShort, subjectParticle, summaryChips,
 } from './area';
 
@@ -67,6 +67,19 @@ describe('area utils', () => {
     expect(areaCrumbs(area).map((c) => c.label)).toEqual(['홈', '지역', '서울', '강남구', '카페']);
     expect(sigunguShort('전남광주', { name: '서구', label: '광주 서구' })).toBe('광주 서구');
     expect(sigunguShort('전남광주', { name: '순천시', label: '전남광주 순천시' })).toBe('순천시');
+  });
+
+  it('상세 탭 제목: 지역·애견동반 유형, 동반 불가·지역 없음은 업종 이름', () => {
+    const area: PlaceArea = {
+      sido: { slug: 'seoul', name: '서울특별시', label: '서울' },
+      sigungu: { slug: 'gangnam-gu', name: '강남구', label: '서울 강남구' },
+      type: cafe, count: 24, indexable: true,
+    };
+    const place = { name: '콩이카페', categoryName: '음식점·카페', allowedSizes: ['SMALL'] };
+    expect(placeDocTitle(place, area)).toBe('콩이카페 - 서울 강남구 애견동반 카페 | PetSpot 펫스팟');
+    expect(placeDocTitle({ ...place, allowedSizes: [] }, area)).toBe('콩이카페 - 서울 강남구 카페 | PetSpot 펫스팟');
+    expect(placeDocTitle(place, { ...area, sigungu: null, type: hospital })).toBe('콩이카페 - 서울 동물병원 | PetSpot 펫스팟');
+    expect(placeDocTitle(place, null)).toBe('콩이카페 - 음식점·카페 | PetSpot 펫스팟');
   });
 
   it('인기 지역: 카페·숙소·공원 중 많은 순, 시군구마다 하나, 쇼핑은 뺀다', () => {

@@ -2,6 +2,8 @@ package com.petspot.application.seo;
 
 import com.petspot.api.area.dto.AreaListResponse;
 import com.petspot.application.area.AreaService;
+import com.petspot.domain.area.AreaAddress;
+import com.petspot.domain.area.AreaType;
 import com.petspot.domain.place.dto.PlaceSitemapEntry;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
@@ -50,8 +52,12 @@ public class SeoService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     /** index.html 기본 제목·설명과 같다. 장소를 찾지 못하면 이것을 쓴다 */
-    static final String DEFAULT_TITLE = "PetSpot 펫스팟 - 헛걸음 없는 반려동물 여행";
-    static final String DEFAULT_DESCRIPTION = "우리 아이 크기로 함께 갈 수 있는 반려동물 동반 장소를 찾아보세요. 한국관광공사 공공데이터 기반 전국 동반 장소와 동반 조건.";
+    static final String DEFAULT_TITLE = "PetSpot 펫스팟 - 애견동반 카페·숙소·공원 찾기";
+    static final String DEFAULT_DESCRIPTION = "강아지와 함께 갈 수 있는 애견동반 카페·숙소·공원을 지역별로 찾아보세요. 소형견·대형견 동반 조건과 실내 동반, 마지막 확인일까지 한눈에.";
+
+    /** 공유 미리보기 기본 그림 (index.html 기본값과 같다) */
+    static final String DEFAULT_IMAGE_PATH = "/images/og-image.png";
+    static final String DEFAULT_IMAGE_ALT = "웰시코기 콩이와 치즈 고양이 나비가 배낭을 메고 함께 여행하는 그림";
 
     /** 검색 결과에 잘리지 않을 만큼 (네이버·구글 모두 대략 이 길이까지 보여 준다) */
     static final int DESCRIPTION_MAX = 155;
@@ -155,19 +161,44 @@ public class SeoService {
         }
         Place place = found.get();
         boolean hidden = place.getHiddenAt() != null || place.getAdminHiddenAt() != null;
-        return head(placeTitle(place), placeDescription(place), baseUrl + "/place/" + place.getId(), hidden);
+        String image = place.getImageUrl() != null && place.getImageUrl().startsWith("http") ? place.getImageUrl() : null;
+        return head(placeTitle(place), placeDescription(place), baseUrl + "/place/" + place.getId(),
+                hidden ? "noindex" : null, image, place.getName());
     }
 
+    /**
+     * 장소 제목 (TSK-FE-052): "콩이카페 - 서울 강남구 애견동반 카페 | PetSpot 펫스팟", 병원·미용은 "… 서울 마포구 동물병원 | …".
+     * 지역 모음과 같은 지역 이름·유형 이름을 쓴다. 동반 불가로 확인된 곳([])이나 주소를 읽을 수 없으면 업종 이름으로.
+     */
     static String placeTitle(Place place) {
+        return place.getName() + " - " + placeKind(place) + " | PetSpot 펫스팟";
+    }
+
+    /** "서울 강남구 애견동반 카페" */
+    static String placeKind(Place place) {
+        Optional<AreaAddress> area = AreaAddress.parse(place.getAddress());
+        Optional<AreaType> type = AreaType.fromCategory(place.getCategory());
+        boolean noPets = place.getAllowedSizes() != null && place.getAllowedSizes().isEmpty();
+        if (area.isPresent() && type.isPresent()) {
+            String region = AreaAddress.label(area.get().sido(), area.get().sigungu());
+            String kind = type.get().companion() && !noPets ? "애견동반 " + type.get().label() : type.get().label();
+            return region + " " + kind;
+        }
+        return legacyKind(place);
+    }
+
+    private static String legacyKind(Place place) {
         String region = region(place.getAddress());
-        String kind = PlaceRepositoryImpl.SERVICE_CATEGORIES.contains(place.getCategory())
+        boolean noPets = place.getAllowedSizes() != null && place.getAllowedSizes().isEmpty();
+        String kind = PlaceRepositoryImpl.SERVICE_CATEGORIES.contains(place.getCategory()) || noPets
                 ? place.getCategoryName()
-                : "반려동물 동반 " + place.getCategoryName();
-        return place.getName() + " - " + (region.isEmpty() ? "" : region + " ") + kind + " | PetSpot 펫스팟";
+                : "애견동반 " + place.getCategoryName();
+        return (region.isEmpty() ? "" : region + " ") + kind;
     }
 
     static String placeDescription(Place place) {
         List<String> parts = new ArrayList<>();
+        parts.add(placeKind(place));
         if (!PlaceRepositoryImpl.SERVICE_CATEGORIES.contains(place.getCategory())) {
             parts.add(petCondition(place));
         }
@@ -210,8 +241,15 @@ public class SeoService {
         return head(title, description, canonicalUrl, noindex ? "noindex" : null);
     }
 
-    /** @param robots null이면 robots 메타를 넣지 않는다 */
     String head(String title, String description, String canonicalUrl, String robots) {
+        return head(title, description, canonicalUrl, robots, null, null);
+    }
+
+    /**
+     * @param robots   null이면 robots 메타를 넣지 않는다
+     * @param imageUrl 공유 미리보기 그림(절대 주소). null이면 사이트 기본 그림
+     */
+    String head(String title, String description, String canonicalUrl, String robots, String imageUrl, String imageAlt) {
         StringBuilder sb = new StringBuilder()
                 .append("<title>").append(escapeXml(title)).append("</title>\n")
                 .append("    <meta name=\"description\" content=\"").append(escapeXml(description)).append("\" />\n")
@@ -224,6 +262,18 @@ public class SeoService {
         }
         if (robots != null) {
             sb.append("    <meta name=\"robots\" content=\"").append(robots).append("\" />\n");
+        }
+        // 공유 미리보기 그림 (TSK-FE-052): 장소 사진이 있으면 그것, 없으면 사이트 그림 (크기를 아는 것은 사이트 그림뿐)
+        if (imageUrl != null) {
+            sb.append("    <meta property=\"og:image\" content=\"").append(escapeXml(imageUrl)).append("\" />\n");
+            if (imageAlt != null) {
+                sb.append("    <meta property=\"og:image:alt\" content=\"").append(escapeXml(imageAlt)).append("\" />\n");
+            }
+        } else {
+            sb.append("    <meta property=\"og:image\" content=\"").append(escapeXml(baseUrl + DEFAULT_IMAGE_PATH)).append("\" />\n")
+                    .append("    <meta property=\"og:image:width\" content=\"1200\" />\n")
+                    .append("    <meta property=\"og:image:height\" content=\"630\" />\n")
+                    .append("    <meta property=\"og:image:alt\" content=\"").append(escapeXml(DEFAULT_IMAGE_ALT)).append("\" />\n");
         }
         return sb.toString();
     }

@@ -54,11 +54,13 @@ const dismissStory = () => {
         <span class="inline-block bg-mint-50 text-mint-700 border border-mint-200 text-xs font-semibold px-3 py-1 rounded-full">
           🐾 콩이와 나비가 먼저 다녀왔어요
         </span>
-        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight text-stone-800">
+        <!-- 검색어 (TSK-FE-052): 사람들이 찾는 "애견동반 카페·숙소·공원"을 제목에 함께 둔다 -->
+        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight text-stone-800" data-testid="home-heading">
+          <span class="block text-base sm:text-lg font-bold text-mint-700 mb-1">애견동반 카페·숙소·공원 찾기</span>
           헛걸음 없는<br />반려동물 여행
         </h1>
         <p class="text-stone-600 text-sm">
-          우리 아이 크기로 함께 갈 수 있는 곳만 골라 보세요. 한국관광공사 공공데이터로 전국 동반 장소와 동반 조건을 알려 드려요.
+          강아지와 함께 갈 수 있는 곳만 우리 아이 크기로 골라 보세요. 한국관광공사 등 공공데이터로 전국 애견동반 장소와 동반 조건을 알려 드려요.
         </p>
         <div class="pt-2">
           <router-link
