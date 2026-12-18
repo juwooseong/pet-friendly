@@ -16,10 +16,6 @@ v2.0.0 모바일 앱에 필요한 계정 (필요한 Task에서 다시 안내):
 - **Expo 계정** (무료) — `TSK-APP-001`에서 휴대폰 Expo Go 로그인, `TSK-INF-008` EAS Build에 필요
 - **Google Play 개발자 계정** ($25, 한 번) — Play 스토어 내부 테스트 등록 때(미룸 — `TSK-INF-008`에서 APK 직접 설치로 대신). 계정을 만들면 `npm run build:aab` → `npm run submit:internal`
 
-도메인 이전(2026-12-17 `petspot.kr`) 뒷정리:
-- **카카오 개발자 콘솔** — JavaScript SDK 도메인에서 `https://petspot.duckdns.org` 삭제
-- **duckdns.org** — `petspot` 서브도메인 삭제
-
 (v1.2.0 API 활용신청 5개는 2026-12-09 승인)
 
 (`TSK-SEC-002` TourAPI 키 재발급은 2026-12-08 완료 — [SPRINT_3](sprints/SPRINT_3.md))

@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **2026-12-18**: **옛 도메인 뒷정리** — 카카오 개발자 콘솔 JavaScript SDK 도메인에서 `https://petspot.duckdns.org` 삭제, duckdns.org `petspot` 서브도메인 삭제. 도메인 이전 끝.
 - **2026-12-18**: **다음 웹마스터도구 소유 확인** — robots.txt 맨 위에 `#DaumWebMasterTool:...` 줄(`SeoService.DAUM_WEBMASTER_TOOL`, 지우면 확인이 풀림, 도메인을 바꾸면 새로 발급). 같은 날 API만 재배포하고 웹마스터도구 인증 완료 — 네이버·구글·다음 모두 등록됨).
 
 ## [v2.0.0] — 2026-12-18
