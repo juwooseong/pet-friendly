@@ -4,6 +4,7 @@ import type { ApiResponse, PageResponse } from '@/types/api';
 import type { PlaceCategory, PlaceSearchItem, PlaceSearchParams } from '@/types/place';
 import type { Pet, SizeCategory } from '@/types/user';
 import { isServiceCategory } from '@/utils/hospital';
+import { trackEvent } from '@/utils/analytics';
 
 export const SEARCH_PAGE_SIZE = 12;
 export const DEFAULT_RADIUS_KM = 3;
@@ -64,6 +65,10 @@ export const usePlaceStore = defineStore('place', {
           this.totalPages = pageData.totalPages;
           this.totalElements = pageData.totalElements;
           this.hasNext = pageData.hasNext;
+          // 검색어는 보내지 않는다 (ADR-021). 다음 쪽 넘김은 세지 않는다
+          if (page === 0) {
+            trackEvent('search', { category: this.category || 'ALL', keyword: Boolean(this.keyword) });
+          }
           this.searched = true;
         }
       } catch (err) {

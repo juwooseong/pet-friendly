@@ -13,6 +13,7 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import CharacterIllust from '@/components/common/CharacterIllust.vue';
+import { trackEvent } from '@/utils/analytics';
 
 /**
  * 장소 정보 수정 제보 (TSK-FE-043, ADR-018). 지금 값을 미리 채워 두고 고친 칸만 보낸다.
@@ -111,6 +112,7 @@ const submit = async () => {
   try {
     await apiClient.post(`/places/${placeId}/reports`, request);
     submitted.value = true;
+    trackEvent('report-submit', { placeId });
   } catch (err) {
     submitErrorMessage.value = extractErrorMessage(err, '제보를 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
   } finally {
