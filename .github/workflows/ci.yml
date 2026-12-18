@@ -27,6 +27,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start PostgreSQL + PostGIS
         run: bash .github/scripts/start-db.sh
+      # 산책 캐시 Redis 테스트(RedisWalkCacheTest)용
+      - name: Start Redis
+        run: docker run -d --name petspot-ci-redis -p 6379:6379 redis:7-alpine
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

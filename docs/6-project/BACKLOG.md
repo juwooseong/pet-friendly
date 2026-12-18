@@ -43,7 +43,7 @@ v2.0.0 모바일 앱에 필요한 계정 (필요한 Task에서 다시 안내):
 ### 고도화 (v2.2.0 이후 후보, 옛 Sprint 4 — v2.0.0은 모바일 앱, v2.1.0은 최신성·맞춤 추천·AI 찾기)
 | Task | 내용 |
 |---|---|
-| `TSK-INF-003` | Redis 캐싱 (검색·외부 API) |
+| `TSK-INF-003` | Redis 캐싱 (검색·외부 API). 산책 예보·지수 캐시는 Redis로 옮김(2026-12-18). 남은 것: 검색·홈 추천 캐시, IP 단위 요청 제한 |
 | `TSK-INF-004` | Elasticsearch 검색 |
 | `TSK-INF-006` | 클라우드 배포(CD). CI는 완료. OCI 서버에 첫 배포 완료(2026-12-15, 지금 주소 https://petspot.kr). 예약 IP·DB 매일 백업(서버 + Object Storage)은 완료. 남은 것: 자동 배포 ([OCI_SERVER](../5-operations/OCI_SERVER.md)) |
 | `TSK-INF-007` | 모니터링 (Prometheus·Grafana) |
