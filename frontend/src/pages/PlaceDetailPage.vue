@@ -6,13 +6,14 @@ import { useRoute, useRouter } from 'vue-router';
 import apiClient, { extractErrorMessage } from '@/api/apiClient';
 import { useAuthStore } from '@/stores/authStore';
 import type { ApiResponse, PageResponse } from '@/types/api';
-import type { PlaceGalleryImage, PlaceSearchItem } from '@/types/place';
+import type { PlaceConfirmation, PlaceGalleryImage, PlaceSearchItem } from '@/types/place';
 import { useFavoriteStore } from '@/stores/favoriteStore';
 import type { Review, ReviewImageUpload, VisitIndoor } from '@/types/review';
 import { usePetStore } from '@/stores/petStore';
 import { reviewVisitChips, visitDetailParts, visitSizeText } from '@/utils/visit';
 import { sharePlace } from '@/utils/kakaoShare';
 import { trackEvent } from '@/utils/analytics';
+import { STALE_HINT, STALE_LABEL, lastCheckedLine } from '@/utils/freshness';
 import { reviewImageProblem, shrinkReviewImage } from '@/utils/reviewImage';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import ErrorMessage from '@/components/common/ErrorMessage.vue';
@@ -225,6 +226,41 @@ const shareThisPlace = async () => {
     sharing.value = false;
   }
 };
+
+/**
+ * 정보 최신성 (TSK-FE-047): 마지막 확인일과 "아직 그대로인가요?".
+ * 그대로예요 → POST /places/{id}/confirmations(로그인, 장소당 하루 1번), 달라졌어요 → 제보 화면.
+ */
+const lastCheckedText = computed(() => (place.value ? lastCheckedLine(place.value) : ''));
+const confirmLoading = ref(false);
+/** 'done' 확인 반영 / 'already' 오늘 이미 확인함 */
+const confirmResult = ref<'done' | 'already' | null>(null);
+const confirmErrorMessage = ref('');
+
+const confirmStillSame = async () => {
+  if (!authStore.isAuthenticated) {
+    router.push({ name: 'Login', query: { redirect: route.fullPath } });
+    return;
+  }
+  if (confirmLoading.value || !place.value) return;
+  confirmLoading.value = true;
+  confirmErrorMessage.value = '';
+  try {
+    const response = await apiClient.post<ApiResponse<PlaceConfirmation>>(`/places/${placeId}/confirmations`);
+    const result = response.data?.data;
+    if (result && place.value) {
+      place.value = { ...place.value, lastCheckedAt: result.lastCheckedAt, lastCheckedBy: result.lastCheckedBy, stale: result.stale };
+      confirmResult.value = result.alreadyConfirmedToday ? 'already' : 'done';
+      if (!result.alreadyConfirmedToday) trackEvent('place-confirm', { placeId });
+    }
+  } catch (err) {
+    confirmErrorMessage.value = extractErrorMessage(err, '확인을 보내지 못했어요. 잠시 후 다시 눌러 주세요.');
+  } finally {
+    confirmLoading.value = false;
+  }
+};
+
+const goToReport = () => router.push({ name: 'PlaceReport', params: { id: placeId } });
 
 const sizeLabel = (size: string): string => {
   if (size === 'SMALL') return '소형견';
@@ -605,6 +641,16 @@ onMounted(async () => {
       <p v-if="shareNotice" class="text-sm font-semibold text-stone-600 p-3 rounded-2xl bg-stone-50 border border-stone-100" role="status" data-testid="share-notice">
         {{ shareNotice }}
       </p>
+      <!-- 오래된 정보 (TSK-FE-047): 동반 조건을 보기 전에 알린다 -->
+      <p
+        v-if="place.stale"
+        class="flex items-start gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-800"
+        role="note"
+        data-testid="stale-notice"
+      >
+        <i class="ri-error-warning-line mt-0.5" aria-hidden="true"></i>
+        <span><b>{{ STALE_LABEL }}</b> · {{ STALE_HINT }}</span>
+      </p>
 
       <!-- 동물병원·미용: 동반 조건 대신 진료(영업) 시간·쉬는 날·전화 (TSK-FE-039, TSK-DATA-019) -->
       <div v-if="isServicePlace" class="pt-4 border-t border-stone-100 space-y-2" data-testid="hospital-info">
@@ -773,13 +819,43 @@ onMounted(async () => {
         </a>
       </div>
 
-      <!-- 정보 수정 제보 (TSK-FE-043). 로그인하지 않았으면 라우터가 로그인 화면으로 보낸 뒤 돌아온다 -->
-      <p class="pt-2 text-xs text-stone-500 flex items-center gap-1.5" data-testid="report-link">
-        <span>정보가 다른가요?</span>
-        <router-link :to="{ name: 'PlaceReport', params: { id: placeId } }" class="font-bold text-amber-600 hover:underline">
-          제보하기
-        </router-link>
-      </p>
+      <!-- 정보 최신성 (TSK-FE-047) + 정보 수정 제보 (TSK-FE-043). 로그인하지 않았으면 로그인 화면으로 보낸 뒤 돌아온다 -->
+      <div class="pt-4 border-t border-stone-100 space-y-2" data-testid="freshness">
+        <p class="text-xs text-stone-500 flex items-center gap-1.5" data-testid="last-checked">
+          <i class="ri-calendar-check-line text-mint-600" aria-hidden="true"></i>
+          <span>{{ lastCheckedText }}</span>
+          <span
+            v-if="place.stale"
+            class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200"
+          >
+            {{ STALE_LABEL }}
+          </span>
+        </p>
+        <p v-if="confirmResult" class="text-sm font-semibold text-mint-700" role="status" data-testid="confirm-result">
+          {{ confirmResult === 'done' ? '확인해 주셔서 고마워요! 다른 분들께 큰 도움이 돼요.' : '오늘 이미 확인해 주셨어요. 고마워요!' }}
+        </p>
+        <div v-else class="flex flex-wrap items-center gap-2" data-testid="report-link">
+          <span class="text-sm font-bold text-stone-700">아직 그대로인가요?</span>
+          <button
+            type="button"
+            data-testid="confirm-same"
+            :disabled="confirmLoading"
+            @click="confirmStillSame"
+            class="px-3 py-2 sm:py-1.5 rounded-xl text-sm font-bold border transition bg-mint-50 border-mint-200 text-mint-700 hover:bg-mint-100 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            그대로예요
+          </button>
+          <button
+            type="button"
+            data-testid="confirm-changed"
+            @click="goToReport"
+            class="px-3 py-2 sm:py-1.5 rounded-xl text-sm font-bold border transition bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100"
+          >
+            달라졌어요
+          </button>
+        </div>
+        <ErrorMessage v-if="confirmErrorMessage" :message="confirmErrorMessage" />
+      </div>
     </div>
 
     <!-- 근처 동물병원 가까운 3곳 (TSK-FE-039) -->

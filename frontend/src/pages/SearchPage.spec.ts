@@ -440,4 +440,18 @@ describe('SearchPage', () => {
       expect(wrapper.find('[data-testid="open-24h-badge"]').exists()).toBe(true);
     });
   });
+
+  it('오래된 정보(stale)인 장소에만 "오래된 정보" 배지를 붙인다 (TSK-FE-047)', async () => {
+    const base = mockSearchResponse().data.data.content[0];
+    (apiClient.get as any).mockResolvedValue(
+      mockSearchResponse({ content: [{ ...base, id: 'old', stale: true }, { ...base, id: 'fresh', stale: false }], totalElements: 2 })
+    );
+
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const badges = wrapper.findAll('[data-testid="stale-badge"]');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].text()).toBe('오래된 정보');
+  });
 });

@@ -16,7 +16,8 @@ export type AnalyticsEvent =
   | 'report-submit'
   | 'favorite-add'
   | 'share'
-  | 'directions';
+  | 'directions'
+  | 'place-confirm';
 
 type EventData = Record<string, string | number | boolean>;
 
