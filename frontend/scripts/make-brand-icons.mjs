@@ -54,6 +54,8 @@ const og = `${base}<div style="width:1200px;height:630px;display:flex;align-item
 
 const jobs = [
   ['favicon-32.png', `${base}<div style="width:32px;height:32px">${faviconSvg}</div>`, 32, 32, true],
+  // 검색 결과 아이콘용 (구글은 48px의 배수 정사각형을 쓴다). nginx가 /favicon.ico로도 내보낸다
+  ['favicon-192.png', `${base}<div style="width:192px;height:192px">${faviconSvg}</div>`, 192, 192, true],
   ['apple-touch-icon.png', appIcon(180, 0.72), 180, 180, false],
   ['icon-192.png', appIcon(192, 0.72), 192, 192, false],
   ['icon-512.png', appIcon(512, 0.72), 512, 512, false],

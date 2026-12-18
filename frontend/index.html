@@ -22,6 +22,7 @@
     <!-- 브랜드 아이콘 (TSK-FE-031). 다시 만들기: node scripts/make-brand-icons.mjs -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2fb585" />
@@ -35,6 +36,32 @@
     <meta property="og:image:alt" content="웰시코기 콩이와 치즈 고양이 나비가 배낭을 메고 함께 여행하는 그림" />
     <meta property="og:locale" content="ko_KR" />
     <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- 검색엔진에 사이트 이름·로고 알리기 (구글 사이트 이름: 같은 이름의 다른 "펫스팟"과 구분). 장소 상세에도 그대로 -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "%VITE_SITE_URL%/#website",
+            "url": "%VITE_SITE_URL%/",
+            "name": "PetSpot 펫스팟",
+            "alternateName": ["펫스팟", "PetSpot"],
+            "description": "내 반려동물 크기로 함께 갈 수 있는 반려동물 동반 장소를 찾아 주는 서비스",
+            "inLanguage": "ko-KR",
+            "publisher": { "@id": "%VITE_SITE_URL%/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "%VITE_SITE_URL%/#organization",
+            "name": "PetSpot 펫스팟",
+            "url": "%VITE_SITE_URL%/",
+            "logo": "%VITE_SITE_URL%/icon-512.png"
+          }
+        ]
+      }
+    </script>
 
     <!-- 검색 포털 사이트 소유 확인 (지우면 확인이 풀린다) -->
     <meta name="naver-site-verification" content="521699689dda9373fb18ae998eb83ad8710300d5" />
