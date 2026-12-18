@@ -23,11 +23,11 @@ class SeoServiceTest {
     private final SeoService seoService = new SeoService(placeRepository, "https://petspot.example/");
 
     @Test
-    @DisplayName("robots.txt는 계정 화면만 막고 사이트맵 주소를 알린다 (끝의 / 는 한 번만)")
+    @DisplayName("robots.txt는 다음 소유 확인 줄로 시작하고, 계정 화면만 막고 사이트맵 주소를 알린다 (끝의 / 는 한 번만)")
     void robotsTxt() {
         String robots = seoService.robotsTxt();
 
-        assertThat(robots).startsWith("User-agent: *\n")
+        assertThat(robots).startsWith(SeoService.DAUM_WEBMASTER_TOOL + "\n\nUser-agent: *\n")
                 .contains("Disallow: /mypage\n", "Disallow: /login\n", "Disallow: /embed/\n")
                 .doesNotContain("Disallow: /api", "Disallow: /place")
                 .endsWith("Sitemap: https://petspot.example/sitemap.xml\n");
