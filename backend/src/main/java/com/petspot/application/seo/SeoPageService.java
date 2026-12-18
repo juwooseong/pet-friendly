@@ -13,12 +13,16 @@ import com.petspot.domain.place.repository.PlaceRepository;
 import com.petspot.domain.place.repository.PlaceRepositoryImpl;
 import com.petspot.global.error.exception.AreaNotFoundException;
 import com.petspot.global.error.exception.PlaceNotFoundException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.petspot.domain.place.entity.Place;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +50,11 @@ public class SeoPageService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Map<String, String> SIZE_SHORT = Map.of("SMALL", "소형", "MEDIUM", "중형", "LARGE", "대형");
     private static final List<String> SIZE_ORDER = List.of("SMALL", "MEDIUM", "LARGE");
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** 장소 유형 → schema.org 형식 (CAFE는 음식점도 들어 있어 FoodEstablishment) */
+    private static final Map<String, String> SCHEMA_TYPES = Map.of(
+            "CAFE", "FoodEstablishment", "HOTEL", "LodgingBusiness", "PARK", "Park", "CULTURE", "TouristAttraction",
+            "SHOPPING", "Store", "HOSPITAL", "VeterinaryCare", "SALON", "LocalBusiness");
 
     private final SeoService seoService;
     private final AreaService areaService;
@@ -101,20 +110,22 @@ public class SeoPageService {
         AreaPath area = parsed.get();
         String canonical = seoService.baseUrl() + area.url();
         if (area.collection()) {
-            Optional<AreaPageResponse> page = findPage(area, 1);
+            Optional<AreaPageResponse> page = findPage(area, BODY_PLACES);
             if (page.isEmpty()) {
                 return notFoundHead();
             }
             AreaPageResponse p = page.get();
             return seoService.head(heading(p) + " | " + SITE, collectionDescription(p), canonical,
-                    p.indexable() ? null : NOINDEX_FOLLOW);
+                    p.indexable() ? null : NOINDEX_FOLLOW)
+                    + jsonLd(List.of(breadcrumbJson(collectionCrumbs(p), heading(p)), itemListJson(p, canonical)));
         }
         Optional<Hub> hub = findHub(area);
         if (hub.isEmpty()) {
             return notFoundHead();
         }
         Hub h = hub.get();
-        return seoService.head(h.heading() + " | " + SITE, hubDescription(h), canonical, null);
+        return seoService.head(h.heading() + " | " + SITE, hubDescription(h), canonical, null)
+                + jsonLd(List.of(breadcrumbJson(hubCrumbs(h), h.heading())));
     }
 
     private String notFoundHead() {
@@ -145,6 +156,12 @@ public class SeoPageService {
 
     private String collectionBody(AreaPageResponse page) {
         Html html = new Html();
+        html.crumbs(collectionCrumbs(page));
+        html.tag("h1", heading(page));
+        return collectionRest(html, page);
+    }
+
+    private static List<String[]> collectionCrumbs(AreaPageResponse page) {
         List<String[]> crumbs = new ArrayList<>();
         crumbs.add(new String[]{"홈", "/"});
         crumbs.add(new String[]{"지역", "/area"});
@@ -153,9 +170,10 @@ public class SeoPageService {
             crumbs.add(new String[]{sigunguShort(page.sido().label(), page.sigungu()), "/area/" + page.sido().slug() + "/" + page.sigungu().slug()});
         }
         crumbs.add(new String[]{page.type().label(), null});
-        html.crumbs(crumbs);
-        html.tag("h1", heading(page));
+        return crumbs;
+    }
 
+    private String collectionRest(Html html, AreaPageResponse page) {
         List<String> chips = summaryTexts(page);
         if (!chips.isEmpty()) {
             html.open("ul");
@@ -255,6 +273,12 @@ public class SeoPageService {
 
     private String hubBody(Hub hub) {
         Html html = new Html();
+        html.crumbs(hubCrumbs(hub));
+        html.tag("h1", hub.heading());
+        return hubRest(html, hub);
+    }
+
+    private static List<String[]> hubCrumbs(Hub hub) {
         List<String[]> crumbs = new ArrayList<>();
         crumbs.add(new String[]{"홈", "/"});
         if (hub.sido() == null) {
@@ -268,8 +292,10 @@ public class SeoPageService {
                 crumbs.add(new String[]{sigunguShort(hub.sido().label(), hub.sigungu().name(), hub.sigungu().label()), null});
             }
         }
-        html.crumbs(crumbs);
-        html.tag("h1", hub.heading());
+        return crumbs;
+    }
+
+    private String hubRest(Html html, Hub hub) {
 
         if (hub.sido() == null) {
             html.open("ul");
@@ -295,6 +321,114 @@ public class SeoPageService {
             html.close("ul");
         }
         return html.wrap();
+    }
+
+    // ---------------------------------------------------------------- 장소 상세 head (구조화 데이터)
+
+    /** 기존 head(SeoService) + 구조화 데이터(장소·지역 경로). 숨긴·없는 장소는 구조화 데이터 없이 */
+    public String placeHead(String placeId) {
+        String head = seoService.placeHead(placeId);
+        Optional<Place> place = SeoService.parseUuid(placeId).flatMap(placeRepository::findById)
+                .filter(p -> p.getHiddenAt() == null && p.getAdminHiddenAt() == null);
+        if (place.isEmpty()) {
+            return head;
+        }
+        List<Map<String, Object>> graph = new ArrayList<>();
+        graph.add(placeJson(place.get()));
+        areaService.placeArea(place.get().getId())
+                .ifPresent(area -> graph.add(breadcrumbJson(placeCrumbs(area), place.get().getName())));
+        return head + jsonLd(graph);
+    }
+
+    private Map<String, Object> placeJson(Place place) {
+        String url = seoService.baseUrl() + "/place/" + place.getId();
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("@type", SCHEMA_TYPES.getOrDefault(place.getCategory(), "Place"));
+        json.put("@id", url + "#place");
+        json.put("name", place.getName());
+        json.put("url", url);
+        if (place.getAddress() != null && !place.getAddress().isBlank()) {
+            json.put("address", Map.of("@type", "PostalAddress", "streetAddress", place.getAddress().trim(), "addressCountry", "KR"));
+        }
+        if (place.getLatitude() != null && place.getLongitude() != null) {
+            json.put("geo", Map.of("@type", "GeoCoordinates", "latitude", place.getLatitude(), "longitude", place.getLongitude()));
+        }
+        if (place.getPhone() != null && !place.getPhone().isBlank()) {
+            json.put("telephone", place.getPhone().trim());
+        }
+        if (place.getImageUrl() != null && place.getImageUrl().startsWith("http")) {
+            json.put("image", place.getImageUrl());
+        }
+        // 평점은 리뷰가 있을 때만 (ADR-022)
+        if (place.getReviewCount() != null && place.getReviewCount() > 0 && place.getRating() != null) {
+            Map<String, Object> rating = new LinkedHashMap<>();
+            rating.put("@type", "AggregateRating");
+            rating.put("ratingValue", place.getRating().stripTrailingZeros().toPlainString());
+            rating.put("reviewCount", place.getReviewCount());
+            rating.put("bestRating", 5);
+            json.put("aggregateRating", rating);
+        }
+        if ("HOTEL".equals(place.getCategory()) && place.getAllowedSizes() != null) {
+            json.put("petsAllowed", !place.getAllowedSizes().isEmpty());
+        }
+        return json;
+    }
+
+    /** 경로의 마지막 칸(링크 없음)은 이 화면 자신 */
+    private Map<String, Object> breadcrumbJson(List<String[]> crumbs, String currentName) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        int position = 1;
+        for (String[] crumb : crumbs) {
+            if (crumb[1] == null) {
+                continue;
+            }
+            items.add(listItem(position++, crumb[0], seoService.baseUrl() + crumb[1]));
+        }
+        Map<String, Object> current = new LinkedHashMap<>();
+        current.put("@type", "ListItem");
+        current.put("position", position);
+        current.put("name", currentName);
+        items.add(current);
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("@type", "BreadcrumbList");
+        json.put("itemListElement", items);
+        return json;
+    }
+
+    private Map<String, Object> itemListJson(AreaPageResponse page, String canonical) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        int position = 1;
+        for (PlaceSearchResponseDto place : page.places().getContent()) {
+            items.add(listItem(position++, place.getName(), seoService.baseUrl() + "/place/" + place.getId()));
+        }
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("@type", "ItemList");
+        json.put("@id", canonical + "#list");
+        json.put("name", heading(page));
+        json.put("numberOfItems", page.summary().total());
+        json.put("itemListElement", items);
+        return json;
+    }
+
+    private static Map<String, Object> listItem(int position, String name, String url) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("@type", "ListItem");
+        item.put("position", position);
+        item.put("name", name);
+        item.put("item", url);
+        return item;
+    }
+
+    /** &lt;script&gt; 안이라 "&lt;/"를 끊어 쓴다 (이름에 &lt;/script&gt;가 들어와도 깨지지 않게) */
+    static String jsonLd(List<Map<String, Object>> graph) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("@context", "https://schema.org");
+        root.put("@graph", graph);
+        try {
+            return "    <script type=\"application/ld+json\">" + JSON.writeValueAsString(root).replace("</", "<\\/") + "</script>\n";
+        } catch (JsonProcessingException e) {
+            return "";
+        }
     }
 
     // ---------------------------------------------------------------- 장소 상세 본문

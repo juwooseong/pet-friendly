@@ -1,5 +1,7 @@
 package com.petspot.application.seo;
 
+import com.petspot.api.area.dto.AreaListResponse;
+import com.petspot.application.area.AreaService;
 import com.petspot.domain.place.dto.PlaceSitemapEntry;
 import com.petspot.domain.place.entity.Place;
 import com.petspot.domain.place.repository.PlaceRepository;
@@ -42,8 +44,8 @@ public class SeoService {
     /** 장소 외에 사이트맵에 넣는 공개 화면 */
     static final List<String> STATIC_PATHS = List.of("/", "/search", "/map", "/walk");
 
-    /** 사이트맵 한 파일의 URL 상한 (sitemaps.org) */
-    static final int SITEMAP_URL_LIMIT = 50_000;
+    /** 장소 사이트맵 한 파일의 장소 수 (sitemaps.org 상한 5만, 10MB 넘지 않게 여유) */
+    static final int PLACES_PER_FILE = 40_000;
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -57,15 +59,17 @@ public class SeoService {
     private static final Map<String, String> SIZE_LABELS = Map.of("SMALL", "소형견", "MEDIUM", "중형견", "LARGE", "대형견");
 
     private final PlaceRepository placeRepository;
+    private final AreaService areaService;
     private final String baseUrl;
 
     String baseUrl() {
         return baseUrl;
     }
 
-    public SeoService(PlaceRepository placeRepository,
+    public SeoService(PlaceRepository placeRepository, AreaService areaService,
                       @Value("${app.frontend-base-url}") String frontendBaseUrl) {
         this.placeRepository = placeRepository;
+        this.areaService = areaService;
         this.baseUrl = frontendBaseUrl.replaceAll("/+$", "");
     }
 
@@ -76,19 +80,67 @@ public class SeoService {
         return sb.toString();
     }
 
-    public String sitemapXml() {
-        StringBuilder sb = new StringBuilder(1 << 20)
+    /**
+     * 사이트맵 색인 (TSK-BE-053): 공개 화면·지역 파일 하나 + 장소 파일(4만 곳씩). 장소가 5만 곳을 넘어도 된다.
+     * 서치콘솔·서치어드바이저에 낸 주소(/sitemap.xml)는 그대로 이 색인이 된다.
+     */
+    public String sitemapIndex() {
+        int placeFiles = placeFileCount(placeRepository.findSitemapEntries().size());
+        StringBuilder sb = new StringBuilder()
+                .append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+                .append("<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+        appendSitemap(sb, "/sitemap-pages.xml");
+        for (int i = 1; i <= placeFiles; i++) {
+            appendSitemap(sb, "/sitemap-places-" + i + ".xml");
+        }
+        return sb.append("</sitemapindex>\n").toString();
+    }
+
+    static int placeFileCount(int places) {
+        return Math.max(1, (places + PLACES_PER_FILE - 1) / PLACES_PER_FILE);
+    }
+
+    /** 공개 화면과 지역 화면: 전국·시도·시군구 둘러보기와 장소 3곳 이상인 모음만 (ADR-022) */
+    public String pagesSitemap() {
+        StringBuilder sb = urlsetStart();
+        STATIC_PATHS.forEach(path -> appendUrl(sb, path, null));
+        appendUrl(sb, "/area", null);
+        for (AreaListResponse.SidoItem sido : areaService.listAreas().sidos()) {
+            String sidoPath = "/area/" + sido.slug();
+            appendUrl(sb, sidoPath, null);
+            sido.types().forEach(t -> appendUrl(sb, sidoPath + "/" + t.type(), null));
+            for (AreaListResponse.SigunguItem sigungu : sido.sigungus()) {
+                String sigunguPath = sidoPath + "/" + sigungu.slug();
+                appendUrl(sb, sigunguPath, null);
+                sigungu.types().forEach(t -> appendUrl(sb, sigunguPath + "/" + t.type(), null));
+            }
+        }
+        return sb.append("</urlset>\n").toString();
+    }
+
+    /**
+     * 장소 상세 사이트맵 n번째(1부터) 파일. 없는 번호면 빈 목록.
+     */
+    public String placesSitemap(int file) {
+        StringBuilder sb = urlsetStart();
+        if (file >= 1) {
+            placeRepository.findSitemapEntries().stream()
+                    .skip((long) (file - 1) * PLACES_PER_FILE)
+                    .limit(PLACES_PER_FILE)
+                    .forEach(place -> appendUrl(sb, "/place/" + place.id(),
+                            place.updatedAt() == null ? null : place.updatedAt().withZoneSameInstant(SEOUL).toLocalDate().toString()));
+        }
+        return sb.append("</urlset>\n").toString();
+    }
+
+    private static StringBuilder urlsetStart() {
+        return new StringBuilder(1 << 20)
                 .append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
                 .append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-        STATIC_PATHS.forEach(path -> appendUrl(sb, path, null));
+    }
 
-        List<PlaceSitemapEntry> places = placeRepository.findSitemapEntries();
-        places.stream()
-                .limit(SITEMAP_URL_LIMIT - STATIC_PATHS.size())
-                .forEach(place -> appendUrl(sb, "/place/" + place.id(),
-                        place.updatedAt() == null ? null : place.updatedAt().withZoneSameInstant(SEOUL).toLocalDate().toString()));
-
-        return sb.append("</urlset>\n").toString();
+    private void appendSitemap(StringBuilder sb, String path) {
+        sb.append("  <sitemap><loc>").append(escapeXml(baseUrl + path)).append("</loc></sitemap>\n");
     }
 
     /**

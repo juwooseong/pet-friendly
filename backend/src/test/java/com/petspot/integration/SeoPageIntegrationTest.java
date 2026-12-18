@@ -60,7 +60,16 @@ class SeoPageIntegrationTest {
                 .contains("<title>서울 테스트구 애견동반 카페 3곳 | PetSpot 펫스팟</title>")
                 .contains("서울 테스트구에서 반려견과 함께 갈 수 있는 카페 3곳: 대형견 가능 1곳, 소형견만 1곳, 실내 가능 1곳, 크기 정보 없음 1곳.")
                 .contains("<link rel=\"canonical\" href=\"" + baseUrl() + "/area/seoul/teseuteu-gu/cafe\" />")
-                .doesNotContain("robots");
+                .doesNotContain("robots")
+                // 구조화 데이터: 지역 경로 + 장소 목록
+                .contains("<script type=\"application/ld+json\">")
+                .contains("\"@type\":\"BreadcrumbList\"")
+                .contains("{\"@type\":\"ListItem\",\"position\":4,\"name\":\"테스트구\",\"item\":\"" + baseUrl() + "/area/seoul/teseuteu-gu\"}")
+                .contains("{\"@type\":\"ListItem\",\"position\":5,\"name\":\"서울 테스트구 애견동반 카페 3곳\"}")
+                .contains("\"@type\":\"ItemList\"", "\"numberOfItems\":3")
+                .contains("\"item\":\"" + baseUrl() + "/place/" + large.getId() + "\"")
+                .contains("<\\/b>")
+                .doesNotContain("</b>");
 
         String body = seoPageService.areaBody("/seoul/teseuteu-gu/cafe/");
         assertThat(body)
@@ -128,6 +137,21 @@ class SeoPageIntegrationTest {
                 .contains("<dd>2026-12-01 · 방문자 확인</dd>")
                 .contains("<a href=\"/area/seoul/teseuteu-gu/cafe\">서울 테스트구 애견동반 카페 2곳 더 보기</a>");
         assertThat(seoPageService.placeBody(hidden.getId().toString())).isEmpty();
+
+        // 구조화 데이터 (TSK-BE-053): 장소 형식·주소·좌표·전화, 리뷰가 없으면 평점 없음, 지역 경로
+        String head = seoPageService.placeHead(cafe.getId().toString());
+        assertThat(head)
+                .contains("<title>콩이카페")
+                .contains("\"@type\":\"FoodEstablishment\"", "\"name\":\"콩이카페\"", "\"telephone\":\"02-123-4567\"")
+                .contains("\"address\":{", "\"streetAddress\":\"서울특별시 테스트구 가로 1\"", "\"latitude\":33.2")
+                .contains("{\"@type\":\"ListItem\",\"position\":5,\"name\":\"콩이카페\"}")
+                .doesNotContain("aggregateRating");
+        ReflectionTestUtils.setField(cafe, "reviewCount", 2);
+        ReflectionTestUtils.setField(cafe, "rating", new BigDecimal("4.50"));
+        placeRepository.flush();
+        assertThat(seoPageService.placeHead(cafe.getId().toString()))
+                .contains("\"aggregateRating\":{\"@type\":\"AggregateRating\",\"ratingValue\":\"4.5\",\"reviewCount\":2,\"bestRating\":5}");
+        assertThat(seoPageService.placeHead(hidden.getId().toString())).contains("noindex").doesNotContain("ld+json");
         assertThat(seoPageService.placeBody(UUID.randomUUID().toString())).isEmpty();
         assertThat(seoPageService.placeBody("not-a-uuid")).isEmpty();
     }

@@ -50,20 +50,24 @@ class SeoControllerTest {
     }
 
     @Test
-    @DisplayName("로그인 없이 sitemap.xml을 application/xml로 받는다")
-    void sitemapXml() throws Exception {
-        given(seoService.sitemapXml()).willReturn("<urlset/>");
+    @DisplayName("로그인 없이 사이트맵 색인·화면·장소 파일을 application/xml로 받는다")
+    void sitemaps() throws Exception {
+        given(seoService.sitemapIndex()).willReturn("<sitemapindex/>");
+        given(seoService.pagesSitemap()).willReturn("<urlset>pages</urlset>");
+        given(seoService.placesSitemap(2)).willReturn("<urlset>2</urlset>");
 
         mockMvc.perform(get("/api/v1/seo/sitemap.xml"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/xml;charset=UTF-8"))
-                .andExpect(content().string("<urlset/>"));
+                .andExpect(content().string("<sitemapindex/>"));
+        mockMvc.perform(get("/api/v1/seo/sitemap-pages.xml")).andExpect(content().string("<urlset>pages</urlset>"));
+        mockMvc.perform(get("/api/v1/seo/sitemap-places-2.xml")).andExpect(content().string("<urlset>2</urlset>"));
     }
 
     @Test
     @DisplayName("로그인 없이 장소 head 조각을 text/html로 받는다")
     void placeHead() throws Exception {
-        given(seoService.placeHead("abc")).willReturn("<title>t</title>\n");
+        given(seoPageService.placeHead("abc")).willReturn("<title>t</title>\n");
 
         mockMvc.perform(get("/api/v1/seo/place-head/abc"))
                 .andExpect(status().isOk())

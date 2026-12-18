@@ -40,13 +40,29 @@ public class SeoController {
                 .body(seoService.robotsTxt());
     }
 
-    @Operation(summary = "sitemap.xml", description = "공개 화면과 숨기지 않은 동반 장소 상세 주소 (동물병원·미용 제외)")
+    @Operation(summary = "sitemap.xml (색인)", description = "sitemap-pages.xml + sitemap-places-N.xml (TSK-BE-053)")
     @GetMapping("/sitemap.xml")
-    public ResponseEntity<String> sitemapXml() {
+    public ResponseEntity<String> sitemapIndex() {
+        return xml(seoService.sitemapIndex());
+    }
+
+    @Operation(summary = "공개 화면·지역 사이트맵", description = "공개 화면, 지역 둘러보기, 장소 3곳 이상인 지역 모음")
+    @GetMapping("/sitemap-pages.xml")
+    public ResponseEntity<String> pagesSitemap() {
+        return xml(seoService.pagesSitemap());
+    }
+
+    @Operation(summary = "장소 사이트맵 N번째", description = "숨기지 않은 동반 장소 상세(동물병원·미용 제외), 4만 곳씩")
+    @GetMapping("/sitemap-places-{file}.xml")
+    public ResponseEntity<String> placesSitemap(@PathVariable int file) {
+        return xml(seoService.placesSitemap(file));
+    }
+
+    private static ResponseEntity<String> xml(String body) {
         return ResponseEntity.ok()
                 .cacheControl(ONE_HOUR)
                 .contentType(new MediaType(MediaType.APPLICATION_XML, java.nio.charset.StandardCharsets.UTF_8))
-                .body(seoService.sitemapXml());
+                .body(body);
     }
 
     @Operation(summary = "장소 화면 head 조각", description = "제목·설명·대표 주소(canonical)·공유 미리보기. 없는 장소도 200(기본 제목 + noindex)")
@@ -55,7 +71,7 @@ public class SeoController {
         return ResponseEntity.ok()
                 .cacheControl(ONE_HOUR)
                 .contentType(new MediaType(MediaType.TEXT_HTML, java.nio.charset.StandardCharsets.UTF_8))
-                .body(seoService.placeHead(placeId));
+                .body(seoPageService.placeHead(placeId));
     }
 
     @Operation(summary = "장소 화면 본문 조각 (TSK-BE-052)",

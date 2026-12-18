@@ -58,9 +58,10 @@
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| GET | `/api/v1/seo/place-head/{placeId}` | 장소 상세 `<head>`: 제목·설명·canonical·공유 미리보기. 숨긴 장소 noindex, 없는 장소 기본 제목 + noindex |
+| GET | `/api/v1/seo/place-head/{placeId}` | 장소 상세 `<head>`: 제목·설명·canonical·공유 미리보기 + 구조화 데이터(`TSK-BE-053`: 유형별 schema.org 형식·주소·좌표·전화·사진·리뷰가 있을 때만 평점·숙소는 `petsAllowed`, `BreadcrumbList`). 숨긴 장소 noindex(구조화 데이터 없음), 없는 장소 기본 제목 + noindex |
 | GET | `/api/v1/seo/place-body/{placeId}` | 장소 상세 본문(`<div id="app">` 안): 지역 경로·이름·동반 조건·주소·전화·운영 시간·마지막 확인·방문자 기록·지역 모음 링크. 숨긴·없는 장소는 빈 본문 |
-| GET | `/api/v1/seo/area-head?path=` | 지역 화면 `<head>`. `path`는 `/area` 뒤(`/seoul/gangnam-gu/cafe`, 비면 전국). 3곳 미만 모음·없는 지역은 `noindex, follow` |
+| GET | `/api/v1/seo/area-head?path=` | 지역 화면 `<head>`. `path`는 `/area` 뒤(`/seoul/gangnam-gu/cafe`, 비면 전국). 3곳 미만 모음·없는 지역은 `noindex, follow`. 구조화 데이터: 모음은 `BreadcrumbList`·`ItemList`(장소 100곳), 둘러보기는 `BreadcrumbList` |
+| GET | `/api/v1/seo/sitemap.xml` | 사이트맵 색인(`TSK-BE-053`) → `sitemap-pages.xml`(공개 화면·지역 둘러보기·3곳 이상 모음) + `sitemap-places-{N}.xml`(장소 4만 곳씩). nginx가 `/sitemap*.xml`을 넘긴다 |
 | GET | `/api/v1/seo/area-body?path=` | 지역 화면 본문: 모음은 경로·제목·조건 요약·장소 100곳(상세 링크)·다른 유형·근처·자주 묻는 질문, 둘러보기는 시도·시군구·유형 링크. 없는 지역은 빈 본문 |
 
 **주소 규칙**: 장소 주소 첫 낱말 → 시도(옛 이름 `강원도`·`전라북도`, 줄임 `서울`·`경기`도 같은 곳, `광주광역시`·`전라남도`는 `전남광주통합특별시` `jeonnam-gwangju`), 둘째 낱말이 `…시/군/구`면 시군구(`경기도 수원시 영통구`는 수원시, 세종은 시도만). 시군구 slug는 로마자 표기 규칙(`Romanizer`: 종로 `jongno-gu`, 강릉 `gangneung-si`). 숨김·허용 크기 `[]`(동반 장소)는 뺀다. 서버가 전체 장소의 지역 칸을 메모리에 들고 10분마다 다시 센다.
