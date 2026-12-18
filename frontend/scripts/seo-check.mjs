@@ -38,11 +38,12 @@ const jsonLdTypes = (html) =>
 /** SSI로 들어간 로봇용 본문 (<main data-seo-body>…</main>) */
 const seoBody = (html) => first(html, /<main data-seo-body[^>]*>([\s\S]*?)<\/main>/);
 
-function commonHead(html, label) {
+/** ssi: 장소 상세·지역처럼 nginx SSI를 쓰는 화면 — 다른 화면은 SSI 명령이 그냥 HTML 주석으로 남는다(무해) */
+function commonHead(html, label, ssi = true) {
   check(count(html, /<title>/g) === 1, `${label}: 제목 하나`);
   check(count(html, /name="description"/g) === 1, `${label}: 설명 하나`);
   check(count(html, /property="og:image"/g) === 1, `${label}: 공유 그림 하나`);
-  check(!html.includes('<!--#'), `${label}: SSI 명령이 남지 않음`);
+  if (ssi) check(!html.includes('<!--#'), `${label}: SSI 명령이 남지 않음`);
 }
 
 console.log(`검색 로봇처럼 받아 보기: ${BASE}\n`);
@@ -119,7 +120,7 @@ if (placePath) {
 // 홈
 console.log('\n홈');
 const home = await get('/');
-commonHead(home.text, '홈');
+commonHead(home.text, '홈', false);
 check((title(home.text) ?? '').includes('애견동반'), '홈 제목에 "애견동반"', title(home.text));
 check(seoBody(home.text) === null, '홈은 로봇용 본문 없음(Vue 화면)');
 
