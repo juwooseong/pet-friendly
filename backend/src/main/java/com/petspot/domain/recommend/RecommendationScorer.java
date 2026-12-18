@@ -25,6 +25,8 @@ public final class RecommendationScorer {
 
     public static final int RESULT_LIMIT = 10;
     public static final int PER_CATEGORY_LIMIT = 4;
+    /** 쇼핑은 동반 장소의 대부분(문화정보원 체인 매장)이라 2곳까지 — 나들이 추천이 매장으로 채워지지 않게 (2026-12-18) */
+    public static final int SHOPPING_LIMIT = 2;
 
     static final int SIZE_POINTS = 25;
     static final int DISTANCE_POINTS = 25;
@@ -68,7 +70,7 @@ public final class RecommendationScorer {
     public record Scored(PlaceSearchResponseDto place, int score, List<RecommendReason> reasons, RecommendGroup group) {
     }
 
-    /** 점수 높은 순(같으면 가까운 순, id 순)으로 최대 10곳, 같은 유형은 4곳까지 */
+    /** 점수 높은 순(같으면 가까운 순, id 순)으로 최대 10곳, 같은 유형은 4곳까지(쇼핑은 2곳) */
     public static List<Scored> pick(List<Candidate> candidates, Context context) {
         List<Scored> scored = candidates.stream().map(c -> score(c, context))
                 .sorted(Comparator.comparingInt(Scored::score).reversed()
@@ -82,7 +84,8 @@ public final class RecommendationScorer {
                 break;
             }
             int used = perCategory.getOrDefault(s.place().getCategory(), 0);
-            if (used >= PER_CATEGORY_LIMIT) {
+            int limit = "SHOPPING".equals(s.place().getCategory()) ? SHOPPING_LIMIT : PER_CATEGORY_LIMIT;
+            if (used >= limit) {
                 continue;
             }
             perCategory.put(s.place().getCategory(), used + 1);

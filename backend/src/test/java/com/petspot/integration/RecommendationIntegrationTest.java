@@ -107,7 +107,7 @@ class RecommendationIntegrationTest {
         List<UUID> ids = result.places().stream().map(i -> i.place().getId()).toList();
         assertThat(ids).contains(cafeOk.getId(), parkUnknown.getId(), hotelVisited.getId(), culture.getId())
                 .doesNotContain(cafeLarge.getId(), cafeNone.getId(), cafeHeavy.getId(), hidden.getId(), hospital.getId());
-        assertThat(result.places().stream().filter(i -> i.place().getCategory().equals("SHOPPING"))).hasSize(4);
+        assertThat(result.places().stream().filter(i -> i.place().getCategory().equals("SHOPPING"))).hasSize(2);
 
         RecommendationResponse.Item ok = item(result, cafeOk);
         assertThat(ok.reasons()).contains(RecommendReason.SIZE_OK, RecommendReason.RAINY_INDOOR);

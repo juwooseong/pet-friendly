@@ -115,7 +115,7 @@ class RecommendationScorerTest {
     }
 
     @Test
-    @DisplayName("점수 높은 순으로 10곳까지, 같은 유형은 4곳까지")
+    @DisplayName("점수 높은 순으로 10곳까지, 같은 유형은 4곳까지, 쇼핑은 2곳까지")
     void pickLimitAndCategoryCap() {
         List<RecommendationScorer.Candidate> candidates = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
@@ -127,13 +127,17 @@ class RecommendationScorerTest {
         for (int i = 0; i < 3; i++) {
             candidates.add(new RecommendationScorer.Candidate(place("PARK", 6 + i).build(), false));
         }
+        for (int i = 0; i < 3; i++) {
+            candidates.add(new RecommendationScorer.Candidate(place("HOTEL", 9 + 0.1 * i).build(), false));
+        }
 
         var picked = RecommendationScorer.pick(candidates, ctx(null, null, null));
 
         assertThat(picked).hasSize(10);
-        assertThat(picked.stream().filter(s -> s.place().getCategory().equals("SHOPPING"))).hasSize(4);
+        assertThat(picked.stream().filter(s -> s.place().getCategory().equals("SHOPPING"))).hasSize(2);
         assertThat(picked.stream().filter(s -> s.place().getCategory().equals("CAFE"))).hasSize(4);
-        assertThat(picked.stream().filter(s -> s.place().getCategory().equals("PARK"))).hasSize(2);
+        assertThat(picked.stream().filter(s -> s.place().getCategory().equals("PARK"))).hasSize(3);
+        assertThat(picked.stream().filter(s -> s.place().getCategory().equals("HOTEL"))).hasSize(1);
         assertThat(picked).isSortedAccordingTo((a, b) -> Integer.compare(b.score(), a.score()));
     }
 
