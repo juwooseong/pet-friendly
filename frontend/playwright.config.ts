@@ -24,6 +24,10 @@ const backendArgs = [
   // 메일 계정을 비워 실제 메일이 나가지 않게 한다
   '--spring.mail.username=',
   '--spring.mail.password=',
+  // 맞춤 추천이 부르는 산책 예보(기상청)를 바로 실패시켜 날씨 없이 같은 결과가 나오게 한다 (외부 API를 부르지 않음, TSK-QA-008).
+  // Redis도 붙지 않게 해 개발 백엔드가 담아 둔 예보 캐시를 읽지 않는다
+  '--public-data.kma.base-url=http://127.0.0.1:9',
+  '--spring.data.redis.port=9',
 ].join(' ');
 
 export default defineConfig({

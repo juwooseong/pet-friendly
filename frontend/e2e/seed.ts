@@ -46,3 +46,27 @@ export const SEED_REPORT_PLACE = {
 
 /** 회원가입 비밀번호 정책(영문+숫자+특수문자, 8자 이상)을 만족하는 테스트 비밀번호 */
 export const E2E_PASSWORD = 'E2eTest!2026';
+
+/**
+ * 정보 최신성 시드 (TSK-QA-008). 공식 기준일이 2023년이라 "오래된 정보". 다른 테스트와 섞이지 않게 광주에 둔다.
+ */
+export const SEED_STALE_PLACE = {
+  id: 'e2e00000-0000-4000-8000-000000000004',
+  name: 'E2E 오래된 정보 카페',
+  category: 'CAFE',
+  categoryName: '카페',
+  address: '광주광역시 서구 내방로 111',
+  latitude: 35.1601,
+  longitude: 126.8514,
+  officialDate: '2023-01-15',
+} as const;
+
+/** 맞춤 추천 기준 위치 (TSK-QA-008): 부산시청. 다른 시드와 30km 넘게 떨어져 추천 후보가 아래 세 곳뿐이다 */
+export const RECOMMEND_ORIGIN = { latitude: 35.1796, longitude: 129.0756 } as const;
+
+/** 맞춤 추천 시드: 소형 OK 카페(가까움) · 크기 정보 없는 공원 · 대형만 숙소(소형견이면 빠짐) */
+export const SEED_RECOMMEND_PLACES = [
+  { id: 'e2e00000-0000-4000-8000-000000000011', name: 'E2E 소형견 카페', category: 'CAFE', categoryName: '카페', latitude: 35.1812, longitude: 129.0756, allowedSizes: '["SMALL"]' },
+  { id: 'e2e00000-0000-4000-8000-000000000012', name: 'E2E 크기 모름 공원', category: 'PARK', categoryName: '공원', latitude: 35.1976, longitude: 129.0756, allowedSizes: null },
+  { id: 'e2e00000-0000-4000-8000-000000000013', name: 'E2E 대형견 숙소', category: 'HOTEL', categoryName: '숙박', latitude: 35.1796, longitude: 129.1056, allowedSizes: '["LARGE"]' },
+] as const;
