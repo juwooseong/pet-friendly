@@ -48,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="my-reports" options={{ title: '내 제보' }} />
         <Stack.Screen name="account" options={{ title: '회원 정보' }} />
         <Stack.Screen name="walk" options={{ title: '산책 예보' }} />
+        <Stack.Screen name="recommendations" options={{ title: '맞춤 추천' }} />
         <Stack.Screen name="login" options={{ title: '로그인', presentation: 'modal' }} />
         <Stack.Screen name="signup" options={{ title: '회원가입', presentation: 'modal' }} />
         <Stack.Screen
