@@ -835,7 +835,7 @@ onMounted(async () => {
           {{ confirmResult === 'done' ? '확인해 주셔서 고마워요! 다른 분들께 큰 도움이 돼요.' : '오늘 이미 확인해 주셨어요. 고마워요!' }}
         </p>
         <div v-else class="flex flex-wrap items-center gap-2" data-testid="report-link">
-          <span class="text-sm font-bold text-stone-700">아직 그대로인가요?</span>
+          <span class="w-full sm:w-auto text-sm font-bold text-stone-700">아직 그대로인가요?</span>
           <button
             type="button"
             data-testid="confirm-same"
