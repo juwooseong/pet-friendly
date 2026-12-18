@@ -1026,4 +1026,105 @@ describe('PlaceDetailPage', () => {
       expect(wrapper.find('[data-testid="share-notice"]').text()).toContain('링크를 복사했어요');
     });
   });
+
+  describe('정보 최신성 (TSK-FE-047)', () => {
+    function mockDetail(overrides: Partial<Record<string, unknown>>) {
+      (apiClient.get as any).mockImplementation((url: string) => {
+        if (url === '/places/place-123/reviews') return Promise.resolve(mockReviewsResponse([]));
+        if (url === '/favorites/place-123') return Promise.resolve(mockFavoriteStatusResponse(false));
+        if (url === '/places/place-123') return Promise.resolve(mockDetailResponse(overrides));
+        return Promise.resolve({ data: { success: true, data: { content: [] } } });
+      });
+    }
+
+    it('마지막 확인일과 확인 주체를 보여 주고, 오래된 정보면 위쪽 안내와 배지를 보여 준다', async () => {
+      mockDetail({ lastCheckedAt: '2024-01-01T00:00:00+09:00', lastCheckedBy: 'OFFICIAL', stale: true });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="last-checked"]').text()).toContain('마지막 확인');
+      expect(wrapper.find('[data-testid="last-checked"]').text()).toContain('공식 정보');
+      expect(wrapper.find('[data-testid="stale-notice"]').text()).toContain('1년 넘게 확인되지 않은 정보');
+    });
+
+    it('확인일이 없으면 "정보 없음"이고 오래된 정보 안내는 없다', async () => {
+      mockDetail({ lastCheckedAt: null, lastCheckedBy: null, stale: false });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="last-checked"]').text()).toContain('마지막 확인일 정보 없음');
+      expect(wrapper.find('[data-testid="stale-notice"]').exists()).toBe(false);
+    });
+
+    it('로그인 사용자가 "그대로예요"를 누르면 확인 API를 부르고 확인일·오래된 정보를 응답으로 바꾼다', async () => {
+      loginAuthStore();
+      mockDetail({ lastCheckedAt: '2024-01-01T00:00:00+09:00', lastCheckedBy: 'OFFICIAL', stale: true });
+      (apiClient.post as any).mockResolvedValue({
+        data: { success: true, data: { lastCheckedAt: new Date().toISOString(), lastCheckedBy: 'VISITOR', stale: false, alreadyConfirmedToday: false } },
+      });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="confirm-same"]').trigger('click');
+      await flushPromises();
+
+      expect(apiClient.post).toHaveBeenCalledWith('/places/place-123/confirmations');
+      expect(wrapper.find('[data-testid="last-checked"]').text()).toContain('마지막 확인 오늘 · 방문자 확인');
+      expect(wrapper.find('[data-testid="stale-notice"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="confirm-result"]').text()).toContain('고마워요');
+      expect(wrapper.find('[data-testid="confirm-same"]').exists()).toBe(false);
+    });
+
+    it('오늘 이미 확인한 장소면 그 사실을 알려 준다', async () => {
+      loginAuthStore();
+      mockDetail({ lastCheckedAt: '2026-12-01T00:00:00+09:00', lastCheckedBy: 'VISITOR', stale: false });
+      (apiClient.post as any).mockResolvedValue({
+        data: { success: true, data: { lastCheckedAt: '2026-12-01T00:00:00+09:00', lastCheckedBy: 'VISITOR', stale: false, alreadyConfirmedToday: true } },
+      });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="confirm-same"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="confirm-result"]').text()).toContain('오늘 이미 확인해 주셨어요');
+    });
+
+    it('하루 한도(429)를 넘으면 서버 안내를 보여 주고 버튼은 그대로 둔다', async () => {
+      loginAuthStore();
+      mockDetail({ lastCheckedAt: null, lastCheckedBy: null, stale: false });
+      (apiClient.post as any).mockRejectedValue({
+        response: { status: 429, data: { error: '정보 확인은 하루 30곳까지 할 수 있어요. 내일 다시 눌러 주세요.' } },
+      });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="confirm-same"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.text()).toContain('하루 30곳까지');
+      expect(wrapper.find('[data-testid="confirm-same"]').exists()).toBe(true);
+    });
+
+    it('로그인하지 않았으면 "그대로예요"가 API 대신 로그인 화면으로 보낸다', async () => {
+      mockDetail({ lastCheckedAt: null, lastCheckedBy: null, stale: false });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="confirm-same"]').trigger('click');
+
+      expect(apiClient.post).not.toHaveBeenCalled();
+      expect(pushMock).toHaveBeenCalledWith({ name: 'Login', query: { redirect: '/place/place-123' } });
+    });
+
+    it('"달라졌어요"는 제보 화면으로 보낸다', async () => {
+      mockDetail({ lastCheckedAt: null, lastCheckedBy: null, stale: false });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find('[data-testid="confirm-changed"]').trigger('click');
+
+      expect(pushMock).toHaveBeenCalledWith({ name: 'PlaceReport', params: { id: 'place-123' } });
+    });
+  });
 });

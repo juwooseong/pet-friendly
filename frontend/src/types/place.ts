@@ -94,6 +94,20 @@ export interface PlaceSearchItem {
   visitorSizeConfirmed?: boolean;
   /** 방문자 기록: 같이 다녀왔어요 집계. 상세 조회에서만 (TSK-BE-044) */
   visitSummary?: PlaceVisitSummary | null;
+  /** 마지막 확인일(ISO): 공식 기준일과 방문자 확인일 중 늦은 때. 없으면 null (TSK-BE-049) */
+  lastCheckedAt?: string | null;
+  /** 마지막 확인 주체 */
+  lastCheckedBy?: 'OFFICIAL' | 'VISITOR' | null;
+  /** 오래된 정보: 마지막 확인일이 1년보다 전 */
+  stale?: boolean;
+}
+
+/** "아직 그대로예요" 응답 (POST /places/{id}/confirmations, TSK-BE-049) */
+export interface PlaceConfirmation {
+  lastCheckedAt: string | null;
+  lastCheckedBy: 'OFFICIAL' | 'VISITOR' | null;
+  stale: boolean;
+  alreadyConfirmedToday: boolean;
 }
 
 /** 장소 상세의 방문자 기록 (공식 동반 조건과 따로 보여 준다, ADR-018) */

@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { formatRating } from '@/utils/rating';
+import { STALE_HINT, STALE_LABEL } from '@/utils/freshness';
 import { KCISA_SOURCE, MOIS_SOURCE, TOUR_API_SOURCE } from '@/utils/publicData';
 import { isOpen24Hours, isServiceCategory } from '@/utils/hospital';
 import PlaceImage from '@/components/common/PlaceImage.vue';
@@ -316,6 +317,15 @@ onMounted(async () => {
               title="공식 정보는 아니에요. 같이 다녀왔다는 방문자 기록이 있어요."
             >
               방문자 확인: {{ sizeLabel(sizeCategory) }} 다녀감
+            </span>
+            <!-- 오래된 정보 (TSK-FE-047): 마지막 확인일이 1년보다 전 -->
+            <span
+              v-if="place.stale"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200"
+              data-testid="stale-badge"
+              :title="STALE_HINT"
+            >
+              {{ STALE_LABEL }}
             </span>
           </div>
           <div class="mt-2 sm:mt-3 flex items-center justify-between gap-2 text-xs text-amber-600">
