@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- **2026-12-18**: **산책 캐시를 Redis로** (`TSK-INF-003` 일부) — 산책 예보·지수가 기상청·에어코리아 응답을 서버 메모리 대신 Redis(`petspot:walk:*`, JSON, TTL)에 담는다: 배포·재시작 뒤에도 남아 하루 호출 한도를 아낌. 담는 시간은 그대로(예보 3시간, 실황·미세먼지 1시간, 측정소 목록 하루, 실패 5분). 측정소 목록은 두 기능이 함께 쓰고, 받지 못하면 일주일 안의 예전 목록. Redis가 멈추면 경고만 남기고 캐시 없이 API를 부름(Redis 응답 대기 0.5초). `WalkCache` 인터페이스 + `RedisWalkCache`, 단위 테스트는 테스트 시계로 만료하는 메모리 캐시. 실제 Redis 테스트 3개(CI에 Redis 컨테이너 추가), 측정소 예전 목록 테스트 1개.
 - **2026-12-18**: **웹 방문 통계 계획** (ADR-021) — 서버에 직접 둔 Umami(쿠키 없음, 전용 DB, 관리 화면은 Tailscale만)로 화면별 방문·유입·행동 이벤트를 센다. v2.1.0에 `TSK-INF-010`·`TSK-FE-050` 추가.
 - **2026-12-18**: **검색 결과 아이콘·사이트 이름** — 구글 검색 결과에 기본 지구본 아이콘이 나오던 것: 192px 핀 아이콘 `favicon-192.png`를 `<link rel="icon">`에 더하고(`make-brand-icons.mjs`에 추가), `/favicon.ico`가 index.html 대신 이 아이콘을 내보냄(nginx). 같은 이름의 다른 "펫스팟"과 구분되게 index.html에 구조화 데이터(JSON-LD `WebSite` 이름 "PetSpot 펫스팟"·별칭, `Organization` 로고). 웹만 재배포.
 - **2026-12-18**: **옛 도메인 뒷정리** — 카카오 개발자 콘솔 JavaScript SDK 도메인에서 `https://petspot.duckdns.org` 삭제, duckdns.org `petspot` 서브도메인 삭제. 도메인 이전 끝.

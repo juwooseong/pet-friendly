@@ -13,7 +13,7 @@ flowchart LR
         Web["petspot-web<br/>Nginx + Vue 빌드 결과<br/>:80"]
         Api["petspot-api<br/>Spring Boot 3.2 (Java 17)<br/>:8081→8080"]
         Db[("petspot-db<br/>PostgreSQL 17 + PostGIS 3.5<br/>:5433")]
-        Redis[("petspot-redis<br/>Redis 7<br/>(v1.0에서는 미사용)")]
+        Redis[("petspot-redis<br/>Redis 7<br/>(산책 예보·지수 캐시)")]
         Uploads[/"review_uploads 볼륨<br/>리뷰 사진"/]
     end
     Tour["한국관광공사 TourAPI<br/>KorPetTourService2"]
