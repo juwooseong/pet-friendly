@@ -46,6 +46,15 @@
 |---|---|---|---|
 | GET | `/api/v1/recommendations?lat=&lng=` | 선택 | 맞춤 추천(`TSK-BE-050`, ADR-020, 설계는 ROADMAP v2.1.0 "맞춤 추천 설계"). 응답 `mode`(`PET` 대표 반려동물 기준·`NO_PET`·`GUEST` 로그인 전), `pet`(이름·크기·체중), `weather`(오늘 산책 예보 등급, 못 받으면 null), `radiusKm`(10, 부족하면 30)·`expanded`, `places`(최대 10곳, 같은 유형 4곳까지, 쇼핑 2곳까지): `place`(검색 응답과 같은 모양, `distanceKm` 포함)·`score`(0~100)·`reasons`(이유 코드: `SIZE_OK`·`SIZE_UNKNOWN`·`NEAR`·`RAINY_INDOOR`·`GOOD_WALK`·`FRESH`·`VISITED`·`LIKE_TYPE`, 크기 정보 없음이 있으면 맨 앞, 나머지는 점수 큰 순)·`group`(전체 보기 묶음: `RAINY_INDOOR`·`GOOD_WALK`·`NEAR`·`RECENT`·`SIZE_CHECK`·`MORE`). 후보는 카페·숙박·공원·쇼핑·문화마다 반경 안 가까운 30곳. 들어갈 수 없다고 확인된 곳(허용 크기 `[]`·다른 크기만·체중 초과)·숨김·병원·미용 제외. 좌표는 한국 범위만(400) |
 
+## 지역 모음 (`TSK-BE-051`, ADR-022)
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/api/v1/areas` | - | 장소가 3곳 이상인 지역×유형 목록: `minPlaces`(3), `sidos[]`(`slug`·`name` 지금 이름·`label` 줄임, `types[]` 시도 전체 모음, `sigungus[]`(`slug`·`name`·`label` "서울 강남구"·`types[]`)). `types[]`는 `type`(주소 slug `cafe`·`hotel`·`park`·`culture`·`shopping`·`hospital`·`salon`)·`category`·`label`·`count` |
+| GET | `/api/v1/areas/{sido}/{type}?page=&size=` | - | 시도 전체 모음 (예: `/areas/seoul/cafe`) |
+| GET | `/api/v1/areas/{sido}/{sigungu}/{type}?page=&size=` | - | 시군구 모음 (예: `/areas/seoul/gangnam-gu/cafe`): `sido`·`sigungu`(`slug`·`name`·`label`)·`type`(`companion` 동반 장소인지 — 병원·미용 false)·`label`·`indexable`(3곳 이상, 아니면 화면이 noindex)·`summary`(`total`·`smallOnly`·`largeOk`·`sizeUnknown`·`indoorOk`·`recentlyConfirmed` 한 달 안 방문자 확인, 병원·미용은 크기·실내 0)·`places`(검색과 같은 모양 페이지, 크기 정보 있는 곳 → 평점 → 리뷰 수 → 사진 순, 기본 30·최대 100)·`otherTypes`(같은 지역 다른 유형 3곳 이상)·`nearby`(같은 시도 같은 유형 다른 시군구 3곳 이상, 많은 순 12개). 없는 slug나 장소가 없으면 404 |
+
+**주소 규칙**: 장소 주소 첫 낱말 → 시도(옛 이름 `강원도`·`전라북도`, 줄임 `서울`·`경기`도 같은 곳, `광주광역시`·`전라남도`는 `전남광주통합특별시` `jeonnam-gwangju`), 둘째 낱말이 `…시/군/구`면 시군구(`경기도 수원시 영통구`는 수원시, 세종은 시도만). 시군구 slug는 로마자 표기 규칙(`Romanizer`: 종로 `jongno-gu`, 강릉 `gangneung-si`). 숨김·허용 크기 `[]`(동반 장소)는 뺀다. 서버가 전체 장소의 지역 칸을 메모리에 들고 10분마다 다시 센다.
+
 ## 산책 지수
 | 메서드 | 경로 | 로그인 | 설명 |
 |---|---|---|---|

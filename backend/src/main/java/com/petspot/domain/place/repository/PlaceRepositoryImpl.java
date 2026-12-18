@@ -1,11 +1,13 @@
 package com.petspot.domain.place.repository;
 
+import com.petspot.domain.place.dto.AreaPlaceRow;
 import com.petspot.domain.place.dto.PlaceSearchCondition;
 import com.petspot.domain.place.dto.PlaceSearchResponseDto;
 import com.petspot.domain.place.dto.QPlaceSearchResponseDto;
 import com.petspot.domain.place.entity.QPlace;
 import com.petspot.domain.review.entity.QReview;
 import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
@@ -19,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -216,6 +219,45 @@ public class PlaceRepositoryImpl implements PlaceRepositoryCustom {
                         sizeCategoryAllowed(sizeCategory, false))
                 .orderBy(distance.asc(), place.id.asc())
                 .limit(limit)
+                .fetch();
+    }
+
+    @Override
+    public List<AreaPlaceRow> findAreaIndexRows() {
+        QPlace place = QPlace.place;
+        BooleanExpression noPetsConfirmed = Expressions.booleanTemplate("cast(jsonb_array_length({0}) as integer) = 0",
+                place.allowedSizes);
+        return queryFactory
+                .select(Projections.constructor(AreaPlaceRow.class,
+                        place.id,
+                        place.address,
+                        place.category,
+                        place.allowedSizes,
+                        place.isIndoorAllowed,
+                        place.lastConfirmedAt,
+                        place.rating,
+                        place.reviewCount,
+                        new CaseBuilder().when(place.imageUrl.isNotNull().and(place.imageUrl.isNotEmpty())).then(true)
+                                .otherwise(false)))
+                .from(place)
+                .where(place.hiddenAt.isNull(),
+                        place.address.isNotNull(),
+                        place.category.in(SERVICE_CATEGORIES)
+                                .or(allowedSizesIsNull())
+                                .or(noPetsConfirmed.not()))
+                .fetch();
+    }
+
+    @Override
+    public List<PlaceSearchResponseDto> findListItems(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        QPlace place = QPlace.place;
+        return queryFactory
+                .select(projection(Expressions.nullExpression(Double.class)))
+                .from(place)
+                .where(place.id.in(ids))
                 .fetch();
     }
 

@@ -39,6 +39,9 @@ public enum ErrorCode {
     PLACE_NOT_FOUND("PLACE_001", HttpStatus.NOT_FOUND, "장소를 찾을 수 없습니다."),
     CONFIRM_DAILY_LIMIT("PLACE_002", HttpStatus.TOO_MANY_REQUESTS, "정보 확인은 하루 30곳까지 할 수 있어요. 내일 다시 눌러 주세요."),
 
+    // ===== 지역 모음 (AREA, TSK-BE-051) =====
+    AREA_NOT_FOUND("AREA_001", HttpStatus.NOT_FOUND, "이 지역에는 아직 모은 장소가 없어요."),
+
     // ===== 리뷰 (REVIEW) =====
     REVIEW_NOT_FOUND("REVIEW_001", HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다."),
     DUPLICATE_REVIEW("REVIEW_002", HttpStatus.CONFLICT, "이미 이 장소에 리뷰를 작성하셨습니다."),
