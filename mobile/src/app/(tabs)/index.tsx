@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ApiError, api } from '@/api/client';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { api } from '@/api/client';
 import { Character } from '@/components/Character';
-import { PlaceCard } from '@/components/PlaceCard';
+import { RecommendSection } from '@/components/RecommendSection';
 import { WalkCard } from '@/components/WalkCard';
 import { colors } from '@/theme/colors';
 import type { PageResponse } from '@/types/api';
@@ -24,22 +24,13 @@ const SHORTCUTS: { category: PlaceCategory | null; label: string; icon: IconName
   { category: null, label: '전체', icon: 'apps-outline' },
 ];
 
-const RECOMMEND_SIZE = 6;
-
-type State =
-  | { status: 'loading' }
-  | { status: 'ok'; places: PlaceSummary[]; total: number }
-  | { status: 'error'; message: string };
-
-async function fetchRecommended(): Promise<State> {
+/** 첫 화면 "함께 갈 수 있는 곳 N곳" (못 받으면 숨김) */
+async function fetchTotal(): Promise<number | null> {
   try {
-    const page = await api.get<PageResponse<PlaceSummary>>('/places/search', { page: 0, size: RECOMMEND_SIZE });
-    return { status: 'ok', places: page.content, total: page.totalElements };
-  } catch (err) {
-    return {
-      status: 'error',
-      message: err instanceof ApiError ? err.message : '추천 장소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
-    };
+    const page = await api.get<PageResponse<PlaceSummary>>('/places/search', { page: 0, size: 1 });
+    return page.totalElements;
+  } catch {
+    return null;
   }
 }
 
@@ -49,17 +40,19 @@ function openSearch(category: PlaceCategory | null) {
 }
 
 /**
- * 홈 (TSK-APP-003): 첫 화면 문구, 유형 바로가기, 산책 예보 카드(TSK-APP-008, 못 받으면 숨김), 추천 동반 장소(웹 홈과 같은 6곳).
+ * 홈 (TSK-APP-003): 첫 화면 문구, 유형 바로가기, 산책 예보 카드(TSK-APP-008, 못 받으면 숨김),
+ * 맞춤 추천(TSK-APP-010, 예전 인기순 "추천 동반 장소"를 대신한다).
  * 산책 예보 카드는 TSK-APP-008, 캐릭터 그림은 TSK-DES-003.
  */
 export default function HomeScreen() {
-  const [state, setState] = useState<State>({ status: 'loading' });
+  const [total, setTotal] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    fetchRecommended().then((next) => {
-      if (!cancelled) setState(next);
+    fetchTotal().then((next) => {
+      if (!cancelled) setTotal(next);
     });
     return () => {
       cancelled = true;
@@ -68,13 +61,9 @@ export default function HomeScreen() {
 
   const refresh = async () => {
     setRefreshing(true);
-    setState(await fetchRecommended());
+    setRefreshKey((n) => n + 1);
+    setTotal(await fetchTotal());
     setRefreshing(false);
-  };
-
-  const retry = async () => {
-    setState({ status: 'loading' });
-    setState(await fetchRecommended());
   };
 
   return (
@@ -90,9 +79,7 @@ export default function HomeScreen() {
         <Text style={styles.heroBody}>
           우리 아이 크기로 함께 갈 수 있는 곳만 골라 보세요. 공공데이터로 전국 동반 장소와 동반 조건을 알려 드려요.
         </Text>
-        {state.status === 'ok' ? (
-          <Text style={styles.heroStat}>함께 갈 수 있는 곳 {state.total.toLocaleString('ko-KR')}곳</Text>
-        ) : null}
+        {total ? <Text style={styles.heroStat}>함께 갈 수 있는 곳 {total.toLocaleString('ko-KR')}곳</Text> : null}
         <Pressable
           onPress={() => openSearch(null)}
           accessibilityRole="button"
@@ -122,25 +109,7 @@ export default function HomeScreen() {
 
       <WalkCard />
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>추천 동반 장소</Text>
-      </View>
-
-      <View testID="api-status" style={styles.section}>
-        {state.status === 'loading' ? <ActivityIndicator color={colors.amber500} style={styles.loading} /> : null}
-        {state.status === 'error' ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{state.message}</Text>
-            <Pressable style={styles.retry} onPress={retry} accessibilityRole="button">
-              <Text style={styles.retryText}>다시 시도</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {state.status === 'ok' && state.places.length === 0 ? (
-          <Text style={styles.empty}>등록된 장소가 없어요.</Text>
-        ) : null}
-        {state.status === 'ok' ? state.places.map((place) => <PlaceCard key={place.id} place={place} />) : null}
-      </View>
+      <RecommendSection refreshKey={refreshKey} />
     </ScrollView>
   );
 }
@@ -198,13 +167,4 @@ const styles = StyleSheet.create({
   },
   shortcutPressed: { backgroundColor: colors.mint50 },
   shortcutText: { fontSize: 12, fontWeight: '600', color: colors.stone700 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  sectionTitle: { fontSize: 19, fontWeight: '800', color: colors.stone800 },
-  section: { gap: 10 },
-  loading: { paddingVertical: 32 },
-  empty: { fontSize: 14, color: colors.stone500, textAlign: 'center', paddingVertical: 32 },
-  errorBox: { alignItems: 'center', gap: 10, paddingVertical: 24 },
-  errorText: { fontSize: 14, color: colors.rose500, textAlign: 'center' },
-  retry: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.amber500 },
-  retryText: { color: colors.white, fontWeight: '700' },
 });
