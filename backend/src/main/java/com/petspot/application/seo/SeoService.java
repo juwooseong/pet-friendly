@@ -32,6 +32,13 @@ public class SeoService {
             // 앱 WebView 전용 화면 (TSK-FE-046) - 웹 사용자에게는 링크하지 않는다
             "/embed/");
 
+    /**
+     * 다음 웹마스터도구 사이트 소유 확인 (petspot.kr, 2026-12-18 발급). 지우면 확인이 풀린다.
+     * 도메인을 바꾸면 다음 웹마스터도구에서 새로 발급받아 바꾼다.
+     */
+    static final String DAUM_WEBMASTER_TOOL =
+            "#DaumWebMasterTool:fc2756379cbec0142b9af02820cc427f6fc7347f787ebeefb0a5af406e20b184:51hRLgTJBLVdxbR1mhmmuw==";
+
     /** 장소 외에 사이트맵에 넣는 공개 화면 */
     static final List<String> STATIC_PATHS = List.of("/", "/search", "/map", "/walk");
 
@@ -59,7 +66,7 @@ public class SeoService {
     }
 
     public String robotsTxt() {
-        StringBuilder sb = new StringBuilder("User-agent: *\n");
+        StringBuilder sb = new StringBuilder(DAUM_WEBMASTER_TOOL).append("\n\n").append("User-agent: *\n");
         DISALLOWED_PATHS.forEach(path -> sb.append("Disallow: ").append(path).append('\n'));
         sb.append('\n').append("Sitemap: ").append(baseUrl).append("/sitemap.xml\n");
         return sb.toString();
