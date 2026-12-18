@@ -1,0 +1,58 @@
+# PetSpot 웹 방문 통계 Umami (TSK-INF-010, ADR-021). 운영 compose와 따로 띄운다
+#   실행: docker compose -f docker-compose.stats.yml --env-file .env up -d
+#   - 운영 compose의 네트워크(petspot_default)에 붙어, Caddy가 petspot-umami:3000으로 수집 두 주소만 넘긴다
+#     (https://<도메인>/stats/p.js 추적 스크립트, /stats/api/c 수집. 그 밖의 /stats/*는 404)
+#   - 관리 화면은 Tailscale 주소에만 연다 (UMAMI_ADMIN_BIND, 예 100.108.53.29:3100 → http://100.108.53.29:3100)
+#   - 통계 DB는 운영 DB와 따로 둔다. 매일 백업(docker/backup/backup.sh)이 함께 덤프한다
+# 파일을 나눈 이유: 아래 :? 필수 값이 .env에 없을 때 운영 compose(API·웹 배포)까지 멈추지 않게.
+name: petspot-stats
+
+services:
+  petspot-umami-db:
+    image: postgres:17-alpine
+    container_name: petspot-umami-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?UMAMI_DB_PASSWORD를 .env에 설정하세요}
+      TZ: Asia/Seoul
+    volumes:
+      - umami_db_data:/var/lib/postgresql/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  petspot-umami:
+    # 올릴 때는 릴리스 노트를 보고 태그를 바꾼다 (latest를 쓰지 않음)
+    image: ghcr.io/umami-software/umami:3.5.1
+    container_name: petspot-umami
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@petspot-umami-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?UMAMI_APP_SECRET을 .env에 설정하세요}
+      # 광고 차단기에 덜 막히게 기본 이름(script.js, /api/send)을 바꾼다. Caddyfile의 /stats 경로와 맞춘다
+      TRACKER_SCRIPT_NAME: p.js
+      COLLECT_API_ENDPOINT: /api/c
+      DISABLE_TELEMETRY: "1"
+      TZ: Asia/Seoul
+    ports:
+      - "${UMAMI_ADMIN_BIND:?UMAMI_ADMIN_BIND(Tailscale IP:포트)를 .env에 설정하세요}:3000"
+    mem_limit: 512m
+    depends_on:
+      petspot-umami-db:
+        condition: service_healthy
+    networks:
+      - default
+      - petspot
+
+networks:
+  petspot:
+    name: petspot_default
+    external: true
+
+volumes:
+  umami_db_data:

@@ -319,7 +319,7 @@
   - Google Analytics 4: 무료이고 기능이 많지만 쿠키를 쓰고 데이터가 구글로 간다(개인정보처리방침·동의 문제).
   - **Umami(직접 설치)**: 쿠키 없음, IP를 저장하지 않음, 화면 이동(history)을 스스로 셈, 가볍다(약 200MB), 데이터가 우리 서버에만 있다. 대신 운영·백업을 직접 한다.
 - **Decision**:
-  - Umami를 운영 compose에 `petspot-umami` + 전용 PostgreSQL `petspot-umami-db`로 둔다(운영 DB와 분리 — 통계 쪽 문제가 서비스 DB에 번지지 않게). 메모리 상한을 건다.
+  - Umami를 운영 서버에 `petspot-umami` + 전용 PostgreSQL `petspot-umami-db`로 둔다(별도 파일 `docker-compose.stats.yml`, 운영 네트워크에 붙음)(운영 DB와 분리 — 통계 쪽 문제가 서비스 DB에 번지지 않게). 메모리 상한을 건다.
   - 인터넷에는 수집에 필요한 두 주소만 Caddy로 연다: 추적 스크립트와 수집 API를 `petspot.kr/stats/` 아래 다른 이름으로(광고 차단기에 덜 막힘). 관리 화면은 Tailscale 주소에만 묶는다.
   - 웹 운영 빌드에서만 스크립트를 넣고(`VITE_UMAMI_WEBSITE_ID`가 있을 때), `petspot.kr`에서만 센다. 검색어 같은 주소의 `?` 뒤는 보내지 않는다. 앱 WebView 지도(`/embed/`)는 세지 않는다.
   - 행동 이벤트는 이름만 보낸다(장소 id 정도, 회원 정보·글 내용은 보내지 않음).

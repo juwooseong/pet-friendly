@@ -5,10 +5,29 @@
 	encode zstd gzip
 
 	# Swagger·API 문서는 운영에서 공개하지 않는다
-	@apidocs path /swagger-ui* /v3/api-docs*
-	respond @apidocs 404
+	handle /swagger-ui* {
+		respond 404
+	}
+	handle /v3/api-docs* {
+		respond 404
+	}
 
-	reverse_proxy petspot-web:80
+	# 웹 방문 통계 Umami (ADR-021, docker-compose.stats.yml): 추적 스크립트(p.js)와 수집 API(api/c)만 공개한다.
+	# 관리 화면은 Tailscale 주소에만 열려 있다. Umami가 꺼져 있으면 이 두 주소만 502이고 사이트는 그대로다.
+	handle /stats/* {
+		uri strip_prefix /stats
+		@collect path /p.js /api/c
+		handle @collect {
+			reverse_proxy petspot-umami:3000
+		}
+		handle {
+			respond 404
+		}
+	}
+
+	handle {
+		reverse_proxy petspot-web:80
+	}
 }
 
 {$SITE_DOMAIN} {
