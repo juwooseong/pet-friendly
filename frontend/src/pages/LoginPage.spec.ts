@@ -5,9 +5,11 @@ import LoginPage from './LoginPage.vue';
 import { useAuthStore } from '@/stores/authStore';
 
 const pushMock = vi.fn();
+let routeQuery: Record<string, string> = {};
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: pushMock }),
+  useRoute: () => ({ query: routeQuery }),
 }));
 
 vi.mock('@/api/apiClient', () => ({
@@ -30,6 +32,7 @@ describe('LoginPage - requiresPasswordChange 처리', () => {
     localStorage.clear();
     setActivePinia(createPinia());
     pushMock.mockClear();
+    routeQuery = {};
     (apiClient.post as any).mockReset();
   });
 
@@ -83,5 +86,36 @@ describe('LoginPage - requiresPasswordChange 처리', () => {
     expect(authStore.requiresPasswordChange).toBe(true);
     expect(authStore.isAuthenticated).toBe(true);
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('LoginPage - 로그인 뒤 돌아가기', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+    pushMock.mockClear();
+    (apiClient.post as any).mockResolvedValue({
+      data: { success: true, data: { accessToken: 't', requiresPasswordChange: false, user: { id: '1', email: 'a@a.com', nickname: 'n' } } },
+    });
+  });
+
+  const login = async () => {
+    const wrapper = mountPage();
+    await wrapper.find('input[type="email"]').setValue('a@a.com');
+    await wrapper.find('input[type="password"]').setValue('Password1!');
+    await wrapper.find('form').trigger('submit.prevent');
+    await flushPromises();
+  };
+
+  it('로그인이 필요해 보낸 화면(?redirect=)으로 돌아간다', async () => {
+    routeQuery = { redirect: '/place/abc?tab=info' };
+    await login();
+    expect(pushMock).toHaveBeenCalledWith('/place/abc?tab=info');
+  });
+
+  it.each(['https://evil.example', '//evil.example', '/login?redirect=/'])('다른 사이트·로그인 화면(%s)이면 홈으로', async (redirect) => {
+    routeQuery = { redirect };
+    await login();
+    expect(pushMock).toHaveBeenCalledWith('/');
   });
 });

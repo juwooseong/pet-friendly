@@ -46,10 +46,10 @@ async function logout(page: Page) {
   await page.evaluate(() => localStorage.clear());
 }
 
-/** 장소 화면에서 "제보하기"로 들어가 동반 조건 제보 폼을 연다 */
+/** 장소 화면 "아직 그대로인가요?"에서 "달라졌어요"로 들어가 동반 조건 제보 폼을 연다 (TSK-FE-047부터) */
 async function openReportForm(page: Page) {
   await page.goto(`/place/${place.id}`);
-  await page.getByTestId('report-link').getByRole('link', { name: '제보하기' }).click();
+  await page.getByTestId('confirm-changed').click();
   await expect(page).toHaveURL(new RegExp(`/place/${place.id}/report$`));
   await expect(page.getByRole('heading', { name: place.name })).toBeVisible();
 }

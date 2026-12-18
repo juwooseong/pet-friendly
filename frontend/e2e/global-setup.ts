@@ -1,14 +1,20 @@
 // 두 서버(백엔드·프런트)가 뜬 뒤 실행된다. 백엔드가 Flyway로 스키마를 만든 상태에서
 // E2E DB의 데이터를 비우고 테스트 장소를 넣는다 (TSK-QA-002). 실행할 때마다 같은 상태에서 시작한다.
 import { E2E_DB, psql } from './db.mjs';
-import { SEED_HOSPITAL, SEED_PLACE, SEED_REPORT_PLACE } from './seed';
+import { SEED_HOSPITAL, SEED_PLACE, SEED_RECOMMEND_PLACES, SEED_REPORT_PLACE, SEED_STALE_PLACE } from './seed';
 
-const DATA_TABLES = ['place_reports', 'reviews', 'favorites', 'pets', 'places', 'users'];
+const DATA_TABLES = ['place_confirmations', 'place_reports', 'reviews', 'favorites', 'pets', 'places', 'users'];
 
 export default function globalSetup() {
   const p = SEED_PLACE;
   const h = SEED_HOSPITAL;
   const r = SEED_REPORT_PLACE;
+  const st = SEED_STALE_PLACE;
+  const recommendRows = SEED_RECOMMEND_PLACES.map(
+    (x) => `('${x.id}', '${x.name}', '${x.category}', '${x.categoryName}', '부산광역시 연제구',
+             ST_SetSRID(ST_MakePoint(${x.longitude}, ${x.latitude}), 4326), ${x.latitude}, ${x.longitude},
+             0.0, 0, ${x.allowedSizes ? `'${x.allowedSizes}'` : 'NULL'})`
+  ).join(',\n');
   psql(
     E2E_DB,
     `
@@ -28,7 +34,15 @@ export default function globalSetup() {
     VALUES ('${r.id}', '${r.name}', '${r.category}', '${r.categoryName}', '${r.address}',
             ST_SetSRID(ST_MakePoint(${r.longitude}, ${r.latitude}), 4326), ${r.latitude}, ${r.longitude},
             0.0, 0, '["SMALL"]', NULL, NULL, NULL);
+    INSERT INTO places (id, name, category, category_name, address, location, latitude, longitude,
+                        rating, review_count, allowed_sizes, public_data_modified_at)
+    VALUES ('${st.id}', '${st.name}', '${st.category}', '${st.categoryName}', '${st.address}',
+            ST_SetSRID(ST_MakePoint(${st.longitude}, ${st.latitude}), 4326), ${st.latitude}, ${st.longitude},
+            0.0, 0, '["SMALL"]', TIMESTAMPTZ '${st.officialDate} 00:00:00+09');
+    INSERT INTO places (id, name, category, category_name, address, location, latitude, longitude,
+                        rating, review_count, allowed_sizes)
+    VALUES ${recommendRows};
     `
   );
-  console.log(`[e2e] ${E2E_DB} reset and seeded (places: ${p.name}, ${h.name}, ${r.name})`);
+  console.log(`[e2e] ${E2E_DB} reset and seeded (places: ${p.name}, ${h.name}, ${r.name}, ${st.name}, 추천 ${SEED_RECOMMEND_PLACES.length}곳)`);
 }

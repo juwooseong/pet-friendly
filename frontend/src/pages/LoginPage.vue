@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import BaseInput from '@/components/common/BaseInput.vue';
 import BaseButton from '@/components/common/BaseButton.vue';
@@ -8,6 +8,15 @@ import ErrorMessage from '@/components/common/ErrorMessage.vue';
 import apiClient, { extractErrorMessage } from '@/api/apiClient';
 
 const router = useRouter();
+const route = useRoute();
+
+/** 로그인 뒤 돌아갈 곳: 로그인이 필요해 보낸 화면(?redirect=). 같은 사이트 경로만 따르고 나머지는 홈 */
+const redirectTarget = () => {
+  const redirect = route.query.redirect;
+  return typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/login')
+    ? redirect
+    : '/';
+};
 const authStore = useAuthStore();
 
 const email = ref('');
@@ -35,7 +44,7 @@ const handleLogin = async () => {
       authStore.setAuth(accessToken, user, requiresPasswordChange);
 
       if (!requiresPasswordChange) {
-        router.push('/');
+        router.push(redirectTarget());
       }
       // requiresPasswordChange가 true이면 이동하지 않는다.
       // App.vue에 전역으로 마운트된 ForcePasswordChangeModal이 authStore 상태를 보고 자동으로 표시된다.
