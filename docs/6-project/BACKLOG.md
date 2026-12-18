@@ -17,7 +17,6 @@ v2.0.0 모바일 앱에 필요한 계정 (필요한 Task에서 다시 안내):
 - **Google Play 개발자 계정** ($25, 한 번) — Play 스토어 내부 테스트 등록 때(미룸 — `TSK-INF-008`에서 APK 직접 설치로 대신). 계정을 만들면 `npm run build:aab` → `npm run submit:internal`
 
 도메인 이전(2026-12-17 `petspot.kr`) 뒷정리:
-- **다음 웹마스터도구 등록** — robots.txt에 확인 줄 넣음(2026-12-18). 남은 것: API 재배포 뒤 웹마스터도구에서 "인증하기", 사이트맵 제출
 - **카카오 개발자 콘솔** — JavaScript SDK 도메인에서 `https://petspot.duckdns.org` 삭제
 - **duckdns.org** — `petspot` 서브도메인 삭제
 
