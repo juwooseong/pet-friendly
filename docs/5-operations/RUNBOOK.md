@@ -77,7 +77,7 @@ docker logs petspot-api --since 1h 2>&1 | grep -E "WALK INDEX|AIRKOREA"
 
 | 무엇 | 언제 | 어디에 | 보관 |
 |---|---|---|---|
-| DB(`pg_dump -Fc`) + 리뷰 사진 볼륨(tar) | 매일 04:00 (cron, [docker/backup/backup.sh](../../docker/backup/backup.sh)) | 서버 `~/backups` | 7일 |
+| DB(`pg_dump -Fc`) + 리뷰 사진 볼륨(tar) + 방문 통계 DB(Umami `petspot-umami-db`, 떠 있을 때만) | 매일 04:00 (cron, [docker/backup/backup.sh](../../docker/backup/backup.sh)) | 서버 `~/backups` | 7일 |
 | 같은 파일 | 같은 때 | OCI Object Storage 버킷 `petspot-backups` (비공개) | 지우지 않음 (하루 약 4 MB, 무료 20 GB) |
 | 부트 볼륨 전체 | 매주 일요일 05:00 (UTC, 백업 정책 `petspot-weekly-3`) | OCI 볼륨 백업 | 3주 (무료 백업 5개 안) |
 
@@ -89,6 +89,8 @@ docker logs petspot-api --since 1h 2>&1 | grep -E "WALK INDEX|AIRKOREA"
 # 운영 서버 복구 (덮어씀 — 주의). 사진은 볼륨에 풀기
 docker exec -i petspot-db pg_restore -U petspot -d petspot_db --clean --if-exists < ~/backups/petspot-db-YYYYMMDD-HHMM.dump
 docker run --rm -i -v petspot_review_uploads:/u alpine tar xzf - --numeric-owner -C /u < ~/backups/petspot-uploads-YYYYMMDD-HHMM.tgz
+# 방문 통계 (Umami)
+docker exec -i petspot-umami-db pg_restore -U umami -d umami --clean --if-exists < ~/backups/petspot-umami-YYYYMMDD-HHMM.dump
 ```
 
 ### 로컬 Docker
@@ -120,6 +122,6 @@ docker exec -it petspot-db psql -U petspot -d petspot_db -c "UPDATE users SET ro
 | 주기 | 할 일 |
 |---|---|
 | 매일 (선택) | 배치 로그 `BATCH END` 확인 (운영: `ssh oci-arm 'docker logs petspot-api 2>&1 \| grep BATCH'`) |
-| 매주 (선택) | 운영 백업 로그 `~/backups/backup.log`, GitHub Actions `Uptime` 실패 메일 |
+| 매주 (선택) | 운영 백업 로그 `~/backups/backup.log`(`stats …`가 있는지), GitHub Actions `Uptime` 실패 메일, Umami 화면별 방문 (Tailscale `http://100.108.53.29:3100`) |
 | 버전 마감 때 | [DATA_STATUS.md](../3-data/DATA_STATUS.md) 수치 갱신, DB 백업 |
 | 2028-09 이전 | TourAPI 활용기간(~2028-09-09) 연장 신청 |

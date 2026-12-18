@@ -112,6 +112,12 @@ git pull && docker compose -f docker-compose.prod.yml up -d --build
 - 옛 도메인 DuckDNS `petspot.duckdns.org`(2026-12-15 ~ 12-17)는 내렸다. 도메인을 다시 옮길 때는 서버 `.env`의 `SITE_EXTRA_DOMAINS`(옛 도메인, 검색 제외)·`CORS_EXTRA_ORIGINS`로 옛 주소를 잠시 함께 내보낸다.
 - 백업·가동 감시는 [RUNBOOK.md](RUNBOOK.md) 5·6장. 가동 감시는 `.github/workflows/uptime.yml`(매시 7분·37분, 실패하면 GitHub 메일. 정각·30분은 GitHub 예약 실행이 밀려 피함).
 - **공공데이터 배치는 한 곳에서만 켠다.** 운영 서버에서 켜면 로컬 `.env`에서 `PUBLIC_DATA_BATCH_ENABLED=false`, `MOIS_BATCH_ENABLED=false` (같은 서비스키의 하루 호출 한도를 나눠 쓰게 됨).
+- **웹 방문 통계 Umami** (`TSK-INF-010`, ADR-021)는 [docker-compose.stats.yml](../../docker-compose.stats.yml)로 따로 띄운다(필수 값이 없을 때 운영 compose 배포까지 멈추지 않게). 운영 compose 네트워크 `petspot_default`에 붙어 있어 운영 compose를 먼저 띄운다.
+  - 공개는 Caddy의 `https://petspot.kr/stats/p.js`(추적 스크립트)와 `/stats/api/c`(수집)뿐, 그 밖의 `/stats/*`는 404. 이름은 광고 차단기에 덜 막히게 바꿨다(`TRACKER_SCRIPT_NAME`·`COLLECT_API_ENDPOINT`).
+  - 관리 화면은 Tailscale 주소에만: `http://100.108.53.29:3100` (`.env`의 `UMAMI_ADMIN_BIND`). 컨테이너 2개, 메모리 상한 512 MB·256 MB(평소 약 110 MB·40 MB).
+  - 처음: `.env`에 `UMAMI_DB_PASSWORD`·`UMAMI_APP_SECRET`·`UMAMI_ADMIN_BIND` → `docker compose -f docker-compose.stats.yml up -d` → Caddyfile이 바뀌었으면 `docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps petspot-proxy`(파일 하나를 묶은 것이라 `git pull` 뒤 `caddy reload`로는 새 파일이 안 보임) → 관리 화면에서 첫 계정 `admin`/`umami`의 비밀번호를 바로 바꾸고, 사이트 `petspot.kr`을 추가해 웹사이트 ID를 받는다(웹 연결 `TSK-FE-050`에 씀).
+  - **서버를 다시 켠 뒤**: Docker가 Tailscale보다 먼저 뜨면 `petspot-umami`가 그 주소에 포트를 묶지 못해 멈춰 있을 수 있다. `docker ps`에 없으면 `docker compose -f docker-compose.stats.yml up -d`.
+  - 올리기: 릴리스 노트를 보고 이미지 태그를 바꾼 뒤 같은 명령. DB 구조는 Umami가 시작할 때 스스로 맞춘다(그 전에 백업).
 - 카카오 개발자 콘솔 Web 플랫폼(JavaScript SDK 도메인)에 `https://petspot.kr`이 있어야 지도가 뜬다. 앱 지도 탭도 `https://petspot.kr/embed/map`을 연다.
 - 서버 `.env`는 운영용 DB 비밀번호·JWT 키를 새로 만든 것이다. 사본은 로컬 `.secrets/oci/server.env`(git 제외).
 
