@@ -91,7 +91,7 @@ class SeoPageIntegrationTest {
 
         assertThat(seoPageService.areaHead("/busan/teseuteu-gu/hotel"))
                 .contains("부산 테스트구 애견동반 숙소 1곳").contains("<meta name=\"robots\" content=\"noindex, follow\" />");
-        assertThat(seoPageService.areaHead("/busan/no-such-gu/hotel")).contains("PetSpot 펫스팟 - 헛걸음 없는 반려동물 여행", "noindex, follow");
+        assertThat(seoPageService.areaHead("/busan/no-such-gu/hotel")).contains("PetSpot 펫스팟 - 애견동반 카페·숙소·공원 찾기", "noindex, follow");
         assertThat(seoPageService.areaBody("/busan/no-such-gu/hotel")).isEmpty();
         assertThat(seoPageService.areaBody("/../etc")).isEmpty();
         assertThat(seoPageService.areaBody("/a/b/c/d")).isEmpty();
@@ -141,7 +141,7 @@ class SeoPageIntegrationTest {
         // 구조화 데이터 (TSK-BE-053): 장소 형식·주소·좌표·전화, 리뷰가 없으면 평점 없음, 지역 경로
         String head = seoPageService.placeHead(cafe.getId().toString());
         assertThat(head)
-                .contains("<title>콩이카페")
+                .contains("<title>콩이카페 - 서울 테스트구 애견동반 카페 | PetSpot 펫스팟</title>")
                 .contains("\"@type\":\"FoodEstablishment\"", "\"name\":\"콩이카페\"", "\"telephone\":\"02-123-4567\"")
                 .contains("\"address\":{", "\"streetAddress\":\"서울특별시 테스트구 가로 1\"", "\"latitude\":33.2")
                 .contains("{\"@type\":\"ListItem\",\"position\":5,\"name\":\"콩이카페\"}")

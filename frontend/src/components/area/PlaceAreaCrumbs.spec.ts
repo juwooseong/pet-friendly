@@ -26,6 +26,7 @@ describe('지역 경로·인기 지역 (TSK-FE-051)', () => {
     await flushPromises();
     expect(get).toHaveBeenCalledWith('/places/p1/area');
     expect(wrapper.findAll('a').map((a) => a.attributes('data-to'))).toEqual(['/', '/area/seoul', '/area/seoul/gangnam-gu', '/area/seoul/gangnam-gu/cafe']);
+    expect(wrapper.emitted('loaded')?.[0]?.[0]).toMatchObject({ count: 24 });
 
     get.mockResolvedValue({ data: { data: null } } as never);
     const empty = mount(PlaceAreaCrumbs, { props: { placeId: 'p2' }, ...stubs });

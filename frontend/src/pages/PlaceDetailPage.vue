@@ -22,6 +22,8 @@ import CharacterIllust from '@/components/common/CharacterIllust.vue';
 import PlaceLocationMap from '@/components/common/PlaceLocationMap.vue';
 import PhotoViewer from '@/components/common/PhotoViewer.vue';
 import PlaceAreaCrumbs from '@/components/area/PlaceAreaCrumbs.vue';
+import { placeDocTitle } from '@/utils/area';
+import type { PlaceArea } from '@/types/area';
 import { isOpen24Hours, isServiceCategory, parseHospitalHours, telHref } from '@/utils/hospital';
 
 const route = useRoute();
@@ -261,6 +263,10 @@ const confirmStillSame = async () => {
   }
 };
 
+const onAreaLoaded = (area: PlaceArea) => {
+  if (place.value) document.title = placeDocTitle(place.value, area);
+};
+
 const goToReport = () => router.push({ name: 'PlaceReport', params: { id: placeId } });
 
 const sizeLabel = (size: string): string => {
@@ -281,7 +287,8 @@ const fetchPlaceDetail = async () => {
     if (response.data && response.data.success) {
       place.value = response.data.data;
       // 브라우저 탭·자바스크립트를 실행하는 검색 로봇용. 첫 HTML의 제목은 서버가 넣는다 (SeoService.placeHead)
-      document.title = `${place.value.name} - ${place.value.categoryName} | PetSpot 펫스팟`;
+      // 지역을 받으면(PlaceAreaCrumbs) "… - 서울 강남구 애견동반 카페 | …"로 바꾼다 (TSK-FE-052)
+      document.title = placeDocTitle(place.value, null);
     }
   } catch (err: any) {
     if (err?.response?.status === 404) {
@@ -494,7 +501,7 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <!-- 지역 경로 홈 › 서울 › 강남구 › 카페 → 지역 모음 (TSK-FE-051) -->
-    <PlaceAreaCrumbs v-if="place && !loading" :place-id="placeId" />
+    <PlaceAreaCrumbs v-if="place && !loading" :place-id="placeId" @loaded="onAreaLoaded" />
     <LoadingSpinner v-if="loading" text="장소 상세 정보 로딩 중..." />
 
     <EmptyState
